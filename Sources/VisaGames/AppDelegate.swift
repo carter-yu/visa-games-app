@@ -1229,47 +1229,59 @@ final class AppModel: ObservableObject {
 
     func speakEntryPrompt() {
         guard session.mode == .lock, taskRoundOpen, let kind = activeActivityKind else { return }
-        // Interim zh-HK system voice (ADR 0007). Recorded clips wait on D9 / UX Phase 5.
-        let zh: String
-        let en: String
+        dispatchSpokenPrompt(kind: kind, playtest: false)
+    }
+
+    private func dispatchSpokenPrompt(kind: ActivityKind, playtest: Bool) {
         switch kind {
         case .twoPictureChoose:
-            zh = twoPictureQuestion.promptTraditionalChinese
-            en = twoPictureQuestion.promptEnglish
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: twoPictureQuestion.promptTraditionalChinese,
+                               en: twoPictureQuestion.promptEnglish)
         case .findTheSame:
-            zh = findSameQuestion.promptTraditionalChinese
-            en = findSameQuestion.promptEnglish
+            let q = playtest ? playtestFindSameQuestion : findSameQuestion
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: q.promptTraditionalChinese, en: q.promptEnglish)
         case .countVehicles:
-            zh = countQuestion.promptTraditionalChinese
-            en = countQuestion.promptEnglish
+            let q = playtest ? playtestCountQuestion : countQuestion
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: q.promptTraditionalChinese, en: q.promptEnglish)
         case .sequenceShortToLong:
-            zh = sequenceQuestion.promptTraditionalChinese
-            en = sequenceQuestion.promptEnglish
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: sequenceQuestion.promptTraditionalChinese,
+                               en: sequenceQuestion.promptEnglish)
         case .halfMatch:
-            zh = halfMatchQuestion.promptTraditionalChinese
-            en = halfMatchQuestion.promptEnglish
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: halfMatchQuestion.promptTraditionalChinese,
+                               en: halfMatchQuestion.promptEnglish)
         case .shapeCousin:
-            zh = shapeCousinQuestion.promptTraditionalChinese
-            en = shapeCousinQuestion.promptEnglish
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: shapeCousinQuestion.promptTraditionalChinese,
+                               en: shapeCousinQuestion.promptEnglish)
         case .capacityCompare:
-            zh = capacityCompareQuestion.promptTraditionalChinese
-            en = capacityCompareQuestion.promptEnglish
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: capacityCompareQuestion.promptTraditionalChinese,
+                               en: capacityCompareQuestion.promptEnglish)
         case .moreFewer:
-            zh = moreFewerQuestion.promptTraditionalChinese
-            en = moreFewerQuestion.promptEnglish
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: moreFewerQuestion.promptTraditionalChinese,
+                               en: moreFewerQuestion.promptEnglish)
         case .shadowMatch:
-            zh = shadowMatchQuestion.promptTraditionalChinese
-            en = shadowMatchQuestion.promptEnglish
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: shadowMatchQuestion.promptTraditionalChinese,
+                               en: shadowMatchQuestion.promptEnglish)
         case .emptyBay:
-            zh = emptyBayQuestion.promptTraditionalChinese
-            en = emptyBayQuestion.promptEnglish
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: emptyBayQuestion.promptTraditionalChinese,
+                               en: emptyBayQuestion.promptEnglish)
         case .lineMatch, .lineMatchGuidedStraight, .lineMatchGuidedBridge:
-            zh = lineMatchBoard.question.promptTraditionalChinese
-            en = lineMatchBoard.question.promptEnglish
+            let q = playtest ? playtestLineMatchBoard.question : lineMatchBoard.question
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: q.promptTraditionalChinese, en: q.promptEnglish)
         case .traceLines, .traceShapesDotted, .traceShapesArrows, .traceShapesFree:
-            let question = shapeTraceBoard?.question ?? ShapeTraceGenerator.reference(kind: kind)
-            zh = question.promptTraditionalChinese
-            en = question.promptEnglish
+            let q = playtest ? (playtestShapeTraceBoard?.question ?? ShapeTraceGenerator.reference(kind: kind)) : (shapeTraceBoard?.question ?? ShapeTraceGenerator.reference(kind: kind))
+            speakGenericPrompt(kind: kind, playtest: playtest,
+                               zh: q.promptTraditionalChinese, en: q.promptEnglish)
         case .tapCountAll, .tapCountTrace, .tapCountPick, .tapCountAllEnglish, .tapCountTraceEnglish, .tapCountPickEnglish:
             speakTapCountPrompt()
             return
@@ -1289,11 +1301,15 @@ final class AppModel: ObservableObject {
             return
         case .traceOrientedLines:
             // The header line, then the current line's demo lines or start words.
-            speakOrientedLinePrompt(playtest: false)
+            speakOrientedLinePrompt(playtest: playtest)
             return
         }
+    }
+
+    private func speakGenericPrompt(kind: ActivityKind, playtest: Bool, zh: String, en: String) {
+        // Interim zh-HK system voice (ADR 0007). Recorded clips wait on D9 / UX Phase 5.
         guideVoice.speak(SpokenPrompt(
-            key: "activity.\(kind.rawValue)",
+            key: playtest ? "playtest.\(kind.rawValue)" : "activity.\(kind.rawValue)",
             traditionalChinese: zh,
             english: en
         ))
@@ -3212,69 +3228,7 @@ final class AppModel: ObservableObject {
 
     func speakPlaytestPrompt() {
         guard isParentPlaytest, let kind = playtestKind else { return }
-        let zh: String
-        let en: String
-        switch kind {
-        case .twoPictureChoose:
-            zh = twoPictureQuestion.promptTraditionalChinese
-            en = twoPictureQuestion.promptEnglish
-        case .findTheSame:
-            zh = playtestFindSameQuestion.promptTraditionalChinese
-            en = playtestFindSameQuestion.promptEnglish
-        case .countVehicles:
-            zh = playtestCountQuestion.promptTraditionalChinese
-            en = playtestCountQuestion.promptEnglish
-        case .sequenceShortToLong:
-            zh = sequenceQuestion.promptTraditionalChinese
-            en = sequenceQuestion.promptEnglish
-        case .halfMatch:
-            zh = halfMatchQuestion.promptTraditionalChinese
-            en = halfMatchQuestion.promptEnglish
-        case .shapeCousin:
-            zh = shapeCousinQuestion.promptTraditionalChinese
-            en = shapeCousinQuestion.promptEnglish
-        case .capacityCompare:
-            zh = capacityCompareQuestion.promptTraditionalChinese
-            en = capacityCompareQuestion.promptEnglish
-        case .moreFewer:
-            zh = moreFewerQuestion.promptTraditionalChinese
-            en = moreFewerQuestion.promptEnglish
-        case .shadowMatch:
-            zh = shadowMatchQuestion.promptTraditionalChinese
-            en = shadowMatchQuestion.promptEnglish
-        case .emptyBay:
-            zh = emptyBayQuestion.promptTraditionalChinese
-            en = emptyBayQuestion.promptEnglish
-        case .lineMatch, .lineMatchGuidedStraight, .lineMatchGuidedBridge:
-            zh = playtestLineMatchBoard.question.promptTraditionalChinese
-            en = playtestLineMatchBoard.question.promptEnglish
-        case .traceLines, .traceShapesDotted, .traceShapesArrows, .traceShapesFree:
-            let question = playtestShapeTraceBoard?.question ?? ShapeTraceGenerator.reference(kind: kind)
-            zh = question.promptTraditionalChinese
-            en = question.promptEnglish
-        case .tapCountAll, .tapCountTrace, .tapCountPick, .tapCountAllEnglish, .tapCountTraceEnglish, .tapCountPickEnglish:
-            speakTapCountPrompt()
-            return
-        case .tapLetterAll, .tapLetterWrite:
-            speakTapLetterPrompt()
-            return
-        case .tapHanziAll, .tapHanziWrite:
-            speakTapHanziPrompt()
-            return
-        case .oddOneOut:
-            speakOddOneOutPrompt()
-            return
-        case .patternNext, .patternMake, .sortGarages:
-            return
-        case .traceOrientedLines:
-            speakOrientedLinePrompt(playtest: true)
-            return
-        }
-        guideVoice.speak(SpokenPrompt(
-            key: "playtest.\(kind.rawValue)",
-            traditionalChinese: zh,
-            english: en
-        ))
+        dispatchSpokenPrompt(kind: kind, playtest: true)
     }
 
     func playtestSelectEntry(id: String) {
