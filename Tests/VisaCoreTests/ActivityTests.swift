@@ -139,8 +139,9 @@ final class ActivityTests {
         // Build 83 (Hanzi H2): 中文字 · 翻字卡 joined as the 26th playable kind, default-off; build 84 (H3): 搵完寫
         // joins with its write round as the 27th, default-off; build 91 (patterns-sorting P1): 邊個唔同類 as the
         // 28th, default-off. 接落去, 自己排 and 分車房 are kinds without a board yet (P2, P5, P4). Build 92 (0.42.0):
-        // 畫直線・四方 as the 29th, default-off, beside 畫直線 · 熱身.
-        expectEqual(ActivityCatalog.playableKinds.count, 29)
+        // 畫直線・四方 as the 29th, default-off, beside 畫直線 · 熱身. Build 93 (0.43.0): the six 貓貓天平 cards (30th–35th),
+        // default-off, after the six 一架一架數 cards.
+        expectEqual(ActivityCatalog.playableKinds.count, 35)
         expectTrue(ActivityCatalog.playableKinds.contains(.oddOneOut))
         expectEqual(ActivityCatalog.playableKinds.firstIndex(of: .traceOrientedLines),
                     ActivityCatalog.playableKinds.firstIndex(of: .traceLines).map { $0 + 1 })
@@ -175,7 +176,8 @@ final class ActivityTests {
                      .traceShapesArrows, .traceShapesFree, .tapCountAll, .tapCountTrace, .tapCountPick,
                      .tapCountAllEnglish, .tapCountTraceEnglish, .tapCountPickEnglish, .tapLetterAll, .tapLetterWrite,
                      .tapHanziAll, .tapHanziWrite, .patternNext, .patternMake, .oddOneOut, .sortGarages,
-                     .traceOrientedLines])
+                     .traceOrientedLines, .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish,
+                     .catBalanceNumberEnglish, .catBalanceAddEnglish])
         expectEqual(ActivityCatalog.defaultOnKinds.count, 10)
         expectEqual(ActivityCatalog.stubKinds, [])
         // Deterministic: same seed → same kind; covering seeds hit every default-on kind (D7:
@@ -303,8 +305,9 @@ final class ActivityTests {
     func testCatalogHintsAreBilingualTraditional() {
         for kind in ActivityCatalog.playableKinds {
             let hint = ActivityCatalog.hintTraditionalChinese(for: kind)
-            // v0.29.0: the English tap-count cards show an English-only hint (the child sees no Chinese).
-            if kind.tapCountLanguage == .english {
+            // v0.29.0: the English tap-count cards show an English-only hint (the child sees no Chinese); so do the
+            // 貓貓天平 English twins (0.43.0).
+            if kind.tapCountLanguage == .english || kind.catBalanceLanguage == .english {
                 expectFalse(hint.contains(" / "))
                 expectTrue(hint.hasPrefix("Hint:"))
             } else {

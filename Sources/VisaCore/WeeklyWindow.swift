@@ -133,6 +133,10 @@ public enum WeeklyArea: String, Sendable, Equatable, Hashable, CaseIterable {
         case .countVehicles, .moreFewer, .tapCountPick, .tapCountPickEnglish, .tapCountAll, .tapCountTrace,
              .tapCountAllEnglish, .tapCountTraceEnglish:
             return .numbers
+        // 貓貓天平 (design §6.4): 數字・數量. No practice family or smooth rule in v1, so no golden changes.
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            return .numbers
         case .twoPictureChoose, .findTheSame, .halfMatch, .shadowMatch, .lineMatch:
             return .matching
         case .capacityCompare, .sequenceShortToLong, .shapeCousin, .emptyBay:

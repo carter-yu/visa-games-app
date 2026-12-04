@@ -55,6 +55,10 @@ public enum StatusRoute: CaseIterable, Sendable {
              .traceLines, .traceShapesDotted, .traceShapesArrows, .traceShapesFree, .traceOrientedLines,
              .tapCountAll, .tapCountTrace, .tapCountPick, .tapCountAllEnglish, .tapCountTraceEnglish, .tapCountPickEnglish:
             self = .lineMatchFamily
+        // 貓貓天平 (design §7.3 item 4): the pen-board header, as on 一架一架數; the chip stays hidden there.
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            self = .lineMatchFamily
         }
     }
 }

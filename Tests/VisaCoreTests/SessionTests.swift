@@ -296,6 +296,35 @@ struct TestRunner {
         try promptDispatch.testExhaustiveGroupedDispatch()
         try promptDispatch.testHelpersRemainAdjacentInsideAppModel()
 
+        // 貓貓天平 (0.43.0): the new family's core, board, layout and copy first, so a regression fails fast.
+        let catCore = CatBalanceCoreTests()
+        catCore.testSixKindsAreRegisteredOffGatedAndPractice()
+        catCore.testWeightModelAndTiltTable()
+        catCore.testStyleOneBeamGeometryKeepsThePansLevel()
+        catCore.testGeneratorRangesWeightsRecentAndSeeds()
+        try catCore.testSettingsStoreDefaultsCorruptAndPartialData()
+        catCore.testSpokenHeavyIsToneFiveOnlyOnCatBalanceKeys()
+        catCore.testAdditionRecapCountsEachAddendThenTheTotal()
+        let catBoard = CatBalanceBoardTests()
+        catBoard.testCatsLandInTenFrameOrderAndTheTrayRefills()
+        catBoard.testTheGivenSideIsLockedAndTheChildOnlyMovesLyingCats()
+        catBoard.testCompletesOnceAfterTheHoldAndNeverWithACatInTheAir()
+        catBoard.testBeamSpringOvershootAndReduceMotion()
+        catBoard.testHintLadderTimingAndCounts()
+        catBoard.testFastTapsDoubleTapsAndPanTapsNearACat()
+        catBoard.testDragRulesAndResultFields()
+        catBoard.testStageRoutingCancelPawsAndFacts()
+        let catLayout = CatBalanceLayoutTests()
+        catLayout.testEveryStateStaysOnTheCanvasAndOutOfTheParentCorner()
+        catLayout.testNoPlusOnAPanAndTheEquationLivesOffTheBalance()
+        catLayout.testNumeralBlocksTenFrameTrayAndStickers()
+        try catLayout.testCopyTraditionalNamesTwoAndLiangAndEnglishPlusEquals()
+        // The app wiring (source guards: SwiftUI / AppKit are not built on this box).
+        let catWiring = CatBalanceWiringTests()
+        try catWiring.testRouteLanesDealAndPrompt()
+        try catWiring.testPracticeFinishHeldOnceAndNeverTheWrongAnswerPack()
+        try catWiring.testSettingsViewPanelAssetsAndVersion()
+
         // patterns-sorting P0 + P1 (0.41.0) run first, so a regression in the new core fails fast.
         let patternSort = PatternSortCoreTests()
         patternSort.testCatalogueKindsAreOffGatedAndBoardTwo()
@@ -411,7 +440,7 @@ struct TestRunner {
         activity.testEmptyBayWellFormedAndEvaluation()
         activity.testChoiceOrderIsStableAndNotAlwaysCatalog()
 
-        // A1 (VGA-3): ActivityKind's seven presentation values against the frozen 32 × 7 legacy oracle.
+        // A1 (VGA-3): ActivityKind's seven presentation values against the frozen 32 × 7 legacy oracle (38 × 7 since 0.43.0).
         let activityCard = ActivityCardTests()
         try activityCard.testFixtureDomainAndFrozenOrders()
         activityCard.testLegacyGettersMatchTheFrozenValues()
@@ -929,6 +958,6 @@ struct TestRunner {
         let macPDF = ""
         #endif
 
-        print("PASS: 7 prompt-dispatch + 1 oriented-line-regression + 6 oriented-line-core + 14 oriented-line-engine + 3 oriented-line-weekly + 4 oriented-line-wiring + 11 pattern-sort + 9 pattern-sort-round + 6 odd-one-out + 11 session + 10 reward-ledger + 8 reward-persistence + 6 theme-preference + 18 scoped-playback + 19 activity + 4 activity-card + 10 mission-game-assignment + 9 canvas + 4 voice + 4 pen-spark + 13 ux-p2-p3 + 8 wrong-answer-policy + 20 performance-log + 19 performance-review + 6 weekly-metrics + 9 weekly-ranking + 8 weekly-text + 9 weekly-report-html + 12 weekly-report-pdf + 8 provider-blocked + 2 save-failure + 21 question-generator + 5 actor-isolation + 3 kiosk-presentation + 17 line-match + 12 guided-line-match + 20 shape-trace + 25 tap-count + 8 tap-count-guide + 7 stroke-order + 5 latin-glyph + 10 hanzi-glyph + 11 hanzi-tap + 6 hanzi-find + 11 hanzi-write + 18 hanzi-parent + 6 letter-deal + 35 letter-picker + 26 parent-scroll + 3 tap-letter-board + 12 parent-youtube + 9 status-clock + 8 status-chip + 3 status-watch" + macPDF + " checks")
+        print("PASS: 7 prompt-dispatch + 7 cat-balance-core + 8 cat-balance-board + 4 cat-balance-layout + 3 cat-balance-wiring + 1 oriented-line-regression + 6 oriented-line-core + 14 oriented-line-engine + 3 oriented-line-weekly + 4 oriented-line-wiring + 11 pattern-sort + 9 pattern-sort-round + 6 odd-one-out + 11 session + 10 reward-ledger + 8 reward-persistence + 6 theme-preference + 18 scoped-playback + 19 activity + 4 activity-card + 10 mission-game-assignment + 9 canvas + 4 voice + 4 pen-spark + 13 ux-p2-p3 + 8 wrong-answer-policy + 20 performance-log + 19 performance-review + 6 weekly-metrics + 9 weekly-ranking + 8 weekly-text + 9 weekly-report-html + 12 weekly-report-pdf + 8 provider-blocked + 2 save-failure + 21 question-generator + 5 actor-isolation + 3 kiosk-presentation + 17 line-match + 12 guided-line-match + 20 shape-trace + 25 tap-count + 8 tap-count-guide + 7 stroke-order + 5 latin-glyph + 10 hanzi-glyph + 11 hanzi-tap + 6 hanzi-find + 11 hanzi-write + 18 hanzi-parent + 6 letter-deal + 35 letter-picker + 26 parent-scroll + 3 tap-letter-board + 12 parent-youtube + 9 status-clock + 8 status-chip + 3 status-watch" + macPDF + " checks")
     }
 }

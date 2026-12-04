@@ -239,6 +239,53 @@ extension ActivityKind {
                 // The parent card draws its own → ← ↗ ↙ tile (ParentGameCard); this id names it.
                 heroAssetIDs: ["shapeTrace.orientedLines"],
                 hint: OrientedLineCopy.hint)
+        // 貓貓天平 (0.43.0): design §6.1's names and blurbs; the parent card draws its own little balance (ParentGameCard).
+        case .catBalanceCats:
+            return ActivityCard(
+                title: "貓貓天平 · 貓對貓", english: "Cat Balance · Cats and cats", shortLabel: "貓對貓",
+                helpTraditionalChinese: "擺貓貓上天平，等兩邊一樣重！",
+                helpEnglish: "Put cats on the balance so both sides weigh the same!",
+                heroAssetIDs: ["catBalance.icon.cats"],
+                hint: CatBalanceCopy.hint)
+        case .catBalanceNumber:
+            return ActivityCard(
+                title: "貓貓天平 · 數字對貓", english: "Cat Balance · Number and cats", shortLabel: "數字對貓",
+                helpTraditionalChinese: "睇吓個數字，擺返一樣咁多隻貓！",
+                helpEnglish: "Look at the number and put on that many cats!",
+                heroAssetIDs: ["catBalance.icon.number"],
+                hint: CatBalanceCopy.hint)
+        case .catBalanceAdd:
+            return ActivityCard(
+                title: "貓貓天平 · 加埋", english: "Cat Balance · Add them up", shortLabel: "加埋",
+                helpTraditionalChinese: "兩個數字加埋，擺返一樣咁多隻貓！",
+                helpEnglish: "Add the two numbers and put on that many cats!",
+                heroAssetIDs: ["catBalance.icon.add"],
+                hint: CatBalanceCopy.hint)
+        // The English twins (D1), named like 一架一架數（英文）.
+        case .catBalanceCatsEnglish:
+            return ActivityCard(
+                title: CatBalanceEnglishCopy.parentCardTitle(self), english: CatBalanceEnglishCopy.parentCardEnglish(self),
+                shortLabel: CatBalanceEnglishCopy.parentShortLabel(self),
+                helpTraditionalChinese: CatBalanceEnglishCopy.parentHelpTraditionalChinese,
+                helpEnglish: CatBalanceEnglishCopy.parentHelpEnglish,
+                heroAssetIDs: ["catBalance.icon.cats"],
+                hint: CatBalanceEnglishCopy.hint)
+        case .catBalanceNumberEnglish:
+            return ActivityCard(
+                title: CatBalanceEnglishCopy.parentCardTitle(self), english: CatBalanceEnglishCopy.parentCardEnglish(self),
+                shortLabel: CatBalanceEnglishCopy.parentShortLabel(self),
+                helpTraditionalChinese: CatBalanceEnglishCopy.parentHelpTraditionalChinese,
+                helpEnglish: CatBalanceEnglishCopy.parentHelpEnglish,
+                heroAssetIDs: ["catBalance.icon.number"],
+                hint: CatBalanceEnglishCopy.hint)
+        case .catBalanceAddEnglish:
+            return ActivityCard(
+                title: CatBalanceEnglishCopy.parentCardTitle(self), english: CatBalanceEnglishCopy.parentCardEnglish(self),
+                shortLabel: CatBalanceEnglishCopy.parentShortLabel(self),
+                helpTraditionalChinese: CatBalanceEnglishCopy.parentHelpTraditionalChinese,
+                helpEnglish: CatBalanceEnglishCopy.parentHelpEnglish,
+                heroAssetIDs: ["catBalance.icon.add"],
+                hint: CatBalanceEnglishCopy.hint)
         }
     }
 }

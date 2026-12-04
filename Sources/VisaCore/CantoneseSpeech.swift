@@ -15,6 +15,18 @@ public enum CantoneseSpeech {
     ]
 
     public static func spoken(_ text: String) -> String {
-        String(text.map { ch in substitutions.first { $0.shown == ch }?.spoken ?? ch })
+        spoken(text, key: "")
+    }
+
+    /// 貓貓天平 only (Carter, 2026-12-04): Sinji reads 重 as tone 4 (cung4, 重複). The heavy sense is
+    /// tone 5 陽上 (cung5). 緟 is listed as cung5 and, measured on the Mac mini with Sinji, turns the
+    /// falling 重 in 「呢邊重咗」「一樣重」 into a low rise. Screen text is unchanged. Keys `catBalance.*`
+    /// only: `en.catBalance.*` is English, and other families keep 重設 / 重新 as tone 4.
+    public static func spoken(_ text: String, key: String) -> String {
+        var spoken = String(text.map { ch in substitutions.first { $0.shown == ch }?.spoken ?? ch })
+        if key.hasPrefix("catBalance.") {
+            spoken = spoken.replacingOccurrences(of: "重", with: "緟")
+        }
+        return spoken
     }
 }

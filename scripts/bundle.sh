@@ -23,6 +23,11 @@ fi
 if [ -d Resources/Props ]; then
   cp Resources/Props/*.png "$bundle/Contents/Resources/Props/" 2>/dev/null || true
 fi
+# 0.43.0 貓貓天平: the clean cat stickers (the board draws a paw block if one is missing).
+if [ -d Resources/CatBalance ]; then
+  mkdir -p "$bundle/Contents/Resources/CatBalance"
+  cp Resources/CatBalance/*.png "$bundle/Contents/Resources/CatBalance/" 2>/dev/null || true
+fi
 # v0.28.0 recorded voice clips (optional; the system voice speaks any key without a clip).
 if [ -d Resources/Voice ]; then
   mkdir -p "$bundle/Contents/Resources/Voice"

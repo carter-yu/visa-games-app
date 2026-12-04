@@ -36,7 +36,10 @@ final class QuestionGeneratorTests {
                      // patterns-sorting (design §6.2): the three quiz cards; 自己排 is practice.
                      .patternNext, .oddOneOut, .sortGarages,
                      // 畫直線・四方 (0.42.0): seeded practice rounds that avoid the last item.
-                     .traceOrientedLines])
+                     .traceOrientedLines,
+                     // 貓貓天平 (0.43.0): seeded practice rounds; the family avoids its last 3 targets and the last item.
+                     .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+                     .catBalanceAddEnglish])
     }
 
     func testQuestionRNGIsDeterministicAndUniform() {

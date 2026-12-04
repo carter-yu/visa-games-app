@@ -111,6 +111,9 @@ struct CanvasActivityHost: View {
                 EmptyView()
             case .traceOrientedLines:
                 orientedLines
+            case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+                 .catBalanceAddEnglish:
+                catBalance
             case .none:
                 EmptyView()
             }
@@ -413,6 +416,26 @@ struct CanvasActivityHost: View {
                 onCommit: { next in model.orientedLineCommit(next) },
                 onDemoTouch: { model.orientedLineDemoTouch() },
                 onHelp: { help, board in model.orientedLineHelpShown(help, on: board) }
+            )
+        }
+    }
+
+    /// 貓貓天平 (0.43.0): its own board, `CatBalanceBoardView`. The model keeps both lanes' boards and their clock; the
+    /// view draws the lane's board and sends taps and drags. Practice: no hint button, no Think Pause.
+    @ViewBuilder
+    private var catBalance: some View {
+        if let board = model.currentCatBalanceBoard {
+            CatBalanceBoardView(
+                board: board,
+                settings: model.catBalanceSettings,
+                ticketStars: usingPlaytest ? 1 : (model.selectedStars ?? 1),
+                pendingMinutes: pendingMinutes,
+                locked: justCompleted || board.isComplete || !model.catBalanceInputOpen,
+                onSpeak: { speakPrompt() },
+                onTap: { model.catBalanceTap(at: $0) },
+                onBeginDrag: { model.catBalanceBeginDrag(at: $0) },
+                onEndDrag: { model.catBalanceEndDrag(at: $0) },
+                onCancelDrag: { model.catBalanceCancelDrag() }
             )
         }
     }
