@@ -95,6 +95,18 @@ public enum ActivityKind: String, CaseIterable, Sendable, Codable, Equatable, Ha
     /// one line at a time, connected coverage. Its own card beside 畫直線 · 熱身, which it never changes: own settings,
     /// 試玩, stars and 識咗; not part of the shared 畫形狀設定 family. Practice only. Listed last so no older kind moves.
     case traceOrientedLines
+    /// 貓貓天平 · 貓對貓 / Cat Balance · Cats and cats (0.43.0): the app lays N lying cats on one pan; the child lays as
+    /// many on the other until the beam is level. Practice only (D2); the card fixes the game, the star only the minutes.
+    case catBalanceCats
+    /// 貓貓天平 · 數字對貓: one numeral block n against n lying cats.
+    case catBalanceNumber
+    /// 貓貓天平 · 加埋: two numeral blocks a and b (no plus on the pan, D5) against a + b lying cats.
+    case catBalanceAdd
+    /// The English twins of the three 貓貓天平 cards (D1): the same game and round, every child-facing word in English.
+    /// Listed last so no older kind moves.
+    case catBalanceCatsEnglish
+    case catBalanceNumberEnglish
+    case catBalanceAddEnglish
 }
 
 extension ActivityKind {
@@ -157,6 +169,52 @@ extension ActivityKind {
         }
     }
 
+    /// The six 貓貓天平 cards (shared 天平設定; separate star assignment; design §6).
+    public var isCatBalanceFamily: Bool { catBalanceBase != nil }
+
+    /// The game a 貓貓天平 card plays: the English twins play exactly the Cantonese card's game. Rules, deals and the
+    /// layout key off this, never off the language.
+    public var catBalanceBase: ActivityKind? {
+        switch self {
+        case .catBalanceCats, .catBalanceCatsEnglish: return .catBalanceCats
+        case .catBalanceNumber, .catBalanceNumberEnglish: return .catBalanceNumber
+        case .catBalanceAdd, .catBalanceAddEnglish: return .catBalanceAdd
+        default: return nil
+        }
+    }
+
+    /// What the child sees and hears on a 貓貓天平 card (nil = not one).
+    public var catBalanceLanguage: SpokenLanguage? {
+        switch self {
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd: return .cantonese
+        case .catBalanceCatsEnglish, .catBalanceNumberEnglish, .catBalanceAddEnglish: return .english
+        default: return nil
+        }
+    }
+
+    /// The twin of a 貓貓天平 card in the other language.
+    public func catBalanceKind(in language: SpokenLanguage) -> ActivityKind? {
+        guard let base = catBalanceBase else { return nil }
+        switch (base, language) {
+        case (.catBalanceCats, .cantonese): return .catBalanceCats
+        case (.catBalanceNumber, .cantonese): return .catBalanceNumber
+        case (.catBalanceAdd, .cantonese): return .catBalanceAdd
+        case (.catBalanceCats, .english): return .catBalanceCatsEnglish
+        case (.catBalanceNumber, .english): return .catBalanceNumberEnglish
+        default: return .catBalanceAddEnglish
+        }
+    }
+
+    /// Pinned level (D1): 貓對貓 L1, 數字對貓 L2, 加埋 L3; the mission star only sets the visa minutes.
+    public var catBalanceLevel: ActivityLevel? {
+        switch catBalanceBase {
+        case .catBalanceCats?: return .l1
+        case .catBalanceNumber?: return .l2
+        case .catBalanceAdd?: return .l3
+        default: return nil
+        }
+    }
+
     /// D11: a parent plays the card through once in 試玩 before a star can be turned on.
     public var isTapLetterFamily: Bool { self == .tapLetterAll || self == .tapLetterWrite }
     public var tapLetterLevel: ActivityLevel? { self == .tapLetterAll ? .l1 : self == .tapLetterWrite ? .l2 : nil }
@@ -167,10 +225,11 @@ extension ActivityKind {
     public var isPatternFamily: Bool { self == .patternNext || self == .patternMake }
     /// 分類: 邊個唔同類 and 分車房 share 分類設定 and the attribute generator.
     public var isSortFamily: Bool { self == .oddOneOut || self == .sortGarages }
-    /// 畫直線・四方 has its own 試玩 before a star, like every newer card (D11); its record is its own (C3, C4).
+    /// 畫直線・四方 has its own 試玩 before a star, like every newer card (D11); its record is its own (C3, C4). So does
+    /// each 貓貓天平 card (each its own record; a twin's 試玩 does not unlock it).
     public var requiresPlaytestBeforeStars: Bool {
         isShapeTraceFamily || isTapCountFamily || isTapLetterFamily || isTapHanziFamily || isPatternFamily || isSortFamily
-            || self == .traceOrientedLines
+            || self == .traceOrientedLines || isCatBalanceFamily
     }
 
     /// Design §5.7: the three new quiz kinds send the end of a Think Pause to their own board's after-pause step
@@ -834,6 +893,9 @@ public enum ActivityCatalog {
         .tapCountAllEnglish,
         .tapCountTraceEnglish,
         .tapCountPickEnglish,
+        // 貓貓天平 (0.43.0): after the six 一架一架數 cards (design §6.1); default-off until its own 試玩 and a star.
+        .catBalanceCats, .catBalanceNumber, .catBalanceAdd,
+        .catBalanceCatsEnglish, .catBalanceNumberEnglish, .catBalanceAddEnglish,
         .tapLetterAll, .tapLetterWrite,
         .tapHanziAll, .tapHanziWrite,
         // patterns-sorting P1 (0.41.0 / 91): 分類 · 邊個唔同類 joins with its board, default-off. 接落去 (P2),
@@ -851,7 +913,10 @@ public enum ActivityCatalog {
         .tapCountAllEnglish, .tapCountTraceEnglish, .tapCountPickEnglish, .tapLetterAll, .tapLetterWrite,
         .tapHanziAll, .tapHanziWrite, .patternNext, .patternMake, .oddOneOut, .sortGarages,
         // 畫直線・四方 (0.42.0): no star until a parent turns one on after its own 試玩; never inherits 畫直線's stars.
-        .traceOrientedLines
+        .traceOrientedLines,
+        // 貓貓天平 (0.43.0): the six cards start OFF on every ticket (design §6.1).
+        .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+        .catBalanceAddEnglish
     ]
 
     /// Kinds every ticket deals before a parent changes anything (the v0.22 rotation).

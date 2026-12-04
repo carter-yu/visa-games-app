@@ -53,6 +53,12 @@ struct ParentGameCard: View {
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.inkSoft)
             }
+            if kind.isCatBalanceFamily {
+                // Design §6.3 (a suggestion, not a rule): ★ 貓對貓, ★★ 數字對貓, ★★★ 加埋.
+                Text(CatBalanceCopy.recommendedStar(kind))
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.inkSoft)
+            }
             if kind.isTapLetterFamily {
                 Text(kind == .tapLetterWrite ? "建議 ★★ / Suggested ★★" : "建議 ★ / Suggested ★")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
@@ -253,6 +259,9 @@ private struct ParentGameArtWell: View {
         } else if kind.isTapCountFamily {
             // 一架一架數: the mockup 09 tile (lit cars with badges / a half-painted 3 / picks + OK).
             TapCountIconView(kind: kind)
+        } else if kind.isCatBalanceFamily {
+            // 貓貓天平: a little level balance with the card's reference round (design §6.1).
+            CatBalanceIconView(kind: kind)
         } else if kind == .traceOrientedLines {
             // 畫直線・四方: the four strokes, each from its green start to its red finish.
             HStack(spacing: 8) {

@@ -702,6 +702,9 @@ public enum WeeklyTextCatalog {
         case .oddOneOut: return WeeklyWords("每一個", "each one")
         case .sortGarages: return WeeklyWords("車房個牌", "the garage signs")
         case .traceOrientedLines: return WeeklyWords("條線", "the lines")
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            return WeeklyWords("個天平", "the balance")
         }
     }
 

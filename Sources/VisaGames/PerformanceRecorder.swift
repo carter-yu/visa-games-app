@@ -333,6 +333,14 @@ final class PerformanceRecorder {
         ], actorOverride: .parent)
     }
 
+    /// 天平設定 (0.43.0; shared by the six 貓貓天平 cards): its own `catBalance_` keys.
+    func catBalanceSettingChanged(what: String, value: String) {
+        emit(.configChange, [
+            "what": .string("catBalance_\(what)"), "kind": .string(ActivityKind.catBalanceCats.rawValue),
+            "value": .string(value)
+        ], actorOverride: .parent)
+    }
+
     /// v0.28.0 數字設定 (shared by the 3 一架一架數 cards).
     func tapCountSettingChanged(what: String, value: String) {
         emit(.configChange, [

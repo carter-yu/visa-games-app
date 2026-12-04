@@ -123,7 +123,10 @@ public enum QuestionGeneration {
         // patterns-sorting (design §6.2): the three quiz cards.
         .patternNext, .oddOneOut, .sortGarages,
         // 畫直線・四方 (0.42.0): seeded rounds; the next deal avoids the last item.
-        .traceOrientedLines
+        .traceOrientedLines,
+        // 貓貓天平 (0.43.0): seeded practice rounds; the family avoids its last 3 targets and the card its last item.
+        .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+        .catBalanceAddEnglish
     ]
 
     public static let maxRerolls = 8

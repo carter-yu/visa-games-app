@@ -40,8 +40,9 @@ final class PromptDispatchTests {
     }
 
     /// Independent 32 × 2 oracle, read from BOTH original switches, not derived from either lane or
-    /// the merged helper. Each lane has 17 generic, 12 special and 3 silent kinds. A future kind adds
-    /// its two cells here; the domain and totals below are checked from these explicit rows.
+    /// the merged helper, plus the two cells of each later kind (0.43.0: the six 貓貓天平 cards, one
+    /// lane-aware special route). Each lane now has 17 generic, 18 special and 3 silent kinds. A future
+    /// kind adds its two cells here; the domain and totals below are checked from these explicit rows.
     private static let legacy: [Expected] = [
         Expected("twoPictureChoose", .generic("twoPictureQuestion", #"activity.\(kind.rawValue)"#),
                  .generic("twoPictureQuestion", #"playtest.\(kind.rawValue)"#)),
@@ -92,7 +93,19 @@ final class PromptDispatchTests {
         Expected("oddOneOut", .special("speakOddOneOutPrompt()"), .special("speakOddOneOutPrompt()")),
         Expected("sortGarages", .silent, .silent),
         Expected("traceOrientedLines", .special("speakOrientedLinePrompt(playtest: false)"),
-                 .special("speakOrientedLinePrompt(playtest: true)"))
+                 .special("speakOrientedLinePrompt(playtest: true)")),
+        Expected("catBalanceCats", .special("speakCatBalancePrompt(playtest: false)"),
+                 .special("speakCatBalancePrompt(playtest: true)")),
+        Expected("catBalanceNumber", .special("speakCatBalancePrompt(playtest: false)"),
+                 .special("speakCatBalancePrompt(playtest: true)")),
+        Expected("catBalanceAdd", .special("speakCatBalancePrompt(playtest: false)"),
+                 .special("speakCatBalancePrompt(playtest: true)")),
+        Expected("catBalanceCatsEnglish", .special("speakCatBalancePrompt(playtest: false)"),
+                 .special("speakCatBalancePrompt(playtest: true)")),
+        Expected("catBalanceNumberEnglish", .special("speakCatBalancePrompt(playtest: false)"),
+                 .special("speakCatBalancePrompt(playtest: true)")),
+        Expected("catBalanceAddEnglish", .special("speakCatBalancePrompt(playtest: false)"),
+                 .special("speakCatBalancePrompt(playtest: true)"))
     ]
 
     func testFrozenRoutingMatrix() throws {

@@ -69,7 +69,7 @@ final class SystemSpeechPrompt {
         if synthesizer.isSpeaking {
             synthesizer.stopSpeaking(at: .immediate)
         }
-        let utterance = AVSpeechUtterance(string: CantoneseSpeech.spoken(prompt.traditionalChinese))
+        let utterance = AVSpeechUtterance(string: CantoneseSpeech.spoken(prompt.traditionalChinese, key: prompt.key))
         utterance.voice = voice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
         utterance.volume = 1.0
@@ -93,7 +93,7 @@ final class SystemSpeechPrompt {
         if synthesizer.isSpeaking {
             synthesizer.stopSpeaking(at: .immediate)
         }
-        let word = AVSpeechUtterance(string: CantoneseSpeech.spoken(cue.traditionalChinese))
+        let word = AVSpeechUtterance(string: CantoneseSpeech.spoken(cue.traditionalChinese, key: cue.key))
         word.voice = voice
         word.rate = AVSpeechUtteranceDefaultSpeechRate * 0.85
         word.postUtteranceDelay = 0.2
@@ -107,7 +107,7 @@ final class SystemSpeechPrompt {
         }
         if let follow {
             // v0.25.0 畫直線: the next line's start words, in Cantonese only.
-            let line = AVSpeechUtterance(string: CantoneseSpeech.spoken(follow.traditionalChinese))
+            let line = AVSpeechUtterance(string: CantoneseSpeech.spoken(follow.traditionalChinese, key: follow.key))
             line.voice = voice
             line.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
             synthesizer.speak(line)
@@ -130,7 +130,7 @@ final class SystemSpeechPrompt {
             VisaGamesLog.append("voice skip — 無粵語語音 key=\(prompt.key)")
             return
         }
-        let word = AVSpeechUtterance(string: CantoneseSpeech.spoken(prompt.traditionalChinese))
+        let word = AVSpeechUtterance(string: CantoneseSpeech.spoken(prompt.traditionalChinese, key: prompt.key))
         word.voice = voice
         word.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
         word.postUtteranceDelay = english == nil ? 0.05 : 0.2
@@ -280,7 +280,7 @@ extension SystemSpeechPrompt {
         switch engine {
         case .systemVoice:
             for (index, unit) in units.enumerated() {
-                let utterance = AVSpeechUtterance(string: CantoneseSpeech.spoken(unit.text))
+                let utterance = AVSpeechUtterance(string: CantoneseSpeech.spoken(unit.text, key: unit.key))
                 utterance.voice = voice
                 utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
                 utterance.postUtteranceDelay = unit.kind == .word ? 0.05 : 0.15

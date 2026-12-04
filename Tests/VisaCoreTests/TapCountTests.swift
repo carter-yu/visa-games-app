@@ -367,7 +367,7 @@ final class TapCountTests {
         for field in ["prompt", "cue", "follow"] {
             expectFalse(speech.contains("AVSpeechUtterance(string: \(field).traditionalChinese)"), "raw \(field) text")
         }
-        expectTrue(speech.contains("AVSpeechUtterance(string: CantoneseSpeech.spoken(prompt.traditionalChinese))"))
+        expectTrue(speech.contains("AVSpeechUtterance(string: CantoneseSpeech.spoken(prompt.traditionalChinese, key: prompt.key))"))
     }
 
     // MARK: Reducer

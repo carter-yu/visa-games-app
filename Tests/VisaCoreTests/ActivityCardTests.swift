@@ -3,7 +3,7 @@ import VisaCore
 
 /// A1 (VGA-3, approved by Carter 2026-11-25): `ActivityKind`'s seven presentation values — the six parent-card getters,
 /// `ActivityCatalog.hintTraditionalChinese(for:)` and the one record they forward to, `ActivityKind.card` — each held to
-/// an independent literal oracle: the 32 × 7 legacy values below, keyed by raw ID. They were transcribed from the
+/// an independent literal oracle: the 32 × 7 legacy values below (and since 0.43.0 the six 貓貓天平 rows), keyed by raw ID. They were transcribed from the
 /// coordinator's runtime snapshot of the original seven getters at 827f920 (session
 /// `a1-metadata-implementation-20261125/legacy-32x7.json`, taken before any edit) and checked against the original
 /// switches before those changed. Never generate them from the code under test, and never compare a getter with `card`
@@ -64,7 +64,7 @@ final class ActivityCardTests {
         }
     }
 
-    /// The frozen legacy values: 32 kinds × 7 fields, in enum order, keyed by raw ID. Literal, never derived: values the
+    /// The frozen legacy values: 38 kinds × 7 fields, in enum order, keyed by raw ID. Literal, never derived: values the
     /// legacy switches took from shared copy (TapCountEnglishCopy, OrientedLineCopy, LineMatchGuidedCopy, ShapeTraceCopy,
     /// TapCountCopy) are written out as they were returned. Middle dots and the em dash are escaped so the separator is
     /// visible: U+00B7 ` · `, U+30FB `・` (the C1 title), U+2014 `—`.
@@ -215,7 +215,41 @@ final class ActivityCardTests {
                 helpTraditionalChinese: "由綠色起點，跟住箭嘴畫去紅色終點！",
                 helpEnglish: "Start at green and follow the arrows to the red finish!",
                 heroAssetIDs: ["shapeTrace.orientedLines"],
-                hint: "提示：由綠色起點開始，跟住條線畫去紅色終點。 / Hint: start at the green start and follow the line to the red finish.")
+                hint: "提示：由綠色起點開始，跟住條線畫去紅色終點。 / Hint: start at the green start and follow the line to the red finish."),
+        // 貓貓天平 (0.43.0): design §6.1's names and blurbs; the English twins named like 一架一架數（英文）.
+        CardRow("catBalanceCats", title: "貓貓天平 \u{00B7} 貓對貓", english: "Cat Balance \u{00B7} Cats and cats",
+                shortLabel: "貓對貓", helpTraditionalChinese: "擺貓貓上天平，等兩邊一樣重！",
+                helpEnglish: "Put cats on the balance so both sides weigh the same!",
+                heroAssetIDs: ["catBalance.icon.cats"],
+                hint: "提示：一隻一隻擺，睇吓天平邊邊低。 / Hint: add one cat at a time and watch which side goes down."),
+        CardRow("catBalanceNumber", title: "貓貓天平 \u{00B7} 數字對貓", english: "Cat Balance \u{00B7} Number and cats",
+                shortLabel: "數字對貓", helpTraditionalChinese: "睇吓個數字，擺返一樣咁多隻貓！",
+                helpEnglish: "Look at the number and put on that many cats!",
+                heroAssetIDs: ["catBalance.icon.number"],
+                hint: "提示：一隻一隻擺，睇吓天平邊邊低。 / Hint: add one cat at a time and watch which side goes down."),
+        CardRow("catBalanceAdd", title: "貓貓天平 \u{00B7} 加埋", english: "Cat Balance \u{00B7} Add them up",
+                shortLabel: "加埋", helpTraditionalChinese: "兩個數字加埋，擺返一樣咁多隻貓！",
+                helpEnglish: "Add the two numbers and put on that many cats!",
+                heroAssetIDs: ["catBalance.icon.add"],
+                hint: "提示：一隻一隻擺，睇吓天平邊邊低。 / Hint: add one cat at a time and watch which side goes down."),
+        CardRow("catBalanceCatsEnglish", title: "貓貓天平（英文）\u{00B7} 貓對貓",
+                english: "Cat Balance in English \u{00B7} Cats and cats", shortLabel: "貓對貓（英文）",
+                helpTraditionalChinese: "同廣東話卡一樣嘅玩法，小朋友見到同聽到嘅全部係英文。",
+                helpEnglish: "The same game as its Cantonese card; everything your child sees and hears is in English.",
+                heroAssetIDs: ["catBalance.icon.cats"],
+                hint: "Hint: add one cat at a time and watch which side goes down."),
+        CardRow("catBalanceNumberEnglish", title: "貓貓天平（英文）\u{00B7} 數字對貓",
+                english: "Cat Balance in English \u{00B7} Number and cats", shortLabel: "數字對貓（英文）",
+                helpTraditionalChinese: "同廣東話卡一樣嘅玩法，小朋友見到同聽到嘅全部係英文。",
+                helpEnglish: "The same game as its Cantonese card; everything your child sees and hears is in English.",
+                heroAssetIDs: ["catBalance.icon.number"],
+                hint: "Hint: add one cat at a time and watch which side goes down."),
+        CardRow("catBalanceAddEnglish", title: "貓貓天平（英文）\u{00B7} 加埋",
+                english: "Cat Balance in English \u{00B7} Add them up", shortLabel: "加埋（英文）",
+                helpTraditionalChinese: "同廣東話卡一樣嘅玩法，小朋友見到同聽到嘅全部係英文。",
+                helpEnglish: "The same game as its Cantonese card; everything your child sees and hears is in English.",
+                heroAssetIDs: ["catBalance.icon.add"],
+                hint: "Hint: add one cat at a time and watch which side goes down.")
     ]
 
     /// `ActivityKind.allCases`, `ActivityCatalog.playableKinds` and `defaultOffKinds` as frozen (raw IDs, in order). The
@@ -226,18 +260,21 @@ final class ActivityCardTests {
         "lineMatchGuidedBridge", "traceLines", "traceShapesDotted", "traceShapesArrows", "traceShapesFree", "tapCountAll",
         "tapCountTrace", "tapCountPick", "tapCountAllEnglish", "tapCountTraceEnglish", "tapCountPickEnglish", "tapLetterAll",
         "tapLetterWrite", "tapHanziAll", "tapHanziWrite", "patternNext", "patternMake", "oddOneOut", "sortGarages",
-        "traceOrientedLines"]
+        "traceOrientedLines", "catBalanceCats", "catBalanceNumber", "catBalanceAdd", "catBalanceCatsEnglish",
+        "catBalanceNumberEnglish", "catBalanceAddEnglish"]
     private static let playableOrder = [
         "twoPictureChoose", "findTheSame", "countVehicles", "sequenceShortToLong", "halfMatch", "shapeCousin",
         "capacityCompare", "moreFewer", "shadowMatch", "emptyBay", "lineMatchGuidedStraight", "lineMatchGuidedBridge",
         "lineMatch", "traceLines", "traceOrientedLines", "traceShapesDotted", "traceShapesArrows", "traceShapesFree",
         "tapCountAll", "tapCountTrace", "tapCountPick", "tapCountAllEnglish", "tapCountTraceEnglish", "tapCountPickEnglish",
-        "tapLetterAll", "tapLetterWrite", "tapHanziAll", "tapHanziWrite", "oddOneOut"]
+        "catBalanceCats", "catBalanceNumber", "catBalanceAdd", "catBalanceCatsEnglish", "catBalanceNumberEnglish",
+        "catBalanceAddEnglish", "tapLetterAll", "tapLetterWrite", "tapHanziAll", "tapHanziWrite", "oddOneOut"]
     private static let defaultOffOrder = [
         "lineMatchGuidedStraight", "lineMatchGuidedBridge", "lineMatch", "traceLines", "traceShapesDotted",
         "traceShapesArrows", "traceShapesFree", "tapCountAll", "tapCountTrace", "tapCountPick", "tapCountAllEnglish",
         "tapCountTraceEnglish", "tapCountPickEnglish", "tapLetterAll", "tapLetterWrite", "tapHanziAll", "tapHanziWrite",
-        "patternNext", "patternMake", "oddOneOut", "sortGarages", "traceOrientedLines"]
+        "patternNext", "patternMake", "oddOneOut", "sortGarages", "traceOrientedLines", "catBalanceCats",
+        "catBalanceNumber", "catBalanceAdd", "catBalanceCatsEnglish", "catBalanceNumberEnglish", "catBalanceAddEnglish"]
 
     /// Values the legacy switches deliberately share between kinds (grouped arms, shared copy constants and repeated
     /// literals). Each kind's row pins its own copy. They are not negative controls: exchanging equal values changes
@@ -252,7 +289,15 @@ final class ActivityCardTests {
         ("hint", ["traceLines", "traceShapesDotted", "traceShapesArrows", "traceShapesFree"]),
         ("hint", ["tapCountAll", "tapCountTrace", "tapCountPick"]),
         ("hint", ["tapCountAllEnglish", "tapCountTraceEnglish", "tapCountPickEnglish"]),
-        ("hint", ["tapLetterAll", "tapLetterWrite"]), ("hint", ["tapHanziAll", "tapHanziWrite"])]
+        ("hint", ["tapLetterAll", "tapLetterWrite"]), ("hint", ["tapHanziAll", "tapHanziWrite"]),
+        // 貓貓天平 (0.43.0): the English twins share their blurb, each twin its Cantonese card's hero, each language one hint.
+        ("helpTraditionalChinese", ["catBalanceCatsEnglish", "catBalanceNumberEnglish", "catBalanceAddEnglish"]),
+        ("helpEnglish", ["catBalanceCatsEnglish", "catBalanceNumberEnglish", "catBalanceAddEnglish"]),
+        ("heroAssetIDs", ["catBalanceCats", "catBalanceCatsEnglish"]),
+        ("heroAssetIDs", ["catBalanceNumber", "catBalanceNumberEnglish"]),
+        ("heroAssetIDs", ["catBalanceAdd", "catBalanceAddEnglish"]),
+        ("hint", ["catBalanceCats", "catBalanceNumber", "catBalanceAdd"]),
+        ("hint", ["catBalanceCatsEnglish", "catBalanceNumberEnglish", "catBalanceAddEnglish"])]
 
     /// The raw-ID lists the domain contract reads; `Equatable` so a control can show that its edit changed something.
     private struct DomainInput: Equatable {
@@ -289,7 +334,7 @@ final class ActivityCardTests {
 
     // MARK: Checks
 
-    /// The fixture covers exactly the 32 kinds, once each, in enum order; the enum and both catalogue lists keep their
+    /// The fixture covers exactly the 38 kinds, once each, in enum order; the enum and both catalogue lists keep their
     /// frozen orders; `Codable` stays the raw ID. Each domain control edits one list in memory and must break the
     /// assertion it names.
     func testFixtureDomainAndFrozenOrders() throws {
@@ -303,8 +348,8 @@ final class ActivityCardTests {
 
         let lines = Self.index("traceLines"), oriented = Self.index("traceOrientedLines")
         let controls: [(String, String, (inout DomainInput) -> Void)] = [
-            ("a fixture row dropped", "32 fixture rows, each raw ID once", { _ = $0.rows.removeLast() }),
-            ("traceLines listed twice, traceOrientedLines missing", "32 fixture rows, each raw ID once",
+            ("a fixture row dropped", "38 fixture rows, each raw ID once", { _ = $0.rows.removeLast() }),
+            ("traceLines listed twice, traceOrientedLines missing", "38 fixture rows, each raw ID once",
              { $0.rows[oriented] = $0.rows[lines] }),
             ("a raw ID misspelled", "every fixture raw ID decodes to its own kind",
              { $0.rows[oriented] = "traceOrientedLine" }),
@@ -336,7 +381,7 @@ final class ActivityCardTests {
 
     /// `ActivityKind.card` against the same literal oracle. The cells the legacy switches took from shared copy still
     /// come from that copy (aliases kept, so the parent card and the child's lines cannot drift apart), and `==` tells
-    /// the 32 records apart.
+    /// the 38 records apart.
     func testCardMatchesTheFrozenValues() {
         let rows = Self.cardRows()
         expectEqual(Self.differences(rows), [])
@@ -374,8 +419,22 @@ final class ActivityCardTests {
                         ("\(kind.rawValue).helpEnglish", card.helpEnglish, TapCountEnglishCopy.parentHelpEnglish(kind)),
                         ("\(kind.rawValue).hint", card.hint, TapCountEnglishCopy.hint)]
         }
+        // 貓貓天平 (0.43.0): the cards read the family's copy, like 一架一架數's English twins.
+        for kind in [ActivityKind.catBalanceCats, .catBalanceNumber, .catBalanceAdd] {
+            aliases.append(("\(kind.rawValue).hint", kind.card.hint, CatBalanceCopy.hint))
+        }
+        for kind in [ActivityKind.catBalanceCatsEnglish, .catBalanceNumberEnglish, .catBalanceAddEnglish] {
+            let card = kind.card
+            aliases += [("\(kind.rawValue).title", card.title, CatBalanceEnglishCopy.parentCardTitle(kind)),
+                        ("\(kind.rawValue).english", card.english, CatBalanceEnglishCopy.parentCardEnglish(kind)),
+                        ("\(kind.rawValue).shortLabel", card.shortLabel, CatBalanceEnglishCopy.parentShortLabel(kind)),
+                        ("\(kind.rawValue).helpTraditionalChinese", card.helpTraditionalChinese,
+                         CatBalanceEnglishCopy.parentHelpTraditionalChinese),
+                        ("\(kind.rawValue).helpEnglish", card.helpEnglish, CatBalanceEnglishCopy.parentHelpEnglish),
+                        ("\(kind.rawValue).hint", card.hint, CatBalanceEnglishCopy.hint)]
+        }
         for (cell, value, shared) in aliases { expectEqual(Self.bytes([value]), Self.bytes([shared]), "alias \(cell)") }
-        expectEqual(aliases.count, 30)
+        expectEqual(aliases.count, 51)
         print("  activity card A1: ActivityKind.card equals the frozen \(rows.count) × \(CardRow.fields.count) legacy values byte for byte — \(rows.count * CardRow.fields.count) cells; \(aliases.count) cells still read their shared copy; \(cards.count) distinct Equatable, Sendable records")
     }
 
@@ -569,7 +628,7 @@ final class ActivityCardTests {
     private static func domainContract(_ input: DomainInput) -> [(String, Bool)] {
         let listed = input.playable + input.defaultOff
         return [
-            ("32 fixture rows, each raw ID once", input.rows.count == 32 && Set(input.rows).count == 32),
+            ("38 fixture rows, each raw ID once", input.rows.count == 38 && Set(input.rows).count == 38),
             ("fixture rows in the frozen enum order", bytes(input.rows) == bytes(allCasesOrder)),
             ("every fixture raw ID decodes to its own kind", input.rows.allSatisfy { ActivityKind(rawValue: $0)?.rawValue == $0 }),
             ("ActivityKind.allCases in the frozen enum order", bytes(input.allCases) == bytes(allCasesOrder)),

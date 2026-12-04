@@ -30,6 +30,10 @@ public enum PerfChoiceCatalog {
         // patterns-sorting (design §6.2): generated kinds; the dealt question carries its own item.
         case .patternNext, .patternMake, .oddOneOut, .sortGarages: return "\(kind.rawValue).reference"
         case .traceOrientedLines: return OrientedLineGenerator.reference.itemID
+        // 貓貓天平: generated; the dealt question carries its own item (the reference is 3 cats / 7 / 1 + 2).
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            return CatBalanceGenerator.reference(kind: kind).itemID
         }
     }
 
@@ -65,6 +69,10 @@ public enum PerfChoiceCatalog {
         case .patternMake: return 1.0
         // 畫直線・四方: practice only, nothing to guess (like 畫直線 · 熱身).
         case .traceOrientedLines: return 1.0
+        // 貓貓天平: practice only, nothing to guess (D2).
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            return 1.0
         }
     }
 
@@ -100,6 +108,9 @@ public enum PerfChoiceCatalog {
         case .tapLetterAll, .tapLetterWrite, .tapHanziAll, .tapHanziWrite: return (0..<10).map { "card-\($0)" }
         case .patternNext, .patternMake, .oddOneOut, .sortGarages: return PatternSortFacts.referenceChoices(kind)
         case .traceOrientedLines: return OrientedLineFacts.slots(OrientedLineGenerator.reference)
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            return CatBalanceFacts.slots
         }
     }
 
@@ -125,6 +136,9 @@ public enum PerfChoiceCatalog {
         case .tapLetterAll, .tapLetterWrite, .tapHanziAll, .tapHanziWrite: return (0..<10).map { "card-\($0)" }
         case .patternNext, .patternMake, .oddOneOut, .sortGarages: return PatternSortFacts.referenceChoices(kind)
         case .traceOrientedLines: return OrientedLineFacts.slots(OrientedLineGenerator.reference)
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            return CatBalanceFacts.slots
         }
     }
 
@@ -150,6 +164,9 @@ public enum PerfChoiceCatalog {
         // Generated: the right choice comes with each dealt question (`PatternSortFacts`).
         case .patternNext, .patternMake, .oddOneOut, .sortGarages: return nil
         case .traceOrientedLines: return nil
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            return nil
         }
     }
 
@@ -180,6 +197,9 @@ public enum PerfChoiceCatalog {
         case .tapLetterAll, .tapLetterWrite, .tapHanziAll, .tapHanziWrite: return nil
         case .patternNext, .patternMake, .oddOneOut, .sortGarages: return nil
         case .traceOrientedLines: return nil
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            return nil
         }
     }
 

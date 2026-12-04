@@ -210,6 +210,15 @@ final class AppModel: ObservableObject {
     private var orientedLineFinishHold = ChildFinishHold()
     /// Help lines already said on each lane's current line (each at most once a line); the child's and a 試玩's apart.
     private var orientedLineSpoken = OrientedLineSpokenLines()
+    /// 貓貓天平 (0.43.0): the child's board and the 試玩's (nil on every other kind), 天平設定 (shared by the six cards), the
+    /// family's last 3 targets, the held finish, and the generation that drops a board check of an older round.
+    @Published private(set) var catBalanceBoard: CatBalanceBoard?
+    @Published private(set) var playtestCatBalanceBoard: CatBalanceBoard?
+    @Published private(set) var catBalanceSettings = CatBalanceSettingsStore().load()
+    private let catBalanceSettingsStore = CatBalanceSettingsStore()
+    private var catBalanceRecentTargets: [Int] = []
+    private var catBalanceFinishHold = ChildFinishHold()
+    private var catBalanceCheckGeneration = 0
     /// v0.28.0 一架一架數 child board (點一點 / 數完畫 / 揀啱數). Nil on every other kind.
     @Published private(set) var tapCountBoard: TapCountBoard?
     @Published private(set) var tapLetterWriteRound: TapLetterWriteRound?
@@ -568,6 +577,7 @@ final class AppModel: ObservableObject {
         tapHanziIdleCheck(now: current.timeIntervalSinceReferenceDate)
         tapHanziWriteTick(now: current.timeIntervalSinceReferenceDate)
         oddOneOutIdleCheck(now: current.timeIntervalSinceReferenceDate)
+        catBalanceTick(now: current.timeIntervalSinceReferenceDate)
         if let outcome = resilientStore.retryIfDue(now: current) {
             noteSaveOutcome(outcome, context: "retry")
         }
@@ -727,6 +737,8 @@ final class AppModel: ObservableObject {
         // A 畫直線・四方 round finished under parent controls: once, for the same open deal (C6). Only one card's round
         // is open at a time, so its place beside the 邊個唔同類 release does not matter.
         finishHeldOrientedLineRound()
+        // A 貓貓天平 round that finished under parent controls: once, for the same open deal (one open round at a time).
+        finishHeldCatBalanceRound()
         // And a 邊個唔同類 reveal held at parent entry: once, for the same open deal (design §5.7 step 6).
         finishHeldOddOneOutReveal()
     }
@@ -1086,6 +1098,9 @@ final class AppModel: ObservableObject {
         resetOrientedLineTransient(lane: .child)
         tapCountBoard = kind.isTapCountFamily ? makeTapCountBoard(
             seed: seed, kind: kind, avoidingItem: lastDealtItem[kind]) : nil
+        // 貓貓天平: dealt from 天平設定 and the family's last 3 targets; the board keeps its own round.
+        catBalanceBoard = kind.isCatBalanceFamily ? makeCatBalanceBoard(
+            seed: seed, kind: kind, avoidingItem: lastDealtItem[kind]) : nil
         tapLetterBoard = preparedLetterBoard?.letter
         tapHanziBoard = preparedLetterBoard?.hanzi
         tapHanziWriteRound = nil
@@ -1122,9 +1137,10 @@ final class AppModel: ObservableObject {
         taskRoundOpen = true
         let facts = dealFacts(kind: kind, seed: seed, findSame: findSameQuestion, count: countQuestion,
                               lineMatch: lineMatchBoard.question, shapeTrace: shapeTraceBoard, tapCount: tapCountBoard,
-                              orientedLine: orientedLineBoard)
+                              orientedLine: orientedLineBoard, catBalance: catBalanceBoard)
         if QuestionGeneration.isGenerated(kind) { lastDealtItem[kind] = facts.item }
         noteTapCountDealt(tapCountBoard)
+        noteCatBalanceDealt(catBalanceBoard)
         perf.roundDealt(round: seed, kind: kind, stars: stars, pendingStart: difficulty.minutes, pool: pool,
                         facts: facts)
         if kind == .traceOrientedLines { orientedLineStartLine(playtest: false, lead: Self.orientedLineFirstLineLead) }
@@ -1163,6 +1179,10 @@ final class AppModel: ObservableObject {
         tapHanziFinishHold.drop()
         // 畫直線・四方: a held finish goes with its round; a late finish callback of the old deal does nothing.
         orientedLineFinishHold.drop()
+        // 貓貓天平: the same for its held finish; a scheduled board check of the old round does nothing.
+        catBalanceFinishHold.drop()
+        catBalanceBoard = nil
+        catBalanceCheckGeneration += 1
         // patterns-sorting: the round's reveal and any hold go with it; late events of the old deal do nothing.
         oddOneOutBoard = nil
         childReveal.reset()
@@ -1200,7 +1220,7 @@ final class AppModel: ObservableObject {
     private func dealFacts(kind: ActivityKind, seed: String, findSame: FindSameQuestion,
                            count: CountQuestion, lineMatch: LineMatchQuestion,
                            shapeTrace: ShapeTraceBoard? = nil, tapCount: TapCountBoard? = nil,
-                           orientedLine: OrientedLineBoard? = nil) -> PerfDealFacts {
+                           orientedLine: OrientedLineBoard? = nil, catBalance: CatBalanceBoard? = nil) -> PerfDealFacts {
         switch kind {
         case .findTheSame: return PerfChoiceCatalog.facts(findSame: findSame, seed: seed)
         case .countVehicles: return PerfChoiceCatalog.facts(count: count, seed: seed)
@@ -1223,6 +1243,11 @@ final class AppModel: ObservableObject {
         case .traceOrientedLines:
             // The dealt question carries the round's own snapshot (線形, 方向, 畫線提示, 寬容度).
             return PerfChoiceCatalog.facts(orientedLines: orientedLine?.question ?? OrientedLineGenerator.reference)
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            // The dealt round, 天平設定 as dealt, and the family's last 3 targets before it.
+            return PerfChoiceCatalog.facts(catBalance: catBalance?.question ?? CatBalanceGenerator.reference(kind: kind),
+                                           settings: catBalanceSettings, recentTargets: catBalanceRecentTargets)
         default: return PerfChoiceCatalog.facts(kind: kind, seed: seed)
         }
     }
@@ -1302,6 +1327,11 @@ final class AppModel: ObservableObject {
         case .traceOrientedLines:
             // The header line, then the current line's demo lines or start words.
             speakOrientedLinePrompt(playtest: playtest)
+            return
+        case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+             .catBalanceAddEnglish:
+            // The round's opening line (it names the numeral or the sum), from the lane's own board and language.
+            speakCatBalancePrompt(playtest: playtest)
             return
         }
     }
@@ -3186,6 +3216,9 @@ final class AppModel: ObservableObject {
         if kind == .traceOrientedLines { orientedLineStartLine(playtest: true, lead: Self.orientedLineFirstLineLead) }
         playtestTapCountBoard = kind.isTapCountFamily
             ? makeTapCountBoard(seed: playtestChoiceDealSeed, kind: kind, avoidingItem: nil) : nil
+        // 貓貓天平: its own 試玩 round (the same deal rules; it never uses the hold).
+        playtestCatBalanceBoard = kind.isCatBalanceFamily
+            ? makeCatBalanceBoard(seed: playtestChoiceDealSeed, kind: kind, avoidingItem: nil) : nil
         playtestTapLetterBoard = kind.isTapLetterFamily ? makeTapLetterBoard(seed: playtestChoiceDealSeed, kind: kind, playtest: true) : nil
         tapLetterWriteRound = kind == .tapLetterWrite ? playtestTapLetterBoard.map { TapLetterWriteRound(deal: $0.deal) } : nil
         tapLetterGuideRun = nil
@@ -3212,8 +3245,10 @@ final class AppModel: ObservableObject {
         let facts = dealFacts(kind: kind, seed: playtestChoiceDealSeed,
                               findSame: playtestFindSameQuestion, count: playtestCountQuestion,
                               lineMatch: playtestLineMatchBoard.question, shapeTrace: playtestShapeTraceBoard,
-                              tapCount: playtestTapCountBoard, orientedLine: playtestOrientedLineBoard)
+                              tapCount: playtestTapCountBoard, orientedLine: playtestOrientedLineBoard,
+                              catBalance: playtestCatBalanceBoard)
         noteTapCountDealt(playtestTapCountBoard)
+        noteCatBalanceDealt(playtestCatBalanceBoard)
         perf.playtestStarted(round: playtestChoiceDealSeed, kind: kind, pendingStart: playtestStartingMinutes,
                              facts: facts)
         VisaGamesLog.append("playtest start — 試玩 kind=\(kind.rawValue) level=\(level.code) item=\(facts.item) mode=parent visa=false")
@@ -3484,6 +3519,8 @@ final class AppModel: ObservableObject {
         playtestOrientedLineGuide = nil
         orientedLineCaption = nil
         playtestTapCountBoard = nil
+        playtestCatBalanceBoard = nil
+        catBalanceCheckGeneration += 1
         playtestTapLetterBoard = nil
         tapLetterWriteRound = nil
         playtestTapHanziBoard = nil
@@ -4243,7 +4280,9 @@ struct ShellView: View {
                 )
             case .twoPictureChoose, .lineMatch, .lineMatchGuidedStraight, .lineMatchGuidedBridge, .traceLines, .traceShapesArrows, .traceShapesFree,
                  .traceShapesDotted, .tapCountAll, .tapCountTrace, .tapCountPick, .tapCountAllEnglish, .tapCountTraceEnglish, .tapCountPickEnglish, .tapLetterAll, .tapLetterWrite,
-                 .tapHanziAll, .tapHanziWrite, .patternNext, .patternMake, .oddOneOut, .sortGarages, .traceOrientedLines, .none:
+                 .tapHanziAll, .tapHanziWrite, .patternNext, .patternMake, .oddOneOut, .sortGarages, .traceOrientedLines,
+                 .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
+                 .catBalanceAddEnglish, .none:
                 // Legacy shell is setup / parent only; 連一連 is canvas-only (CanvasActivityHost).
                 EntryActivityView(
                     question: model.currentTwoPictureQuestion,
@@ -6125,6 +6164,261 @@ extension AppModel {
         tapCountSettingsStore.save(next)
         perf.tapCountSettingChanged(what: what, value: value)
         VisaGamesLog.append("tapCount settings — 數字設定 \(what)=\(value)")
+    }
+}
+
+// MARK: - 貓貓天平 / Cat Balance (0.43.0 / 93; CAT-BALANCE-DESIGN, DECISIONS-20261203)
+
+extension AppModel {
+    /// The board's clock: the reference-date seconds the view draws with.
+    private var catBalanceClock: Double { Date().timeIntervalSinceReferenceDate }
+
+    private var catBalanceUsesPlaytest: Bool { isParentPlaytest && playtestKind?.isCatBalanceFamily == true }
+
+    /// The lane's board: a parent's 試玩 plays its own round, never the child's.
+    var currentCatBalanceBoard: CatBalanceBoard? { catBalanceUsesPlaytest ? playtestCatBalanceBoard : catBalanceBoard }
+
+    /// Input reaches only the open round of the lane on screen: the child's in the lock, or a parent's 試玩.
+    var catBalanceInputOpen: Bool {
+        if catBalanceUsesPlaytest { return !playtestCompleted && playtestCatBalanceBoard != nil }
+        return session.mode == .lock && taskRoundOpen && activeActivityKind?.isCatBalanceFamily == true
+            && !activityJustCompleted && catBalanceBoard != nil
+    }
+
+    /// A round dealt from 天平設定 and the family's last 3 targets (an English twin deals the very same round). The
+    /// board keeps it; the open round never reads the settings again except 讀數 / 加英文 for what is said and shown.
+    private func makeCatBalanceBoard(seed: String, kind: ActivityKind, avoidingItem: String?) -> CatBalanceBoard {
+        let question = CatBalanceGenerator.make(seed: seed, kind: kind, settings: catBalanceSettings,
+                                                recentTargets: catBalanceRecentTargets, avoidingItem: avoidingItem)
+        return CatBalanceBoard(question: question, now: catBalanceClock,
+                               reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    }
+
+    /// After the deal facts are written: remember the target (the family's last 3 are not dealt again) and start the
+    /// board's clock.
+    private func noteCatBalanceDealt(_ board: CatBalanceBoard?) {
+        guard let board else { return }
+        catBalanceRecentTargets = Array((catBalanceRecentTargets + [board.question.target])
+            .suffix(CatBalanceGenerator.recentWindow))
+        scheduleCatBalanceCheck()
+    }
+
+    /// The header (Stampy): the round's opening line from the lane's own board, in its card's language.
+    func speakCatBalancePrompt(playtest: Bool) {
+        guard let board = playtest ? playtestCatBalanceBoard : catBalanceBoard else { return }
+        guideVoice.speak(CatBalanceLines(kind: board.question.kind).intro(board.question))
+    }
+
+    /// Applies `body` to the lane's board and records its result fields. Nil when input is closed (`force`: a held cat is
+    /// still let go, so a drag cut off by parent controls never leaves a cat on the stylus).
+    @discardableResult
+    private func changeCatBalanceBoard<T>(force: Bool = false, _ body: (inout CatBalanceBoard) -> T) -> T? {
+        guard force || catBalanceInputOpen else { return nil }
+        let playtest = catBalanceUsesPlaytest
+        guard var board = playtest ? playtestCatBalanceBoard : catBalanceBoard else { return nil }
+        let result = body(&board)
+        if playtest {
+            playtestCatBalanceBoard = board
+            perf.playtestResultExtra(board.resultFields)
+        } else {
+            catBalanceBoard = board
+            perf.roundResultExtra(board.resultFields)
+        }
+        scheduleCatBalanceCheck()
+        return result
+    }
+
+    // MARK: Taps and drags (design §4.5: tap first, drag second; never a miss)
+
+    func catBalanceTap(at point: LineMatchPoint) {
+        let clock = catBalanceClock
+        guard let outcome = changeCatBalanceBoard({ $0.tap(at: point, now: clock) }),
+              let board = currentCatBalanceBoard else { return }
+        let lines = CatBalanceLines(kind: board.question.kind)
+        // 加英文: the English word after a numeral or a count's total (Cantonese cards; the English cards are all English).
+        let english = board.question.language == .cantonese && catBalanceSettings.english
+        switch outcome {
+        case .countedGiven(let k, let total):
+            // 貓對貓: counting the given cats, like 一架一架數 · 點一點 (they stay put): each count aloud with 讀數, then
+            // the total, always.
+            if catBalanceSettings.countVoice { guideVoice.speakQueued(lines.count(k)) }
+            if k == total { guideVoice.speakQueued(lines.total(total), english: english ? TapCountNumber.en(total) : nil) }
+        case .numeral(_, let value):
+            guideVoice.speakQueued(lines.numeral(value), english: english ? TapCountNumber.en(value) : nil, interrupt: true)
+        case .launched, .returning, .givenAlreadyCounted, .empty, .tooSoon, .locked:
+            break
+        }
+        VisaGamesLog.append("catBalance tap — \(outcome) item=\(board.question.itemID) (practice, no miss)")
+    }
+
+    /// A press on a counter cat or a pan cat moved 12u: the cat goes on the stylus (it weighs nothing there).
+    @discardableResult
+    func catBalanceBeginDrag(at point: LineMatchPoint) -> Bool {
+        let clock = catBalanceClock
+        return (changeCatBalanceBoard({ $0.beginDrag(at: point, now: clock) }) ?? nil) != nil
+    }
+
+    func catBalanceEndDrag(at point: LineMatchPoint) {
+        let clock = catBalanceClock
+        guard let drop = changeCatBalanceBoard(force: true, { $0.endDrag(at: point, now: clock) }),
+              let board = currentCatBalanceBoard else { return }
+        if case .otherSide(true) = drop {
+            guideVoice.speakQueued(CatBalanceLines(kind: board.question.kind).otherSide, interrupt: true)
+        }
+        VisaGamesLog.append("catBalance drop — \(drop) item=\(board.question.itemID) (practice, no miss)")
+    }
+
+    /// The board went away mid-drag (parent controls, a new screen): the held cat floats back.
+    func catBalanceCancelDrag() {
+        let clock = catBalanceClock
+        changeCatBalanceBoard(force: true) { $0.cancelDrag(now: clock) }
+    }
+
+    // MARK: Clock (landings, the finish, idle hints)
+
+    /// One check at the board's next due time (a landing or the end of the hold); a newer deal or a reset drops it. The
+    /// half-second tick is the safety net.
+    private func scheduleCatBalanceCheck() {
+        guard let due = currentCatBalanceBoard?.nextCheckAt else { return }
+        catBalanceCheckGeneration += 1
+        let generation = catBalanceCheckGeneration
+        let delay = max(0, due - catBalanceClock) + 0.01
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, self.catBalanceCheckGeneration == generation else { return }
+            self.catBalanceAdvance()
+        }
+    }
+
+    private func catBalanceTick(now clock: Double) {
+        guard catBalanceInputOpen else { return }
+        catBalanceAdvance()
+        guard let board = currentCatBalanceBoard else { return }
+        var next = board
+        guard let hint = next.idleHint(now: clock) else { return }
+        changeCatBalanceBoard { $0 = next }
+        guideVoice.speakQueued(CatBalanceLines(kind: next.question.kind).hint(hint, question: next.question), interrupt: true)
+        VisaGamesLog.append("catBalance hint — level \(hint.level) \(hint.rawValue) item=\(next.question.itemID) (no miss)")
+    }
+
+    /// Lands what is due, then says each landing's count (讀數), the first 「呢邊重咗！」 and, once level and still for the
+    /// hold, the success line; the usual practice finish follows 2.4 s later (`finishCatBalanceRound`).
+    private func catBalanceAdvance() {
+        let clock = catBalanceClock
+        let playtest = catBalanceUsesPlaytest
+        guard let current = currentCatBalanceBoard, current.nextCheckAt.map({ $0 <= clock }) == true,
+              let events = changeCatBalanceBoard({ $0.advance(now: clock) }),
+              let board = currentCatBalanceBoard else { return }
+        let lines = CatBalanceLines(kind: board.question.kind)
+        for event in events {
+            switch event {
+            case .landed(let count):
+                if catBalanceSettings.countVoice { guideVoice.speakQueued(lines.count(count)) }
+            case .firstHeavy:
+                guideVoice.speakQueued(lines.heavy)
+            case .completed:
+                // 加埋 only, once, after the beam is level and still: first addend from 1, second
+                // addend from 1, then the whole total from 1, then the done line. Landing counts
+                // and the count bubble are unchanged.
+                for part in lines.additionRecap(board.question) {
+                    guideVoice.speakQueued(part)
+                }
+                guideVoice.speakQueued(lines.done(board.question))
+                VisaGamesLog.append(
+                    "catBalance level — 天平平咗 item=\(board.question.itemID) adds=\(board.adds) removes=\(board.removes) help=\(board.helpLevel) (practice)")
+                let token = playtest ? playtestChoiceDealSeed : choiceDealSeed
+                let finishDelay = CatBalanceFinishTiming.delay(given: board.question.given)
+                DispatchQueue.main.asyncAfter(deadline: .now() + finishDelay) { [weak self] in
+                    self?.finishCatBalanceRound(token: token, playtest: playtest)
+                }
+            }
+        }
+    }
+
+    /// Practice only (D2): no `answer_attempt`, no miss, no Think Pause, no fuel lost; the child's round goes to the usual
+    /// stamp / visa, not assisted. Under parent controls the child's finish is held for its deal and stamps once on
+    /// Return. A finished 試玩 unlocks this card's stars (its own record; a twin's does not count).
+    private func finishCatBalanceRound(token: String, playtest: Bool) {
+        if playtest {
+            guard isParentPlaytest, let kind = playtestKind, kind.isCatBalanceFamily, playtestChoiceDealSeed == token,
+                  !playtestCompleted, playtestCatBalanceBoard?.isComplete == true else { return }
+            perf.playtestSolved(earnedMinutes: playtestPendingMinutes, assisted: false)
+            playtestLastCorrectID = CatBalanceFacts.practice
+            playtestCompleted = true
+            playtestFuelMessage = nil
+            if parentPlaytestLog.playtestedOn(kind) == nil {
+                parentPlaytestLog = parentPlaytestLog.recording(kind, on: Date())
+                parentPlaytestLogStore.save(parentPlaytestLog)
+                if gameAssignmentBanner == ParentPlaytestLog.needsPlaytestBanner { gameAssignmentBanner = nil }
+            }
+            VisaGamesLog.append("playtest catBalance done — 試玩貓貓天平完成 kind=\(kind.rawValue) stars unlocked, no visa")
+            return
+        }
+        guard taskRoundOpen, activeActivityKind?.isCatBalanceFamily == true, choiceDealSeed == token, !activityJustCompleted,
+              catBalanceBoard?.isComplete == true else { return }
+        // Parent controls opened within the 2.4 s: the stamp needs the child lock, so the round is held for Return.
+        guard catBalanceFinishHold.finishesNow(token, mode: session.mode) else {
+            VisaGamesLog.append("catBalance done under parent controls — held for return item=\(catBalanceBoard?.question.itemID ?? "")")
+            return
+        }
+        guard pendingAwardMinutes > 0 else {
+            VisaGamesLog.append("catBalance done blocked — pending=0 → depot")
+            returnToDepotOutOfFuel()
+            return
+        }
+        lastCorrectChoiceID = CatBalanceFacts.practice
+        lastIncorrectChoiceID = nil
+        activityJustCompleted = true
+        VisaGamesLog.append(
+            "catBalance done — 天平平咗 item=\(catBalanceBoard?.question.itemID ?? "") earnedMin=\(pendingAwardMinutes) (practice, no mastery)")
+        applyEntrySuccess(assisted: false)
+    }
+
+    /// `returnToChild`, in the child lock: a round held under parent controls stamps now, once, if its deal is still the
+    /// open one. A reset or a new deal has dropped it; `finishCatBalanceRound` checks the round and board again.
+    private func finishHeldCatBalanceRound() {
+        guard let round = catBalanceFinishHold.release(openRound: taskRoundOpen ? choiceDealSeed : nil,
+                                                       mode: session.mode) else { return }
+        VisaGamesLog.append("catBalance held under parent controls — finishing on return")
+        finishCatBalanceRound(token: round, playtest: false)
+    }
+
+    // MARK: 天平設定 (parent; shared by the six cards; saved at once, read at the next deal)
+
+    func setCatBalanceRange(_ range: CatBalanceRange) {
+        guard session.mode == .parent, range != catBalanceSettings.range else { return }
+        var next = catBalanceSettings
+        next.range = range
+        saveCatBalanceSettings(next, what: "range", value: "\(range.rawValue)")
+    }
+
+    func setCatBalanceCountVoice(_ on: Bool) {
+        guard session.mode == .parent, on != catBalanceSettings.countVoice else { return }
+        var next = catBalanceSettings
+        next.countVoice = on
+        saveCatBalanceSettings(next, what: "count_voice", value: on ? "on" : "off")
+    }
+
+    func setCatBalanceEnglish(_ on: Bool) {
+        guard session.mode == .parent, on != catBalanceSettings.english else { return }
+        var next = catBalanceSettings
+        next.english = on
+        saveCatBalanceSettings(next, what: "english", value: on ? "on" : "off")
+    }
+
+    func setCatBalanceRandomSides(_ on: Bool) {
+        guard session.mode == .parent, on != catBalanceSettings.randomSides else { return }
+        var next = catBalanceSettings
+        next.randomSides = on
+        saveCatBalanceSettings(next, what: "random_sides", value: on ? "on" : "off")
+    }
+
+    /// Saved at once in its own UserDefaults key (a failed save leaves it in memory; the child path never waits on it),
+    /// with its own `config_change`.
+    private func saveCatBalanceSettings(_ next: CatBalanceSettings, what: String, value: String) {
+        catBalanceSettings = next
+        catBalanceSettingsStore.save(next)
+        perf.catBalanceSettingChanged(what: what, value: value)
+        VisaGamesLog.append("catBalance settings — 天平設定 \(what)=\(value) (from the next round)")
     }
 }
 
