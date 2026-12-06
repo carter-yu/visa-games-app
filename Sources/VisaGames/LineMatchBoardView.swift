@@ -627,12 +627,14 @@ private struct EraserFace: View {
 }
 
 /// 完成 face (mockup btn-done-on / -off / -v). Glows once every dot is joined, and after the
-/// 4th erase (「試吓撳完成啦！」).
-private struct DoneFace: View {
+/// 4th erase (「試吓撳完成啦！」). 貓貓天平 reuses it as 「確認」 (its words passed in).
+struct DoneFace: View {
     let on: Bool
     let glow: Bool
     let pulse: Bool
     let compact: Bool
+    var title = LineMatchCopy.doneTraditionalChinese
+    var subtitle: String? = LineMatchCopy.doneEnglish
     @Environment(\.canvasMetrics) private var metrics
     @State private var pulsing = false
 
@@ -653,15 +655,15 @@ private struct DoneFace: View {
             if compact {
                 VStack(spacing: 0) {
                     checkMark.frame(width: metrics.u(84), height: metrics.u(66))
-                    CanvasText(LineMatchCopy.doneTraditionalChinese, size: 38, weight: 900, color: textColor)
-                    CanvasText(LineMatchCopy.doneEnglish, size: 18, weight: 700, color: subColor)
+                    CanvasText(title, size: 38, weight: 900, color: textColor)
+                    if let subtitle { CanvasText(subtitle, size: 18, weight: 700, color: subColor) }
                 }
             } else {
                 HStack(spacing: metrics.u(8)) {
                     checkMark.frame(width: metrics.u(96), height: metrics.u(80))
                     VStack(spacing: 0) {
-                        CanvasText(LineMatchCopy.doneTraditionalChinese, size: 44, weight: 900, color: textColor)
-                        CanvasText(LineMatchCopy.doneEnglish, size: 22, weight: 700, color: subColor)
+                        CanvasText(title, size: 44, weight: 900, color: textColor)
+                        if let subtitle { CanvasText(subtitle, size: 22, weight: 700, color: subColor) }
                     }
                 }
             }

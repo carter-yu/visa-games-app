@@ -217,7 +217,7 @@ public enum CatBalanceLayout {
 
     /// The board's touch area: the stage between the header and the parent corner's top (y 118–560, the given and the
     /// child's pans and the air above them) and the counter. Nothing else takes a touch: not the header (Stampy is its
-    /// own button), not the sign, never the parent corner (x ≥ 1060, y ≥ 560).
+    /// own button), not 確認 (its own button), never the parent corner (x ≥ 1060, y ≥ 560).
     public static let touchAreas = [LineMatchRect(x: 0, y: 118, width: 1280, height: 442), tray]
 
     // The header (as on 一架一架數's pen boards; style 1 colours): Stampy + the line (hear it again), the family capsule,
@@ -229,8 +229,10 @@ public enum CatBalanceLayout {
     /// The ticket's perforation: the star stub to its left, the minutes to its right.
     public static let ticketStubX = 1102.0
     public static let headerBottom = 116.0
-    /// The sign that says 「冇得錯，唔會扣油」 / 「跟住：蓋印！」 (not a button).
-    public static let sign = LineMatchRect(x: 40, y: 596, width: 260, height: 94)
+    /// 確認 (Carter, 2026-12-06), bottom left where the 「冇得錯，唔會扣油」 sign stood (a wrong 確認 now costs fuel):
+    /// 連一連's compact 完成 face, centred on the counter's height, outside the touch area, 120u from the nearest counter
+    /// cell, clear of the parent corner and left of the Think Pause tray card (x 248).
+    public static let confirm = LineMatchRect(x: 40, y: 562, width: 200, height: 150)
     /// Nothing is drawn or tappable here (x ≥ 1060, y ≥ 560): the parent's long-press corner.
     public static let parentZone = ShapeTraceLayout.parentZone
     /// Style 1's hard shadows (header, cards, counter): solid ink, 5u down.

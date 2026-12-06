@@ -2,8 +2,10 @@ import Foundation
 
 // 貓貓天平 board state (design §2.1, §3.1–§3.5, §4.5, §4.6, §5.2, §5.5). A value type on the model clock (seconds; the app
 // passes `Date().timeIntervalSinceReferenceDate`): the view draws it and sends taps and drags, the AppModel advances it,
-// speaks and records. The given pan never changes; the child only moves lying cats. Practice only (D2): no move is ever a
-// miss, and nothing here touches fuel, the Think Pause or the wrong-answer policy.
+// speaks and records. The given pan never changes; the child only moves lying cats, and no move is ever a miss. Only 確認
+// judges the count (Carter, 2026-12-06, replacing D2's practice-only rule; the 連一連 完成 pattern): a count that merely
+// balances never completes the round. The board says right or wrong; the app applies the existing wrong-answer policy
+// to a wrong 確認. Nothing here touches fuel.
 
 // MARK: - Beam motion (design §3.2, §4.6)
 
@@ -95,8 +97,23 @@ public enum CatBalanceEvent: Sendable, Equatable {
     case landed(count: Int)
     /// The child's side became the heavier one for the first time this round (「呢邊重咗！」, once).
     case firstHeavy
-    /// Level, still and nothing in the air for the hold: the round is done (once).
+    /// After a right 確認, once the beam is level and still: the round's finish begins (once).
     case completed
+}
+
+/// What a tap on 確認 did. Only a judged 確認 (right or wrong) is an answer; nothing else is ever a miss.
+public enum CatBalanceConfirm: Sendable, Equatable {
+    /// The cats on the child's pan weigh what the given pan weighs: the round is won and input closes; the finish
+    /// follows once the beam is still.
+    case right(count: Int)
+    /// Any other count: one miss, for the app's wrong-answer policy. The cats stay where they are; the round stays open.
+    case wrong(count: Int)
+    /// No cat lies on the child's pan yet: nothing is judged.
+    case empty
+    /// A cat is in the air or on the stylus: nothing is judged (it settles in a moment).
+    case moving
+    /// The round is already won.
+    case locked
 }
 
 /// Idle hints (design §5.5): level 1 says which way the beam leans, level 2 counts together. Never a miss.
@@ -151,8 +168,6 @@ public struct CatBalanceBoard: Sendable, Equatable {
     public static let reducedFlightSeconds = 0.15
     public static let beamSeconds = 0.5
     public static let reducedBeamSeconds = 0.2
-    /// Balanced, beam settled and nothing in the air for this long → complete (design §3.3).
-    public static let holdSeconds = 0.6
     /// The opening: the given things drop onto their pan, then the beam goes down on that side.
     public static let openingDropSeconds = 0.4
     /// Taps closer than this are one tap (design §4.5).
@@ -180,11 +195,16 @@ public struct CatBalanceBoard: Sendable, Equatable {
     public private(set) var wiggle: CatBalanceWiggle?
     /// When the level-2 hint began (the given cats light up / paw prints appear one by one).
     public private(set) var hintDemoStartedAt: Double?
+    /// A right 確認 won the round: input is closed for good.
     public private(set) var isComplete = false
-    /// When the final hold began (level, still, nothing in the air), once complete.
-    public private(set) var levelAt: Double?
-    /// When the round completed (the mascot hops, the ears wiggle, the success line is said).
-    public var completedAt: Double? { levelAt.map { $0 + Self.holdSeconds } }
+    /// When the right 確認 came.
+    public private(set) var confirmedAt: Double?
+    /// When the round completed: the beam level and still after the right 確認 (the mascot hops, the ears wiggle, the
+    /// success line is said).
+    public private(set) var completedAt: Double?
+    /// 確認s judged (right or wrong), and the wrong ones: each wrong one is one miss.
+    public private(set) var confirms = 0
+    public private(set) var wrongConfirms = 0
     public private(set) var taps = 0
     public private(set) var givenTaps = 0
     public private(set) var drags = 0
@@ -288,10 +308,11 @@ public struct CatBalanceBoard: Sendable, Equatable {
     /// Every frame's pans come from the displayed tilt alone, so they stay level while the beam moves.
     public func geometry(at now: Double) -> CatBalanceGeometry { CatBalanceLayout.geometry(tilt: displayedTilt(at: now)) }
     public func isStill(at now: Double) -> Bool { now >= motion.settlesAt }
-    /// The mint fulcrum and the answer in the equation: level, settled, nothing in the air (and after the finish).
+    /// The mint fulcrum and the answer in the equation: level, settled, nothing in the air (and after a right 確認). This
+    /// is the balance's own feedback; it never completes the round.
     public func showsBalanced(at now: Double) -> Bool { isComplete || (isBalanced && !isAirborne && isStill(at: now)) }
 
-    /// When `advance` next has something to do: a cat arriving, or the end of the hold.
+    /// When `advance` next has something to do: a cat arriving, or a right 確認's beam coming to rest.
     public var nextCheckAt: Double? {
         var times = places.compactMap { place -> Double? in
             switch place {
@@ -303,9 +324,10 @@ public struct CatBalanceBoard: Sendable, Equatable {
         return times.min()
     }
 
+    /// Only after a right 確認 (no hold: it already waited for the child): once the beam is still and nothing is in the air.
     private var completionDue: Double? {
-        guard !isComplete, isBalanced, !isAirborne else { return nil }
-        return max(motion.settlesAt, quietSince) + Self.holdSeconds
+        guard isComplete, completedAt == nil, let confirmedAt, isBalanced, !isAirborne else { return nil }
+        return max(motion.settlesAt, quietSince, confirmedAt)
     }
 
     // MARK: Positions (bottom centres, canvas units)
@@ -481,10 +503,36 @@ public struct CatBalanceBoard: Sendable, Equatable {
         }
     }
 
+    // MARK: 確認 (Carter, 2026-12-06: the child decides when to be judged, like 連一連's 完成)
+
+    /// 確認 lights up once a cat lies on the child's pan and none is in the air or on the stylus. It never says whether
+    /// the count is right.
+    public var canConfirm: Bool { !isComplete && childWeight > 0 && !isAirborne }
+
+    /// Judges the cats lying on the child's pan against the given side. Right: the round is won and input closes; the
+    /// finish follows once the beam is still. Wrong: one miss for the app's wrong-answer policy; the cats stay put and the
+    /// idle hints wait until its Think Pause is over. An empty pan, or a cat still moving, is never judged.
+    public mutating func confirm(now: Double) -> CatBalanceConfirm {
+        guard !isComplete else { return .locked }
+        guard !isAirborne else { return .moving }
+        let count = childWeight
+        guard count > 0 else { return .empty }
+        confirms += 1
+        guard count == givenWeight else {
+            wrongConfirms += 1
+            noteActivity(now + Double(WrongAnswerPolicy.thinkPauseSeconds))
+            return .wrong(count: count)
+        }
+        isComplete = true
+        confirmedAt = now
+        noteActivity(now)
+        return .right(count: count)
+    }
+
     // MARK: Time
 
-    /// Lands every cat due by `now` (in time order; the beam turns at each landing), then completes the round once when
-    /// it has been level and still, with nothing in the air, for the hold.
+    /// Lands every cat due by `now` (in time order; the beam turns at each landing), then, after a right 確認, completes
+    /// the round once the beam is level and still. A count that only balances never completes it.
     public mutating func advance(now: Double) -> [CatBalanceEvent] {
         var events: [CatBalanceEvent] = []
         while let (cat, time) = nextArrival(upTo: now) {
@@ -509,8 +557,7 @@ public struct CatBalanceBoard: Sendable, Equatable {
             if !isAirborne { quietSince = time }
         }
         if let due = completionDue, now >= due {
-            isComplete = true
-            levelAt = due - Self.holdSeconds
+            completedAt = due
             pawFlash = nil
             wiggle = nil
             events.append(.completed)
@@ -619,7 +666,18 @@ public struct CatBalanceBoard: Sendable, Equatable {
         return best?.index
     }
 
-    // MARK: Record (design §6.4; practice: no answers, misses or first tries)
+    // MARK: Record (design §6.4; each judged 確認 is an `answer_attempt`, so answers, misses and first tries are the
+    // tracker's, never these extras)
+
+    /// A judged 確認's `answer_attempt` record: the count on the pan, which 確認 it was, and 一架一架數's off-by tags.
+    public func confirmRecord(count: Int) -> (tags: [String], fields: [String: PerfValue]) {
+        let diff = count - givenWeight
+        var tags: [String] = []
+        if diff == 1 { tags.append("over_by_1") }
+        if diff == -1 { tags.append("under_by_1") }
+        if abs(diff) >= 2 { tags.append("off_by_2plus") }
+        return (tags, ["confirm": .int(confirms), "child_count": .int(count)])
+    }
 
     public var resultFields: [String: PerfValue] {
         var fields: [String: PerfValue] = [
@@ -640,7 +698,7 @@ public struct CatBalanceBoard: Sendable, Equatable {
             "other_side_drops": .int(otherSideDrops),
             "balanced": .bool(isComplete)
         ]
-        if let levelAt { fields["seconds_to_level"] = .double(((levelAt - startedAt) * 10).rounded() / 10) }
+        if let confirmedAt { fields["seconds_to_confirm"] = .double(((confirmedAt - startedAt) * 10).rounded() / 10) }
         return fields
     }
 }
@@ -651,13 +709,17 @@ public enum CatBalanceFacts {
     /// `practice` of every 貓貓天平 deal and result.
     public static let practice = "cat_balance"
 
+    /// Choice id of a judged 確認 in `answer_attempt` (the same id as 連一連's 完成 and 一架一架數's OK).
+    public static let confirmChoice = "submit"
+
     /// The counter's ten slots, left to right, top row first.
     public static let slots = (0..<CatBalanceLayout.traySlotCount).map { "tray-\($0)" }
 }
 
 extension PerfChoiceCatalog {
-    /// A dealt 貓貓天平 round: practice (chance 1, no correct choice, `match_mode: guided`, never mastery evidence), with
-    /// the round's own settings snapshot.
+    /// A dealt 貓貓天平 round: practice for the review (chance 1, no correct choice, `match_mode: guided`, never mastery
+    /// evidence; unchanged by 確認, whose judged taps are still recorded as answers), with the round's own settings
+    /// snapshot.
     public static func facts(catBalance question: CatBalanceQuestion, settings: CatBalanceSettings,
                              recentTargets: [Int]) -> PerfDealFacts {
         let extra: [String: PerfValue] = [

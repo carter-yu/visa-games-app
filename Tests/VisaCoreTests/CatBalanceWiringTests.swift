@@ -1,11 +1,12 @@
 import Foundation
 import VisaCore
 
-/// 貓貓天平 (0.43.0): the app wiring, pinned by source guards because SwiftUI / AppKit are not built on this box (the
-/// 畫直線・四方 and 分類 precedent). Source text only, not runtime: no AppModel runs here. The route and both lanes, the
-/// practice-only finish (never the wrong-answer pack, a Think Pause or an answer record; `applyEntrySuccess(assisted:
-/// false)` 2.4 s after level, held under parent controls), 天平設定, the board view's header / fulcrum / touch area, the
-/// parent panel and card, the bundled stickers and the version.
+/// 貓貓天平 (0.43.0; 確認 0.43.1): the app wiring, pinned by source guards because SwiftUI / AppKit are not built on this
+/// box (the 畫直線・四方 and 分類 precedent). Source text only, not runtime: no AppModel runs here. The route and both
+/// lanes; 確認, the only judge (Carter, 2026-12-06): a wrong count is one miss through the lane's existing wrong-answer
+/// handler, a right one is recorded and the existing finish follows (`applyEntrySuccess(assisted: false)` after the
+/// beam is still, held under parent controls); 天平設定, the board view's header / fulcrum / touch area / 確認 / Think
+/// Pause card, the parent panel and card, the bundled stickers and the version.
 final class CatBalanceWiringTests {
     private let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 
@@ -61,7 +62,9 @@ final class CatBalanceWiringTests {
         let route = body(of: "private var catBalance: some View {", in: host)
         for needle in ["CatBalanceBoardView(", "if let board = model.currentCatBalanceBoard {", "onSpeak: { speakPrompt() }",
                        "onTap: { model.catBalanceTap(at: $0) }", "onEndDrag: { model.catBalanceEndDrag(at: $0) }",
-                       "locked: justCompleted || board.isComplete || !model.catBalanceInputOpen"] {
+                       "locked: justCompleted || board.isComplete || !model.catBalanceInputOpen",
+                       "thinkPauseRemaining: thinkRemaining", "fuelBefore: model.catBalanceFuelBefore",
+                       "onConfirm: { model.catBalanceConfirm() }"] {
             expectTrue(route.contains(needle), needle)
         }
         let dispatch = body(of: "private func dispatchSpokenPrompt(", in: model)
@@ -73,7 +76,7 @@ final class CatBalanceWiringTests {
         expectTrue(prompt.contains("guard let board = playtest ? playtestCatBalanceBoard : catBalanceBoard else { return }"))
         expectTrue(prompt.contains("CatBalanceLines(kind: board.question.kind).intro(board.question)"))
         expectFalse(prompt.contains("catBalanceUsesPlaytest") || prompt.contains("isParentPlaytest"))
-        expectEqual(count("speakCatBalancePrompt(", in: model), 2, "declared once, dispatched once")
+        expectEqual(count("speakCatBalancePrompt(", in: model), 3, "declared once, dispatched once, said once for an empty 確認")
         // The child's deal: from 天平設定 and the family's last 3 targets, its facts, then the target remembered.
         let select = body(of: "func selectDifficulty(stars: Int)", in: model)
         expectTrue(select.contains("catBalanceBoard = kind.isCatBalanceFamily ? makeCatBalanceBoard(\n            seed: seed, kind: kind, avoidingItem: lastDealtItem[kind]) : nil"))
@@ -92,29 +95,32 @@ final class CatBalanceWiringTests {
         let discard = body(of: "private func discardPlaytestCover(reason: String)", in: model)
         expectTrue(discard.contains("playtestCatBalanceBoard = nil"))
         for text in [playtest, discard] { expectFalse(text.contains("catBalanceFinishHold")) }
-        // Input reaches only the lane on screen; the board on screen is the lane's.
+        // Input reaches only the lane on screen; the board on screen is the lane's; each lane's Think Pause closes it.
         let open = body(of: "var catBalanceInputOpen: Bool {", in: model)
-        expectTrue(open.contains("if catBalanceUsesPlaytest { return !playtestCompleted && playtestCatBalanceBoard != nil }"))
+        expectTrue(open.contains("if catBalanceUsesPlaytest { return !playtestChoicesLocked && playtestCatBalanceBoard != nil }"))
         expectTrue(open.contains("return session.mode == .lock && taskRoundOpen && activeActivityKind?.isCatBalanceFamily == true"))
+        expectTrue(open.contains("&& !activityJustCompleted && !choicesLocked && catBalanceBoard != nil"), "closed by the Think Pause")
+        expectTrue(model.contains("var playtestChoicesLocked: Bool { playtestThinkEndsAt != nil || playtestCompleted }"))
         expectTrue(model.contains("private var catBalanceUsesPlaytest: Bool { isParentPlaytest && playtestKind?.isCatBalanceFamily == true }"))
         // The clock: the half-second tick and one scheduled check at the board's next due time, dropped by a new round.
         expectTrue(body(of: "func tick(", in: model).contains("catBalanceTick(now: current.timeIntervalSinceReferenceDate)"))
         let schedule = body(of: "private func scheduleCatBalanceCheck()", in: model)
         expectTrue(schedule.contains("guard let self, self.catBalanceCheckGeneration == generation else { return }"))
         expectTrue(body(of: "private func resetTaskRound()", in: model).contains("catBalanceCheckGeneration += 1"))
-        print("  cat balance wiring: one grouped route and prompt arm, lane by parameter; deal from 天平設定 + last 3, facts first; 試玩 its own board, never held; one clock")
+        print("  cat balance wiring: one grouped route and prompt arm, lane by parameter; deal from 天平設定 + last 3, facts first; 試玩 its own board, never held; input closed by either lane's Think Pause; one clock")
     }
 
-    // MARK: Practice only, the held finish (A+ style, with in-memory negative controls)
+    // MARK: The held finish after a right 確認 (A+ style, with in-memory negative controls)
 
-    func testPracticeFinishHeldOnceAndNeverTheWrongAnswerPack() throws {
+    func testFinishHeldOnceAfterARightConfirm() throws {
         let model = try source("Sources/VisaGames/AppDelegate.swift")
         let card = familyExtension(model)
-        // D2: nothing here reaches the 2026-10-02 pack, a Think Pause, an answer record or the fuel.
-        for forbidden in ["handleEvaluation(", "playtestHandle(", "beginThinkPause(", "beginPlaytestThinkPause(", "WrongAnswerPolicy",
-                          "roundAnswer(", "playtestAnswer(", "roundHint(", "playtestHint(", "pendingAwardMinutes =",
-                          "playtestPendingMinutes =", "entryMissCount", "playtestMissCount", "thinkPause",
-                          "applyEntrySuccess(assisted: true)", "entryHintUsed", "dispatchSpokenPrompt("] {
+        // The 2026-10-02 pack is never run here by hand: only a wrong 確認 reaches it, through the lane's own handler
+        // (`testConfirmJudgesAndAWrongCountIsOneMiss`), which halves the fuel, pauses and sends an empty tank home.
+        for forbidden in ["beginThinkPause(", "beginPlaytestThinkPause(", "WrongAnswerPolicy", "roundHint(", "playtestHint(",
+                          "pendingAwardMinutes =", "playtestPendingMinutes =", "entryMissCount", "playtestMissCount",
+                          "thinkPause", "applyEntrySuccess(assisted: true)", "entryHintUsed =", "playtestHintUsed =",
+                          "dispatchSpokenPrompt("] {
             expectFalse(card.contains(forbidden), forbidden)
         }
         expectEqual(count("applyEntrySuccess(assisted: false)", in: card), 1)
@@ -161,7 +167,91 @@ final class CatBalanceWiringTests {
             }
             expectFalse(copy == text || contract(copy).allSatisfy { $0.1 }, "\(name): the contract rejects the edit")
         }
-        print("  cat balance wiring: practice only (no pack, Think Pause, answer or fuel); stamp 2.4 s after level, held under parent controls, once on Return; \(controls.count) in-memory controls rejected")
+        print("  cat balance wiring: the existing finish after a right 確認 (stamp after the done line, unassisted), held under parent controls, once on Return; never the pack by hand; \(controls.count) in-memory controls rejected")
+    }
+
+    // MARK: 確認 (Carter, 2026-12-06): the only judge; a wrong count is one miss under the existing policy
+
+    func testConfirmJudgesAndAWrongCountIsOneMiss() throws {
+        let model = try source("Sources/VisaGames/AppDelegate.swift")
+        let card = familyExtension(model)
+        let confirm = body(of: "func catBalanceConfirm() {", in: model)
+        expectTrue(card.contains(confirm) && confirm.count > 1_000, "the handler is the family's")
+        for (name, holds) in confirmContract(confirm, card: card) { expectTrue(holds, name) }
+        // Taps, drags and the clock never judge: the board's confirm is called from this handler only.
+        expectEqual(count("$0.confirm(now:", in: model), 1)
+        let wrongCall = "handleEvaluation(.incorrect, selectionLabel: CatBalanceFacts.confirmChoice)"
+        let controls: [(String, [(String, String)])] = [
+            ("a wrong count passes", [(wrongCall, "handleEvaluation(.correct(assisted: false), selectionLabel: CatBalanceFacts.confirmChoice)")]),
+            ("a 試玩's miss charged to the child", [("playtestHandle(.incorrect, selectionLabel: CatBalanceFacts.confirmChoice)", wrongCall)]),
+            ("a right count stamps at once", [("            pendingAnswerRecord = nil\n            VisaGamesLog.append(\n                \"catBalance 確認 — 啱",
+                                               "            pendingAnswerRecord = nil\n            applyEntrySuccess(assisted: false)\n            VisaGamesLog.append(\n                \"catBalance 確認 — 啱")]),
+            ("a right count not recorded as right", [("perf.roundAnswer(choice: CatBalanceFacts.confirmChoice, correct: true,",
+                                                      "perf.roundAnswer(choice: CatBalanceFacts.confirmChoice, correct: false,")]),
+            ("the fuel read after the miss", [("            catBalanceFuelBefore = playtest ? playtestPendingMinutes : pendingAwardMinutes\n", ""),
+                                              ("                \(wrongCall)\n            }\n",
+                                               "                \(wrongCall)\n            }\n            catBalanceFuelBefore = playtest ? playtestPendingMinutes : pendingAwardMinutes\n")]),
+            ("the lane read again", [("            if playtest {\n                playtestHandle(", "            if catBalanceUsesPlaytest {\n                playtestHandle(")]),
+            ("the record left behind", [("                \(wrongCall)\n            }\n            pendingAnswerRecord = nil\n",
+                                         "                \(wrongCall)\n            }\n")]),
+            ("an empty pan is a miss", [("            speakCatBalancePrompt(playtest: playtest)\n",
+                                         "            speakCatBalancePrompt(playtest: playtest)\n            \(wrongCall)\n")]),
+            ("judged with input closed", [("changeCatBalanceBoard({ $0.confirm(now: clock) })",
+                                           "changeCatBalanceBoard(force: true, { $0.confirm(now: clock) })")]),
+            ("its own fuel cut", [("            catBalanceFuelBefore = playtest ? playtestPendingMinutes : pendingAwardMinutes\n",
+                                   "            catBalanceFuelBefore = playtest ? playtestPendingMinutes : pendingAwardMinutes\n            pendingAwardMinutes = WrongAnswerPolicy.halvedPendingMinutes(pendingAwardMinutes)\n")]),
+        ]
+        for (name, edits) in controls {
+            var copy = confirm
+            for (anchor, replacement) in edits {
+                expectEqual(count(anchor, in: copy), 1, "\(name): its anchor occurs once")
+                copy = copy.replacingOccurrences(of: anchor, with: replacement)
+            }
+            let editedCard = card.replacingOccurrences(of: confirm, with: copy)
+            expectFalse(copy == confirm || confirmContract(copy, card: editedCard).allSatisfy { $0.1 },
+                        "\(name): the contract rejects the edit")
+        }
+        print("  cat balance wiring: 確認 is the only judge — right: answer recorded, the finish left to `.completed`; wrong: one miss through the lane's own handler (fuel before kept for the card); empty: the opening line, never a miss; \(controls.count) in-memory controls rejected")
+    }
+
+    /// The 確認 handler: the lane once, the board judges while input is open; right is recorded and left to the
+    /// finish; wrong goes to the lane's own wrong-answer handler (fuel, Think Pause, depot); nothing else is a miss.
+    private func confirmContract(_ confirm: String, card: String) -> [(String, Bool)] {
+        let arms = confirm.components(separatedBy: "\n        case .")
+        func arm(_ head: String) -> String { arms.first { $0.hasPrefix(head) } ?? "" }
+        let right = arm("right("), wrong = arm("wrong("), empty = arm("empty:"), rest = arm("moving, .locked:")
+        let handlers = "            if playtest {\n                playtestHandle(.incorrect, selectionLabel: CatBalanceFacts.confirmChoice)\n"
+            + "            } else {\n                handleEvaluation(.incorrect, selectionLabel: CatBalanceFacts.confirmChoice)\n            }\n"
+        let record = "pendingAnswerRecord = board.confirmRecord(count: count)"
+        let fuel = "catBalanceFuelBefore = playtest ? playtestPendingMinutes : pendingAwardMinutes"
+        return [("the lane taken once, before the board judges",
+                 confirm.contains("let playtest = catBalanceUsesPlaytest") && count("catBalanceUsesPlaytest", in: confirm) == 1
+                    && ordered("let playtest = catBalanceUsesPlaytest", "$0.confirm(now: clock)", in: confirm)),
+                ("judged by the board, only while input is open",
+                 confirm.contains("guard let outcome = changeCatBalanceBoard({ $0.confirm(now: clock) }),")
+                    && !confirm.contains("force:")),
+                ("four arms: right, wrong, empty, moving / locked", arms.count == 5 && ![right, wrong, empty, rest].contains("")),
+                ("right: recorded as a right answer in its lane, then left to the finish",
+                 right.contains("perf.roundAnswer(choice: CatBalanceFacts.confirmChoice, correct: true,")
+                    && right.contains("perf.playtestAnswer(choice: CatBalanceFacts.confirmChoice, correct: true,")
+                    && ["applyEntrySuccess(", "finishCatBalanceRound(", "handleEvaluation(", "playtestHandle(", "Dispatch"]
+                        .allSatisfy { !right.contains($0) }),
+                ("wrong: the lane's own wrong-answer handler, one miss", wrong.contains(handlers)),
+                ("wrong: the fuel before the miss kept for the Think Pause card", ordered(fuel, handlers, in: wrong)),
+                ("judged arms: the answer record set first and cleared last",
+                 [right, wrong].allSatisfy { ordered(record, "perf.", in: $0) || ordered(record, handlers, in: $0) }
+                    && ordered(record, fuel, in: wrong)
+                    && wrong.components(separatedBy: handlers).last?.contains("pendingAnswerRecord = nil") == true
+                    && (right.components(separatedBy: "record: pendingAnswerRecord)").last ?? "").contains("pendingAnswerRecord = nil")),
+                ("empty: the opening line again, never a miss",
+                 empty.contains("speakCatBalancePrompt(playtest: playtest)")
+                    && [empty, rest].allSatisfy { arm in
+                        ["handleEvaluation(", "playtestHandle(", "Answer(", "pendingAnswerRecord"].allSatisfy { !arm.contains($0) } }),
+                ("the family: one handler call per lane, both in 確認; one right answer per lane; no .correct(",
+                 count("handleEvaluation(", in: card) == 1 && count("playtestHandle(", in: card) == 1
+                    && count("roundAnswer(", in: card) == 1 && count("playtestAnswer(", in: card) == 1
+                    && !card.contains(".correct(") && !card.contains("WrongAnswerPolicy") && !card.contains("pendingAwardMinutes =")
+                    && count("applyEntrySuccess(assisted: false)", in: card) == 1)]
     }
 
     /// The child's branch: its own guard, then the hold, then the stamp; the 試玩 branch records this card and never holds.
@@ -263,6 +353,30 @@ final class CatBalanceWiringTests {
         expectFalse(given.contains("\"+\"") || given.contains(".plus"), "no plus on the given pan")
         expectTrue(given.contains("CatBalanceLayout.numeralBlocks(question.given.numerals, panCentreX: centre, surfaceY: surface)"))
         expectTrue(body(of: "static func scene(", in: view).contains("let balanced = board.showsBalanced(at: s.now)"))
+        // 確認 (Carter, 2026-12-06): 連一連's 完成 face, compact, at CatBalanceLayout.confirm in the card's words; lit by
+        // `canConfirm`, never by the right count; a grey one still answers (only a lock blocks it). The sign is gone.
+        let button = body(of: "private var confirmButton: some View {", in: view)
+        for needle in ["let rect = CatBalanceLayout.confirm", "let on = board.canConfirm && !view.locked",
+                       "let words = lines.confirmButton", "Button(action: view.onConfirm) {",
+                       "DoneFace(on: on, glow: on, pulse: false, compact: true, title: words.title, subtitle: words.subtitle)",
+                       ".disabled(view.locked)", ".accessibilityLabel(lines.confirmLabel)"] {
+            expectTrue(button.contains(needle), needle)
+        }
+        expectFalse(button.contains("isBalanced") || button.contains("showsBalanced"), "never lit by the right count")
+        expectFalse(view.contains("signLines") || view.contains("CatBalanceLayout.sign"), "the 冇得錯 sign is gone")
+        // A wrong 確認's Think Pause: 一架一架數's tray card (it takes every tap), in the card's words, with the fuel drop;
+        // it sits right of 確認 (x 248 in ActivityBoardView).
+        expectTrue(view.contains("ThinkPauseOverlay(remainingSeconds: view.thinkPauseRemaining, placement: .tray,"))
+        expectTrue(view.contains("minutesBefore: view.fuelBefore, minutesAfter: view.pendingMinutes,"))
+        expectTrue(view.contains("trayLines: lines.pauseCard)"))
+        expectTrue(try source("Sources/VisaGames/ActivityBoardView.swift").contains(".canvasPlaced(x: 248, y: 552)"))
+        // The frames keep running only while a right 確認 waits for the beam (never just because the count balances).
+        expectTrue(body(of: "static func isAnimating(", in: view).contains("return board.isComplete && board.completedAt == nil"))
+        // DoneFace stays 連一連's one face, its words now passed in; 連一連 keeps 完成 / Done by default.
+        let lineMatch = try source("Sources/VisaGames/LineMatchBoardView.swift")
+        expectTrue(lineMatch.contains("\nstruct DoneFace: View {") && !lineMatch.contains("private struct DoneFace"))
+        expectTrue(lineMatch.contains("    var title = LineMatchCopy.doneTraditionalChinese\n    var subtitle: String? = LineMatchCopy.doneEnglish\n"))
+        expectTrue(lineMatch.contains("DoneFace(on: on, glow: glow, pulse: board.submitNudge && !reduceMotion, compact: rect.width < 200)"))
         // The pans come from the displayed tilt; the flowers never enter the parent corner; the stickers by name.
         expectTrue(body(of: "static func scene(", in: view).contains("let geometry = board.geometry(at: s.now)"))
         let garden = body(of: "static func pictureBook(in g: inout GraphicsContext)", in: view)
@@ -293,10 +407,10 @@ final class CatBalanceWiringTests {
             expectTrue(data.count > 100_000 && data.prefix(8) == Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), name)
         }
         expectTrue(bundle.contains("cp Resources/CatBalance/*.png \"$bundle/Contents/Resources/CatBalance/\""))
-        // Version 0.43.0 / 93: the plist and the parent footer.
-        expectTrue(plist.contains("<key>CFBundleShortVersionString</key><string>0.43.0</string>"))
-        expectTrue(plist.contains("<key>CFBundleVersion</key><string>93</string>"))
-        expectTrue(settings.contains("static let versionLabel = \"Visa Games v0.43.0\""))
+        // Version 0.43.1 / 94 (確認, a UX change on this family): the plist and the parent footer.
+        expectTrue(plist.contains("<key>CFBundleShortVersionString</key><string>0.43.1</string>"))
+        expectTrue(plist.contains("<key>CFBundleVersion</key><string>94</string>"))
+        expectTrue(settings.contains("static let versionLabel = \"Visa Games v0.43.1\""))
         // No Simplified character in the new app files.
         let fixture = URL(fileURLWithPath: "Tests/VisaCoreTests/Fixtures/traditional-check/simplified-only.txt")
         let simplified = Set(try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
@@ -307,6 +421,6 @@ final class CatBalanceWiringTests {
             let found = text.filter { simplified.contains($0) }
             expectTrue(found.isEmpty, "\(name): Simplified \(found)")
         }
-        print("  cat balance wiring: 天平設定 parent-only, own key and config_change; 讀數 gates every count; official Stampy, mint fulcrum without a sign, off-pan equation, touch area clear of the parent corner, a cancelled press forgotten; panel, card art, 3 stickers bundled; 0.43.0 / 93")
+        print("  cat balance wiring: 天平設定 parent-only, own key and config_change; 讀數 gates every count; official Stampy, mint fulcrum without a sign, off-pan equation, touch area clear of the parent corner, a cancelled press forgotten; 確認 on 連一連's face, the tray Think Pause card; panel, card art, 3 stickers bundled; 0.43.1 / 94")
     }
 }

@@ -7,6 +7,7 @@ Read `README.md`, `docs/ground-rules.md`, and the current phase file before maki
 - Child path: pen + finger only. Zero text inputs. Coach 「用筆畫」.
 - UI: Hong Kong Cantonese + English. Never Simplified Chinese.
 - Engineering: English only.
+- Commit messages (Carter, 2026-12-06; refines ground rule 6 for commits): mainly English; an optional short Traditional Chinese (HK/TW) auxiliary is fine; never Simplified Chinese.
 - Parent controls are explicit; child path never exposes unrestricted browser/navigation UI.
 - No general-purpose web browser inside the child experience.
 - Tests first for state transitions, timer expiry, persistence, and escape-path regressions.

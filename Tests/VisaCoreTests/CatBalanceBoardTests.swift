@@ -1,13 +1,14 @@
 import Foundation
 import VisaCore
 
-/// 貓貓天平 board state (design §2.1, §3.3, §3.5, §4.5, §4.6, §5.2, §5.5): the child moves only lying cats; the given pan
-/// never changes; cats land in ten-frame order; the tray refills from its first empty slot; the round completes once,
-/// 0.6 s after it is balanced and still, never with a cat in the air or on the stylus; practice only.
+/// 貓貓天平 board state (design §2.1, §3.5, §4.5, §4.6, §5.2, §5.5): the child moves only lying cats; the given pan
+/// never changes; cats land in ten-frame order; the tray refills from its first empty slot. Only 確認 judges the count
+/// (Carter, 2026-12-06): a matching count alone never completes; a right 確認 completes once the beam is still; a wrong
+/// one is one miss for the app's wrong-answer policy and the round stays open. Moving cats is never a miss.
 final class CatBalanceBoardTests {
     private static let flight = CatBalanceBoard.flightSeconds
     private static let beam = CatBalanceBoard.beamSeconds
-    private static let hold = CatBalanceBoard.holdSeconds
+    private static let pause = Double(WrongAnswerPolicy.thinkPauseSeconds)
 
     private func board(_ given: CatBalanceGiven, side: CatBalanceSide = .left, kind: ActivityKind? = nil,
                        reduceMotion: Bool = false) -> CatBalanceBoard {
@@ -115,55 +116,156 @@ final class CatBalanceBoardTests {
         print("  cat balance board: the given side never moves — 貓對貓 counts (badges once), numerals read and flash paws; a drop there floats back, line once")
     }
 
-    // MARK: Completion (§3.3)
+    // MARK: Only 確認 judges (Carter, 2026-12-06; the 連一連 完成 pattern)
 
-    func testCompletesOnceAfterTheHoldAndNeverWithACatInTheAir() {
+    func testAMatchingCountAloneNeverCompletes() {
         var b = board(.numeral(3))
         // The opening: the beam starts level and goes down on the given side.
         expectEqual(b.displayedTilt(at: 0), 0, accuracy: 1e-9)
         expectEqual(b.displayedTilt(at: 5), 8.5, accuracy: 1e-9)
+        expectFalse(b.canConfirm, "確認 is grey with an empty pan")
         let landed = place(&b, slots: [0, 1], start: 5)
         expectFalse(b.isBalanced)
+        expectTrue(b.canConfirm, "lit once a cat lies on the pan, right count or not")
         _ = b.tapTray(slot: 2, now: landed + 1)
+        expectFalse(b.canConfirm, "grey while a cat is in the air")
         let third = landed + 1 + Self.flight
         expectEqual(b.advance(now: third), [.landed(count: 3)])
         expectTrue(b.isBalanced)
-        expectFalse(b.isComplete)
-        expectFalse(b.isStill(at: third), "the beam is still moving")
-        expectEqual(b.nextCheckAt ?? 0, third + Self.beam + Self.hold, accuracy: 1e-9)
-        expectEqual(b.advance(now: third + Self.beam + Self.hold - 0.01), [])
-        expectTrue(b.showsBalanced(at: third + Self.beam), "mint fulcrum and the answer once still")
+        expectTrue(b.canConfirm)
+        // Balanced, settled, nothing in the air: the level beam, the mint fulcrum and the answer still show it (that
+        // feedback is unchanged), but nothing is due and the round never completes on its own.
         expectFalse(b.showsBalanced(at: third), "not while the beam moves")
-        expectEqual(b.advance(now: third + Self.beam + Self.hold), [.completed])
+        expectTrue(b.showsBalanced(at: third + Self.beam), "mint fulcrum and the answer once still")
+        expectNil(b.nextCheckAt)
+        for later in [third + Self.beam, third + Self.beam + 0.6, third + 60, third + 3_600] {
+            expectEqual(b.advance(now: later), [])
+        }
+        expectFalse(b.isComplete)
+        expectNil(b.confirmedAt)
+        expectNil(b.completedAt)
+        // Input stays open: the child may still change the count.
+        expectEqual(b.tapTray(slot: 3, now: third + 3_601), .launched(cat: 3, cell: 3))
+        // Carter's case: all ten cats on, then three off, down to 7 = 7. It waits for 確認.
+        var dump = board(.numeral(7))
+        var now = place(&dump, slots: Array(0..<10), start: 1) + 1
+        expectEqual(dump.childWeight, 10)
+        for _ in 0..<3 {
+            let g = dump.geometry(at: now)
+            let last = CatBalanceLayout.cellRect(dump.panOrder.count - 1, panCentreX: g.panCentreX(.right),
+                                                 surfaceY: g.surfaceY(.right))
+            if case .returning = dump.tapChildPan(at: LineMatchPoint(x: last.midX, y: last.midY), now: now) {} else {
+                preconditionFailure("a pan cat did not go back")
+            }
+            now += 1
+            _ = dump.advance(now: now)
+        }
+        expectEqual(dump.childWeight, 7)
+        expectTrue(dump.isBalanced)
+        for later in [now, now + 1, now + 120] { expectFalse(dump.advance(now: later).contains(.completed)) }
+        expectFalse(dump.isComplete, "7 = 7 by taking cats off still waits for 確認")
+        expectEqual(dump.resultFields["balanced"], .bool(false))
+        // No idle hint while balanced and not yet confirmed (as before: it would give the answer away).
+        expectNil(dump.idleHint(now: now + 600))
+        print("  cat balance board: a matching count alone never completes (Carter's 10 on, 3 off = 7 waits); 確認 lit once a cat lies on the pan, grey while one moves; beam / mint / answer feedback unchanged")
+    }
+
+    func testARightConfirmCompletesOnceTheBeamIsStill() {
+        var b = board(.numeral(3))
+        let landed = place(&b, slots: [0, 1, 2], start: 5)
+        let settles = b.motion.settlesAt
+        expectTrue(b.isBalanced)
+        // 確認 while the beam still settles: the round is won at once (input closes), its finish once the beam is still.
+        expectFalse(b.isStill(at: landed))
+        expectEqual(b.confirm(now: landed), .right(count: 3))
         expectTrue(b.isComplete)
-        expectEqual(b.advance(now: third + 10), [], "once")
-        expectEqual(b.tapTray(slot: 5, now: third + 11), .locked)
-        expectEqual(b.tapChildPan(at: LineMatchPoint(x: 846, y: 290), now: third + 11), .locked)
-        expectEqual(b.tapGiven(at: LineMatchPoint(x: 290, y: 280), now: third + 11), .locked)
-        expectNil(b.beginDrag(fromTraySlot: 5, now: third + 11))
-        expectNil(b.idleHint(now: third + 60))
-        // A cat in the air during the hold: no completion until it lands, and then it is too heavy.
+        expectEqual(b.confirmedAt ?? 0, landed, accuracy: 1e-9)
+        expectTrue(b.showsBalanced(at: landed), "mint and the answer from the right 確認")
+        expectEqual(b.nextCheckAt ?? 0, settles, accuracy: 1e-9)
+        expectEqual(b.advance(now: settles - 0.01), [])
+        expectNil(b.completedAt)
+        expectEqual(b.advance(now: settles), [.completed])
+        expectEqual(b.completedAt ?? 0, settles, accuracy: 1e-9)
+        expectEqual(b.advance(now: landed + 10), [], "once")
+        expectEqual(b.confirm(now: landed + 11), .locked)
+        expectEqual(b.tapTray(slot: 5, now: landed + 11), .locked)
+        expectEqual(b.tapChildPan(at: LineMatchPoint(x: 846, y: 290), now: landed + 11), .locked)
+        expectEqual(b.tapGiven(at: LineMatchPoint(x: 290, y: 280), now: landed + 11), .locked)
+        expectNil(b.beginDrag(fromTraySlot: 5, now: landed + 11))
+        expectNil(b.idleHint(now: landed + 60))
+        expectFalse(b.canConfirm)
+        expectEqual(b.confirms, 1)
+        // Already still: the finish is due at the 確認 itself (no extra hold).
         var c = board(.cats(2))
-        let two = place(&c, slots: [0, 1], start: 0)
-        _ = c.tapTray(slot: 2, now: two + 0.3)
-        expectTrue(c.isAirborne)
-        expectEqual(c.advance(now: two + 0.3 + 0.01), [])
-        expectFalse(c.isComplete)
-        expectEqual(c.advance(now: two + 0.3 + Self.flight), [.landed(count: 3), .firstHeavy])
-        expectEqual(c.advance(now: two + 5), [])
-        expectFalse(c.isComplete)
-        expectEqual(c.overshoots, 1)
-        // A cat on the stylus while balanced blocks completion until it is let go.
-        var d = board(.numeral(1))
-        let one = place(&d, slots: [0], start: 0)
-        expectTrue(d.beginDrag(fromTraySlot: 1, now: one + 0.1) != nil)
-        expectEqual(d.advance(now: one + 3), [])
-        expectFalse(d.isComplete)
-        expectEqual(d.endDrag(at: LineMatchPoint(x: 600, y: 650), now: one + 3.1), .floatedBack)
-        let back = one + 3.1 + Self.flight
-        expectEqual(d.advance(now: back), [])
-        expectEqual(d.advance(now: back + Self.hold), [.completed], "the hold restarts once nothing is in the air")
-        print("  cat balance board: complete once, 0.6 s after balanced + beam settled + nothing in the air or on the stylus; then input locked")
+        let still = place(&c, slots: [0, 1], start: 0) + 5
+        expectEqual(c.confirm(now: still), .right(count: 2))
+        expectEqual(c.nextCheckAt ?? 0, still, accuracy: 1e-9)
+        expectEqual(c.advance(now: still), [.completed])
+        expectEqual(c.completedAt ?? 0, still, accuracy: 1e-9)
+        expectEqual([c.confirms, c.wrongConfirms], [1, 0])
+        expectEqual(c.resultFields["balanced"], .bool(true))
+        expectEqual(c.resultFields["seconds_to_confirm"], .double((still * 10).rounded() / 10))
+        // The answer record: the count on the pan and which 確認 it was; no off-by tag when right.
+        let record = c.confirmRecord(count: 2)
+        expectEqual(record.tags, [])
+        expectEqual(record.fields["child_count"], .int(2))
+        expectEqual(record.fields["confirm"], .int(1))
+        expectEqual(CatBalanceFacts.confirmChoice, "submit")
+        print("  cat balance board: a right 確認 wins at once (input closed) and completes once the beam is still, no hold; once; locked after")
+    }
+
+    func testAWrongConfirmIsOneMissAndNeverCompletes() {
+        var b = board(.numeral(4))
+        // Nothing to judge (never a miss): an empty pan, a cat in the air, a cat on the stylus.
+        expectEqual(b.confirm(now: 1), .empty)
+        _ = b.tapTray(slot: 0, now: 1)
+        expectEqual(b.confirm(now: 1.1), .moving, "a cat in the air")
+        _ = b.advance(now: 2)
+        expectTrue(b.beginDrag(fromTraySlot: 1, now: 3) != nil)
+        expectEqual(b.confirm(now: 3.1), .moving, "a cat on the stylus")
+        b.cancelDrag(now: 3.2)
+        _ = b.advance(now: 4)
+        expectEqual([b.confirms, b.wrongConfirms], [0, 0])
+        // One cat for four: wrong, one miss. The cats stay where they are and the round stays open.
+        expectEqual(b.childWeight, 1)
+        expectEqual(b.confirm(now: 5), .wrong(count: 1))
+        expectEqual([b.confirms, b.wrongConfirms], [1, 1])
+        expectFalse(b.isComplete)
+        expectNil(b.confirmedAt)
+        expectNil(b.nextCheckAt)
+        expectEqual(b.advance(now: 60), [])
+        expectFalse(b.isComplete)
+        expectEqual(b.childWeight, 1)
+        expectTrue(b.canConfirm, "確認 again after the pause")
+        expectEqual(b.confirmRecord(count: 1).tags, ["off_by_2plus"])
+        expectEqual(b.confirmRecord(count: 1).fields["child_count"], .int(1))
+        expectEqual(b.resultFields["balanced"], .bool(false))
+        expectNil(b.resultFields["seconds_to_confirm"])
+        // Each wrong 確認 is its own miss.
+        expectEqual(b.confirm(now: 61), .wrong(count: 1))
+        expectEqual([b.confirms, b.wrongConfirms], [2, 2])
+        // The idle hints wait out the Think Pause: their 8 s start when it ends.
+        var h = board(.numeral(4))
+        let one = place(&h, slots: [0], start: 0)
+        expectEqual(h.confirm(now: one + 1), .wrong(count: 1))
+        expectNil(h.idleHint(now: one + 1 + Self.pause + CatBalanceBoard.idleHintSeconds - 0.1))
+        expectEqual(h.idleHint(now: one + 1 + Self.pause + CatBalanceBoard.idleHintSeconds), .lighter)
+        // Too many: over by one. Then one off and a right 確認: it completes.
+        var c = board(.cats(2))
+        let three = place(&c, slots: [0, 1, 2], start: 0)
+        expectEqual(c.confirm(now: three + 1), .wrong(count: 3))
+        expectEqual(c.confirmRecord(count: 3).tags, ["over_by_1"])
+        expectEqual(c.confirmRecord(count: 1).tags, ["under_by_1"])
+        expectFalse(c.advance(now: three + 11).contains(.completed))
+        let g = c.geometry(at: three + 12)
+        let cell2 = CatBalanceLayout.cellRect(2, panCentreX: g.panCentreX(.right), surfaceY: g.surfaceY(.right))
+        expectEqual(c.tapChildPan(at: LineMatchPoint(x: cell2.midX, y: cell2.midY), now: three + 12), .returning(cat: 2, slot: 0))
+        _ = c.advance(now: three + 13)
+        expectEqual(c.confirm(now: three + 14), .right(count: 2))
+        expectEqual([c.confirms, c.wrongConfirms], [2, 1])
+        expectEqual(c.advance(now: three + 15), [.completed])
+        expectTrue(c.isComplete)
+        print("  cat balance board: a wrong 確認 is one miss each (off-by tags), never completes, the board stays open; empty pan / moving cat never judged; idle hints wait out the pause")
     }
 
     // MARK: Beam motion (§3.2, §4.6)
@@ -201,7 +303,6 @@ final class CatBalanceBoardTests {
         expectEqual(CatBalanceBoard.reducedBeamSeconds, 0.2)
         expectEqual(CatBalanceBoard.flightSeconds, 0.35)
         expectEqual(CatBalanceBoard.beamSeconds, 0.5)
-        expectEqual(CatBalanceBoard.holdSeconds, 0.6)
         // Pans keep level while the beam moves: every frame's geometry comes from the displayed tilt alone.
         var b = board(.cats(1))
         let landed = place(&b, slots: [0], start: 1)
@@ -229,7 +330,7 @@ final class CatBalanceBoardTests {
         expectNil(c.idleHint(now: landed + 7))
         expectEqual(c.idleHint(now: landed + 8), .heavier)
         expectEqual(c.wiggle?.target, .panCell(1))
-        // No hint while balanced (the hold) or with a cat in the air.
+        // No hint while balanced (waiting for 確認) or with a cat in the air.
         var d = board(.numeral(1))
         let one = place(&d, slots: [0], start: 1)
         expectNil(d.idleHint(now: one + 0.2))
@@ -310,12 +411,14 @@ final class CatBalanceBoardTests {
                 expectEqual(((row.first ?? 0) + (row.last ?? 0)) / 2, numeral.glyph.midX, accuracy: 1e-9)
             }
         }
-        // The finish comes the hold after level; the deal facts are practice (guided, chance 1) with the round's settings.
+        // The finish comes only after a right 確認; the deal facts stay practice (guided, chance 1) with the round's settings.
         var done = board(.cats(1))
         let landed = place(&done, slots: [0], start: 0)
         _ = done.advance(now: landed + 2)
-        expectTrue(done.isComplete)
-        expectEqual((done.completedAt ?? 0) - (done.levelAt ?? 0), CatBalanceBoard.holdSeconds, accuracy: 1e-9)
+        expectFalse(done.isComplete)
+        expectEqual(done.confirm(now: landed + 2), .right(count: 1))
+        expectEqual(done.advance(now: landed + 2), [.completed])
+        expectEqual(done.completedAt ?? 0, landed + 2, accuracy: 1e-9)
         let facts = PerfChoiceCatalog.facts(catBalance: done.question, settings: CatBalanceSettings(range: .upTo7, randomSides: true),
                                             recentTargets: [4, 1])
         expectEqual(facts.item, "catBalance.v1.m1.n1.L")
@@ -354,8 +457,11 @@ final class CatBalanceBoardTests {
         expectEqual(b.endDrag(at: LineMatchPoint(x: 640, y: 450), now: 5.5), .toTray(slot: 2))
         _ = b.advance(now: 7)
         expectEqual(b.catInTray(slot: 2), 2)
-        // Two in, done: the result fields of the practice round.
+        // Two in, 確認, done: the round's own result fields (each judged 確認 is an answer attempt the tracker counts).
         let landed = place(&b, slots: [0, 1], start: 8)
+        _ = b.advance(now: landed + 2)
+        expectFalse(b.isComplete)
+        expectEqual(b.confirm(now: landed + 2), .right(count: 2))
         _ = b.advance(now: landed + 2)
         expectTrue(b.isComplete)
         let fields = b.resultFields
@@ -370,8 +476,9 @@ final class CatBalanceBoardTests {
         expectEqual(fields["overshoots"], .int(0))
         expectEqual(fields["max_child_count"], .int(2))
         expectEqual(fields["help_level"], .int(0))
-        expectTrue(fields["seconds_to_level"] != nil)
+        expectTrue(fields["seconds_to_confirm"] != nil)
+        expectNil(fields["seconds_to_level"])
         for banned in ["answers", "misses", "first_try", "correct"] { expectNil(fields[banned]) }
-        print("  cat balance board: drag — column → next cell, elsewhere floats back, pan → tray; result fields without misses or first-try")
+        print("  cat balance board: drag — column → next cell, elsewhere floats back, pan → tray; result fields without the tracker's answers, misses or first-try")
     }
 }

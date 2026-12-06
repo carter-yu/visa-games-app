@@ -219,6 +219,8 @@ final class AppModel: ObservableObject {
     private var catBalanceRecentTargets: [Int] = []
     private var catBalanceFinishHold = ChildFinishHold()
     private var catBalanceCheckGeneration = 0
+    /// 0.43.1: the lane's minutes just before a wrong 確認 halved them (the Think Pause card's 「15 → 7」).
+    @Published private(set) var catBalanceFuelBefore = 0
     /// v0.28.0 一架一架數 child board (點一點 / 數完畫 / 揀啱數). Nil on every other kind.
     @Published private(set) var tapCountBoard: TapCountBoard?
     @Published private(set) var tapLetterWriteRound: TapLetterWriteRound?
@@ -6178,11 +6180,12 @@ extension AppModel {
     /// The lane's board: a parent's 試玩 plays its own round, never the child's.
     var currentCatBalanceBoard: CatBalanceBoard? { catBalanceUsesPlaytest ? playtestCatBalanceBoard : catBalanceBoard }
 
-    /// Input reaches only the open round of the lane on screen: the child's in the lock, or a parent's 試玩.
+    /// Input reaches only the open round of the lane on screen: the child's in the lock, or a parent's 試玩; never during
+    /// that lane's Think Pause after a wrong 確認.
     var catBalanceInputOpen: Bool {
-        if catBalanceUsesPlaytest { return !playtestCompleted && playtestCatBalanceBoard != nil }
+        if catBalanceUsesPlaytest { return !playtestChoicesLocked && playtestCatBalanceBoard != nil }
         return session.mode == .lock && taskRoundOpen && activeActivityKind?.isCatBalanceFamily == true
-            && !activityJustCompleted && catBalanceBoard != nil
+            && !activityJustCompleted && !choicesLocked && catBalanceBoard != nil
     }
 
     /// A round dealt from 天平設定 and the family's last 3 targets (an English twin deals the very same round). The
@@ -6274,6 +6277,51 @@ extension AppModel {
         changeCatBalanceBoard(force: true) { $0.cancelDrag(now: clock) }
     }
 
+    // MARK: 確認 (Carter, 2026-12-06: only it judges, as 連一連's 完成 and 一架一架數's OK do)
+
+    /// Right: the answer is recorded and the existing finish follows once the beam is still (`.completed` in
+    /// `catBalanceAdvance`). Wrong: one miss through the lane's existing wrong-answer handler (fuel halved, the 10 s
+    /// Think Pause, the depot once it is empty), with the minutes before it kept for the Think Pause card. An empty pan
+    /// hears the opening line again and a moving cat is ignored: neither is judged, neither is a miss.
+    func catBalanceConfirm() {
+        let clock = catBalanceClock
+        let playtest = catBalanceUsesPlaytest
+        guard let outcome = changeCatBalanceBoard({ $0.confirm(now: clock) }),
+              let board = currentCatBalanceBoard else { return }
+        switch outcome {
+        case .right(let count):
+            pendingAnswerRecord = board.confirmRecord(count: count)
+            if playtest {
+                perf.playtestAnswer(choice: CatBalanceFacts.confirmChoice, correct: true, pendingBefore: playtestPendingMinutes,
+                                    pendingAfter: playtestPendingMinutes, hintOn: playtestHintUsed,
+                                    sequence: nil, record: pendingAnswerRecord)
+            } else {
+                perf.roundAnswer(choice: CatBalanceFacts.confirmChoice, correct: true, pendingBefore: pendingAwardMinutes,
+                                 pendingAfter: pendingAwardMinutes, hintOn: entryHintUsed,
+                                 sequence: nil, record: pendingAnswerRecord)
+            }
+            pendingAnswerRecord = nil
+            VisaGamesLog.append(
+                "catBalance 確認 — 啱 count=\(count) confirms=\(board.confirms) item=\(board.question.itemID) (finish once still)")
+        case .wrong(let count):
+            pendingAnswerRecord = board.confirmRecord(count: count)
+            catBalanceFuelBefore = playtest ? playtestPendingMinutes : pendingAwardMinutes
+            VisaGamesLog.append(
+                "catBalance 確認 — 唔啱 count=\(count) target=\(board.question.target) confirms=\(board.confirms) item=\(board.question.itemID)")
+            if playtest {
+                playtestHandle(.incorrect, selectionLabel: CatBalanceFacts.confirmChoice)
+            } else {
+                handleEvaluation(.incorrect, selectionLabel: CatBalanceFacts.confirmChoice)
+            }
+            pendingAnswerRecord = nil
+        case .empty:
+            speakCatBalancePrompt(playtest: playtest)
+            VisaGamesLog.append("catBalance 確認 — 未擺貓 item=\(board.question.itemID) (no miss)")
+        case .moving, .locked:
+            break
+        }
+    }
+
     // MARK: Clock (landings, the finish, idle hints)
 
     /// One check at the board's next due time (a landing or the end of the hold); a newer deal or a reset drops it. The
@@ -6300,8 +6348,8 @@ extension AppModel {
         VisaGamesLog.append("catBalance hint — level \(hint.level) \(hint.rawValue) item=\(next.question.itemID) (no miss)")
     }
 
-    /// Lands what is due, then says each landing's count (讀數), the first 「呢邊重咗！」 and, once level and still for the
-    /// hold, the success line; the usual practice finish follows 2.4 s later (`finishCatBalanceRound`).
+    /// Lands what is due, then says each landing's count (讀數), the first 「呢邊重咗！」 and, after a right 確認 once the
+    /// beam is still, the success line; the usual finish follows (`CatBalanceFinishTiming`, `finishCatBalanceRound`).
     private func catBalanceAdvance() {
         let clock = catBalanceClock
         let playtest = catBalanceUsesPlaytest
@@ -6334,9 +6382,10 @@ extension AppModel {
         }
     }
 
-    /// Practice only (D2): no `answer_attempt`, no miss, no Think Pause, no fuel lost; the child's round goes to the usual
-    /// stamp / visa, not assisted. Under parent controls the child's finish is held for its deal and stamps once on
-    /// Return. A finished 試玩 unlocks this card's stars (its own record; a twin's does not count).
+    /// After a right 確認 (its `answer_attempt` already written; any wrong ones already halved the fuel): the child's round
+    /// goes to the usual stamp / visa with the minutes left, not assisted. Under parent controls the child's finish is
+    /// held for its deal and stamps once on Return. A finished 試玩 unlocks this card's stars (its own record; a twin's
+    /// does not count).
     private func finishCatBalanceRound(token: String, playtest: Bool) {
         if playtest {
             guard isParentPlaytest, let kind = playtestKind, kind.isCatBalanceFamily, playtestChoiceDealSeed == token,
