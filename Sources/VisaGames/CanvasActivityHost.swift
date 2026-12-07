@@ -421,7 +421,8 @@ struct CanvasActivityHost: View {
     }
 
     /// 貓貓天平 (0.43.0): its own board, `CatBalanceBoardView`. The model keeps both lanes' boards and their clock; the
-    /// view draws the lane's board and sends taps and drags. Practice: no hint button, no Think Pause.
+    /// view draws the lane's board and sends taps, drags and 確認. No hint button; a wrong 確認 (0.43.1) brings the
+    /// lane's Think Pause.
     @ViewBuilder
     private var catBalance: some View {
         if let board = model.currentCatBalanceBoard {
@@ -430,12 +431,15 @@ struct CanvasActivityHost: View {
                 settings: model.catBalanceSettings,
                 ticketStars: usingPlaytest ? 1 : (model.selectedStars ?? 1),
                 pendingMinutes: pendingMinutes,
+                thinkPauseRemaining: thinkRemaining,
+                fuelBefore: model.catBalanceFuelBefore,
                 locked: justCompleted || board.isComplete || !model.catBalanceInputOpen,
                 onSpeak: { speakPrompt() },
                 onTap: { model.catBalanceTap(at: $0) },
                 onBeginDrag: { model.catBalanceBeginDrag(at: $0) },
                 onEndDrag: { model.catBalanceEndDrag(at: $0) },
-                onCancelDrag: { model.catBalanceCancelDrag() }
+                onCancelDrag: { model.catBalanceCancelDrag() },
+                onConfirm: { model.catBalanceConfirm() }
             )
         }
     }

@@ -32,7 +32,7 @@ final class CatBalanceLayoutTests {
         expectEqual(CatBalanceLayout.canvas, LineMatchRect(x: 0, y: 0, width: 1280, height: 720))
         var fixed: [(String, LineMatchRect)] = [
             ("header prompt", CatBalanceLayout.headerPrompt), ("stampy", CatBalanceLayout.stampy),
-            ("capsule", CatBalanceLayout.capsule), ("ticket", CatBalanceLayout.ticket), ("sign", CatBalanceLayout.sign),
+            ("capsule", CatBalanceLayout.capsule), ("ticket", CatBalanceLayout.ticket), ("confirm", CatBalanceLayout.confirm),
             ("tray", CatBalanceLayout.tray), ("mascot", CatBalanceLayout.mascotImage),
             ("stage", CatBalanceLayout.mascotStage)]
         for side in CatBalanceSide.allCases {
@@ -221,13 +221,22 @@ final class CatBalanceLayoutTests {
         expectEqual(CatBalanceLayout.stampy, LineMatchRect(x: 54, y: 23, width: 82, height: 82))
         expectEqual(CatBalanceLayout.capsule, LineMatchRect(x: 850, y: 30, width: 160, height: 68))
         expectEqual(CatBalanceLayout.ticket, LineMatchRect(x: 1026, y: 27, width: 220, height: 74))
-        expectEqual(CatBalanceLayout.sign, LineMatchRect(x: 40, y: 596, width: 260, height: 94))
+        // 確認 (Carter, 2026-12-06) where the 「冇得錯，唔會扣油」 sign stood: level with the counter, outside the touch area,
+        // ≥ 80u from every counter cell (連一連's rule for its buttons), left of the Think Pause tray card (x 248).
+        let confirm = CatBalanceLayout.confirm
+        expectEqual(confirm, LineMatchRect(x: 40, y: 562, width: 200, height: 150))
+        expectEqual(confirm.midY, CatBalanceLayout.tray.midY, accuracy: 1e-9)
+        for area in CatBalanceLayout.touchAreas { expectFalse(area.intersects(confirm), "\(area)") }
+        for slot in 0..<CatBalanceLayout.traySlotCount {
+            expectTrue(confirm.gap(to: CatBalanceLayout.traySlotRect(slot)) >= 80, "counter cell \(slot)")
+        }
+        expectTrue(confirm.maxX < 248, "left of the Think Pause tray card")
         expectEqual(CatBalanceLayout.knobRadius, 22)
         expectEqual(CatBalanceLayout.knobFill(balanced: false), DesignTokens.Palette.paper)
         expectEqual(CatBalanceLayout.knobFill(balanced: true), DesignTokens.Palette.mint)
         expectNil(CatBalanceLayout.knobLabel(balanced: true))
         expectNil(CatBalanceLayout.knobLabel(balanced: false))
-        print("  cat balance layout: H(n) 52…133 step 9, T(n) 7…11, 5u stroke, palette colours; ten-frame 72u columns; counter 2 × 5; clean stickers; mint fulcrum without 「＝」")
+        print("  cat balance layout: H(n) 52…133 step 9, T(n) 7…11, 5u stroke, palette colours; ten-frame 72u columns; counter 2 × 5; clean stickers; mint fulcrum without 「＝」; 確認 bottom left, clear of the touch area and the counter")
     }
 
     // MARK: Copy (§5.3, §5.4, §6, appendix A)
@@ -306,8 +315,21 @@ final class CatBalanceLayoutTests {
         expectEqual(cantonese.familyTitle, "貓貓天平")
         expectEqual(cantonese.capsuleTop, "· 貓貓天平 ·")
         expectEqual([cantonese.modeTitle(.cats), cantonese.modeTitle(.number), cantonese.modeTitle(.add)], ["貓對貓", "數字對貓", "加埋"])
-        expectEqual(cantonese.signLines, ["冇得錯，唔會扣油", "跟住：蓋印！"])
-        expectEqual(english.signLines, ["Nothing to get wrong", "Next: your stamp!"])
+        // 確認 (Carter, 2026-12-06): 「確認」 (U+78BA U+8A8D) over "Confirm" on the Cantonese cards, as 連一連's 完成 over
+        // Done; "Confirm" alone on the English ones. The 「冇得錯，唔會扣油」 sign is gone: a wrong 確認 now costs fuel.
+        expectEqual(CatBalanceCopy.confirm.unicodeScalars.map(\.value), [0x78BA, 0x8A8D])
+        expectEqual(cantonese.confirmButton.title, "確認")
+        expectEqual(cantonese.confirmButton.subtitle, "Confirm")
+        expectEqual(english.confirmButton.title, "Confirm")
+        expectNil(english.confirmButton.subtitle)
+        expectEqual([cantonese.confirmLabel, english.confirmLabel], ["確認 / Confirm", "Confirm"])
+        expectFalse(cantonese.allChildFacingLines.contains { $0.contains("冇得錯") || $0.contains("扣油") })
+        expectFalse(english.allChildFacingLines.contains { $0.contains("Nothing to get wrong") })
+        expectTrue(cantonese.allChildFacingLines.contains("確認") && english.allChildFacingLines.contains("Confirm"))
+        // The Think Pause card after a wrong 確認: 一架一架數's tray card words, in the card's language.
+        expectEqual(cantonese.pauseCard, TapCountLines(.cantonese))
+        expectEqual(english.pauseCard, TapCountLines(.english))
+        expectTrue(english.allChildFacingLines.contains(english.pauseCard.fuelHalved))
         expectEqual(cantonese.bubble(4, addEnglish: true).digit, "4")
         expectEqual(cantonese.bubble(4, addEnglish: true).word, "four")
         expectNil(cantonese.bubble(4, addEnglish: false).word)

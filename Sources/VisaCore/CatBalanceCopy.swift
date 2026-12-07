@@ -115,8 +115,8 @@ public enum CatBalanceCopy {
 
     // MARK: Screen
 
-    public static let noMiss = "冇得錯，唔會扣油"
-    public static let stampNext = "跟住：蓋印！"
+    /// The button that judges the count (Carter, 2026-12-06; U+78BA U+8A8D).
+    public static let confirm = "確認"
 
     // MARK: Parent cards and 天平設定 (design §6.1–§6.3)
 
@@ -148,7 +148,7 @@ public enum CatBalanceCopy {
 
     /// Every Traditional line of this family (the Simplified check).
     public static var allTraditionalLines: [String] {
-        var lines = [familyTitle, hint.components(separatedBy: " / ").first ?? "", putCats, noMiss, stampNext,
+        var lines = [familyTitle, hint.components(separatedBy: " / ").first ?? "", putCats, confirm,
                      heavy.traditionalChinese, lighter.traditionalChinese, heavier.traditionalChinese,
                      otherSide.traditionalChinese, parentDefaultOff, settingsTitle, rangeTitle, rangeDetail,
                      countVoiceTitle, countVoiceEnglish, englishTitle, englishEnglish, randomSidesTitle, randomSidesDetail,
@@ -259,8 +259,7 @@ public enum CatBalanceEnglishCopy {
     public static let lighter = line("lighter", lighterText)
     public static let heavier = line("heavier", heavierText)
     public static let otherSide = line("otherSide", otherSideText)
-    public static let noMiss = TapCountEnglishCopy.noMissTray
-    public static let stampNext = TapCountEnglishCopy.stampNextTray
+    public static let confirm = "Confirm"
 
     // MARK: Parent cards (bilingual is fine here)
 
@@ -331,8 +330,10 @@ public struct CatBalanceLines: Equatable, Sendable {
     /// The capsule's small top line: 「· 貓貓天平 ·」.
     public var capsuleTop: String { "· \(familyTitle) ·" }
     public func modeTitle(_ mode: CatBalanceMode) -> String { en ? E.modeTitle(mode) : C.modeTitle(mode) }
-    /// The sign at the bottom left (not a button).
-    public var signLines: [String] { en ? [E.noMiss, E.stampNext] : [C.noMiss, C.stampNext] }
+    /// 確認 at the bottom left: 「確認」 over "Confirm" (as 連一連's 完成 over Done); the English cards say "Confirm" alone.
+    public var confirmButton: (title: String, subtitle: String?) { en ? (E.confirm, nil) : (C.confirm, E.confirm) }
+    /// The Think Pause card after a wrong 確認: 一架一架數's tray card words, in the card's language.
+    public var pauseCard: TapCountLines { TapCountLines(en ? .english : .cantonese) }
     public func bubble(_ n: Int, addEnglish: Bool) -> CatBalanceBubble {
         CatBalanceBubble(digit: "\(n)", word: en || addEnglish ? TapCountNumber.en(n) : nil)
     }
@@ -346,6 +347,7 @@ public struct CatBalanceLines: Equatable, Sendable {
         en ? "Hear it again: \(prompt.english)" : "再聽一次：\(prompt.traditionalChinese) / Hear it again: \(prompt.english)"
     }
     public func minutesLeft(_ n: Int) -> String { en ? "\(n) minutes left" : "剩餘 \(n) 分鐘 / \(n) minutes left" }
+    public var confirmLabel: String { en ? E.confirm : "\(C.confirm) / \(E.confirm)" }
 
     // MARK: Every line (tests: the English cards carry no Chinese at all)
 
@@ -372,7 +374,9 @@ public struct CatBalanceLines: Equatable, Sendable {
             out.append(minutesLeft(n))
         }
         for prompt in [heavy, lighter, heavier, otherSide] { add(prompt) }
-        out += [familyTitle, capsuleTop, minutesWord, visaWord] + signLines + CatBalanceMode.allCases.map(modeTitle)
+        out += [familyTitle, capsuleTop, minutesWord, visaWord] + CatBalanceMode.allCases.map(modeTitle)
+        out += [confirmButton.title, confirmLabel] + (confirmButton.subtitle.map { [$0] } ?? [])
+        out += [pauseCard.thinkPause.0, pauseCard.thinkPause.1, pauseCard.fuelHalved, pauseCard.fuelDropLine(from: 15, to: 7)]
         return out
     }
 

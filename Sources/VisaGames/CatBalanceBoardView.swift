@@ -11,14 +11,19 @@ import VisaCore
 /// cats, never a plus, D5); the child taps lying cats from the café counter onto the other pan (tap first, drag second).
 /// The beam tilts by the weight gap and the pans stay level. The equation lives off the balance, above the given pan:
 /// 「7 = ?」 / 「1 + 2 = ?」, and the 「?」 becomes the answer once the beam is level and still; the fulcrum then turns mint
-/// (it never shows an equals sign). Every rule lives in `VisaCore.CatBalanceBoard`: this view draws a snapshot and sends
-/// taps and drags. Nothing is drawn or hittable in the parent corner (x ≥ 1060, y ≥ 560). No text input, no menus.
+/// (it never shows an equals sign). Only 「確認」 (bottom left, 0.43.1) judges the count: a wrong one brings the Think
+/// Pause card. Every rule lives in `VisaCore.CatBalanceBoard`: this view draws a snapshot and sends taps, drags and
+/// 確認. Nothing is drawn or hittable in the parent corner (x ≥ 1060, y ≥ 560). No text input, no menus.
 struct CatBalanceBoardView: View {
     let board: CatBalanceBoard
     let settings: CatBalanceSettings
     let ticketStars: Int
     let pendingMinutes: Int
-    /// Finished (the success line plays, then the stamp) or input closed: taps and new drags do nothing.
+    /// A wrong 確認's Think Pause (seconds left; 0 = none) and the minutes before it halved the fuel.
+    let thinkPauseRemaining: Int
+    let fuelBefore: Int
+    /// Finished (the success line plays, then the stamp), in a Think Pause or input closed: taps, new drags and 確認 do
+    /// nothing.
     let locked: Bool
     /// Stampy / the header line: hear it again.
     let onSpeak: () -> Void
@@ -29,6 +34,8 @@ struct CatBalanceBoardView: View {
     let onEndDrag: (LineMatchPoint) -> Void
     /// The drag was cut off (the board went away, the system cancelled it): the cat floats back.
     let onCancelDrag: () -> Void
+    /// 確認: judge the cats on the child's pan.
+    let onConfirm: () -> Void
 
     var body: some View {
         CanvasStage {
@@ -82,11 +89,19 @@ private struct CatBalanceStageContent: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-            sign
+            confirmButton
             header
             touchLayer
+            if view.thinkPauseRemaining > 0 {
+                // A wrong 確認 (the existing wrong-answer policy): 一架一架數's tray card, which takes every tap until it ends.
+                ThinkPauseOverlay(remainingSeconds: view.thinkPauseRemaining, placement: .tray,
+                                  minutesBefore: view.fuelBefore, minutesAfter: view.pendingMinutes,
+                                  trayLines: lines.pauseCard)
+                    .transition(.opacity)
+            }
         }
         .frame(width: metrics.u(1280), height: metrics.u(720), alignment: .topLeading)
+        .animation(.easeInOut(duration: 0.2), value: view.thinkPauseRemaining > 0)
         .onChange(of: gestureActive) { active in
             // Cancelled by the system (no onEnded): one main-queue turn later, so a real onEnded always runs first.
             guard !active else { return }
@@ -159,22 +174,22 @@ private struct CatBalanceStageContent: View {
         view.onCancelDrag()
     }
 
-    // MARK: Sign (not a button)
+    // MARK: 確認 (Carter, 2026-12-06: 連一連's 完成 face; only it judges the count)
 
-    private var sign: some View {
-        let rect = CatBalanceLayout.sign
-        let shape = RoundedRectangle(cornerRadius: metrics.u(16), style: .continuous)
-        let texts = lines.signLines
-        return VStack(spacing: metrics.u(6)) {
-            CanvasText(texts[0], size: 22, weight: 700, color: CatBalanceDrawing.signText)
-            CanvasText(texts[1], size: 20, weight: 700, color: CatBalanceDrawing.signText.opacity(0.85))
+    private var confirmButton: some View {
+        let rect = CatBalanceLayout.confirm
+        let on = board.canConfirm && !view.locked
+        let words = lines.confirmButton
+        return Button(action: view.onConfirm) {
+            DoneFace(on: on, glow: on, pulse: false, compact: true, title: words.title, subtitle: words.subtitle)
+                .frame(width: metrics.u(CGFloat(rect.width)), height: metrics.u(CGFloat(rect.height)))
         }
-        .frame(width: metrics.u(CGFloat(rect.width)), height: metrics.u(CGFloat(rect.height)))
-        .background(shape.fill(Color(hex: DesignTokens.Palette.paper)))
-        .overlay(shape.strokeBorder(CatBalanceDrawing.signStroke,
-                                    style: StrokeStyle(lineWidth: metrics.u(2.5), dash: [metrics.u(8), metrics.u(6)])))
+        .buttonStyle(.plain)
+        // Lit once a cat lies on the pan, right count or not. A grey 確認 still answers a tap (an empty pan hears the
+        // opening line again; never a miss); only a lock (the finish, a Think Pause) blocks it.
+        .disabled(view.locked)
         .canvasPlaced(x: CGFloat(rect.x), y: CGFloat(rect.y))
-        .allowsHitTesting(false)
+        .accessibilityLabel(lines.confirmLabel)
     }
 
     // MARK: Header (Stampy + the line = hear it again; the family capsule; the visa ticket)
@@ -412,8 +427,6 @@ enum CatBalanceDrawing {
     static let cell = Color(hex: 0xFFF1DA)
     static let cellEdge = Color(hex: 0xC99A62)
     static let capsule = Color(hex: 0xE2D9F4)
-    static let signStroke = Color(hex: 0xB59A7C)
-    static let signText = Color(hex: 0x5A4632)
     static let glowEdge = Color(hex: 0xB98500)
     static let answerFill = Color(hex: 0xD8F4EA)
     static let catHeight = CatBalanceLayout.panCatWidth * 433 / 800
@@ -436,7 +449,8 @@ enum CatBalanceDrawing {
         if let flash = board.pawFlash, now - flash.startedAt < CatBalanceBoard.pawFlashSeconds { return true }
         if let demo = board.hintDemoStartedAt, now - demo < demoSeconds(board) + 1 { return true }
         if let done = board.completedAt, now - done < 1.5 { return true }
-        return board.isBalanced && !board.isComplete
+        // A right 確認 waiting for the beam to settle (a count that only balances waits for 確認, so nothing moves).
+        return board.isComplete && board.completedAt == nil
     }
 
     static func demoSeconds(_ board: CatBalanceBoard) -> Double { 0.6 * Double(board.question.target) + 1.5 }
