@@ -350,6 +350,9 @@ final class AppModel: ObservableObject {
     private var pendingAnswerRecord: (tags: [String], fields: [String: PerfValue])?
     /// v0.22.0: last generated item per kind (memory only). The next deal of that kind avoids it.
     private var lastDealtItem: [ActivityKind: String] = [:]
+    /// 0.43.2 「唔好連住同一款」: the game family (`ticketGameFamily`) of the last child ticket dealt; memory only, so a
+    /// relaunch forgets it. The next ticket skips that family while another is eligible; 試玩 never reads or writes it.
+    private var lastDealtTicketFamily: String?
     private var sequenceQuestion = ActivityCatalog.sequenceQuestion()
     private var halfMatchQuestion = ActivityCatalog.halfMatchQuestion()
     private var shapeCousinQuestion = ActivityCatalog.shapeCousinQuestion()
@@ -1049,9 +1052,10 @@ final class AppModel: ObservableObject {
         // Build 78: `LetterTicketDesk` picks the kind and deals the only fallible payload (a
         // letter board; since build 83 also a Hanzi board) before any round state changes; only
         // `.ready` touches the round. H4: it also keeps what could not be dealt, for the unavailable screen.
+        // 0.43.2: it skips the family of the last ticket dealt while another family is eligible.
         var desk = letterTicketDesk
         let ticketSeed = UUID().uuidString
-        let outcome: LetterTicketDesk.Outcome<TicketBoard> = desk.prepare(pool: pool, filtered: assigned.filter { !pool.contains($0) }, seed: ticketSeed) { kind in
+        let outcome: LetterTicketDesk.Outcome<TicketBoard> = desk.prepare(pool: pool, filtered: assigned.filter { !pool.contains($0) }, avoidingFamily: lastDealtTicketFamily, seed: ticketSeed) { kind in
             kind.isTapHanziFamily
                 ? makeTapHanziBoard(seed: ticketSeed, kind: kind, playtest: false).map(TicketBoard.hanzi)
                 : makeTapLetterBoard(seed: ticketSeed, kind: kind, playtest: false).map(TicketBoard.letter)
@@ -1141,6 +1145,7 @@ final class AppModel: ObservableObject {
                               lineMatch: lineMatchBoard.question, shapeTrace: shapeTraceBoard, tapCount: tapCountBoard,
                               orientedLine: orientedLineBoard, catBalance: catBalanceBoard)
         if QuestionGeneration.isGenerated(kind) { lastDealtItem[kind] = facts.item }
+        lastDealtTicketFamily = kind.ticketGameFamily
         noteTapCountDealt(tapCountBoard)
         noteCatBalanceDealt(catBalanceBoard)
         perf.roundDealt(round: seed, kind: kind, stars: stars, pendingStart: difficulty.minutes, pool: pool,

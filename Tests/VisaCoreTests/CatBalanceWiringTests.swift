@@ -407,10 +407,10 @@ final class CatBalanceWiringTests {
             expectTrue(data.count > 100_000 && data.prefix(8) == Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), name)
         }
         expectTrue(bundle.contains("cp Resources/CatBalance/*.png \"$bundle/Contents/Resources/CatBalance/\""))
-        // Version 0.43.1 / 94 (確認, a UX change on this family): the plist and the parent footer.
-        expectTrue(plist.contains("<key>CFBundleShortVersionString</key><string>0.43.1</string>"))
-        expectTrue(plist.contains("<key>CFBundleVersion</key><string>94</string>"))
-        expectTrue(settings.contains("static let versionLabel = \"Visa Games v0.43.1\""))
+        // Version 0.43.2 / 95 (確認 was 0.43.1 / 94; then 唔好連住同一款 on the child ticket): the plist and the parent footer.
+        expectTrue(plist.contains("<key>CFBundleShortVersionString</key><string>0.43.2</string>"))
+        expectTrue(plist.contains("<key>CFBundleVersion</key><string>95</string>"))
+        expectTrue(settings.contains("static let versionLabel = \"Visa Games v0.43.2\""))
         // No Simplified character in the new app files.
         let fixture = URL(fileURLWithPath: "Tests/VisaCoreTests/Fixtures/traditional-check/simplified-only.txt")
         let simplified = Set(try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
@@ -421,6 +421,6 @@ final class CatBalanceWiringTests {
             let found = text.filter { simplified.contains($0) }
             expectTrue(found.isEmpty, "\(name): Simplified \(found)")
         }
-        print("  cat balance wiring: 天平設定 parent-only, own key and config_change; 讀數 gates every count; official Stampy, mint fulcrum without a sign, off-pan equation, touch area clear of the parent corner, a cancelled press forgotten; 確認 on 連一連's face, the tray Think Pause card; panel, card art, 3 stickers bundled; 0.43.1 / 94")
+        print("  cat balance wiring: 天平設定 parent-only, own key and config_change; 讀數 gates every count; official Stampy, mint fulcrum without a sign, off-pan equation, touch area clear of the parent corner, a cancelled press forgotten; 確認 on 連一連's face, the tray Think Pause card; panel, card art, 3 stickers bundled; 0.43.2 / 95")
     }
 }

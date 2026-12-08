@@ -30,22 +30,29 @@ public struct LetterTicketDesk: Equatable, Sendable {
     /// Picks the kind and deals the only fallible payload (a letter or Hanzi board) before the caller
     /// touches any round state. `dealLetterBoard` is called only for `dealsBoard` kinds. `filtered`: the assigned
     /// kinds the caller's eligibility filters took out of `pool` (named on the screen if the pool is empty).
-    public mutating func prepare<Board>(pool: [ActivityKind], filtered: [ActivityKind] = [], seed: String,
-                                        dealLetterBoard: (ActivityKind) -> Board?) -> Outcome<Board> {
+    /// `avoidingFamily` (0.43.2, 「唔好連住同一款」): the `ticketGameFamily` of the last ticket dealt. The seed's usual
+    /// hash then runs over the pool without that family, or over the whole pool when only that family is left, so this
+    /// rule never empties a ticket. If the card it picks needs a board and the board fails, the whole pool's pick is
+    /// dealt instead (one more try at most), so the rule never makes a ticket unavailable either.
+    public mutating func prepare<Board>(pool: [ActivityKind], filtered: [ActivityKind] = [], avoidingFamily: String? = nil,
+                                        seed: String, dealLetterBoard: (ActivityKind) -> Board?) -> Outcome<Board> {
         guard !pool.isEmpty else {
             unavailable = true
             unavailableKinds = filtered
             return .unavailable(reason: "noEligibleKind")
         }
-        let kind = ActivityCatalog.kind(forRoundSeed: seed, pool: pool)
-        var board: Board?
-        if Self.dealsBoard(kind) {
-            guard let dealt = dealLetterBoard(kind) else {
-                unavailable = true
-                unavailableKinds = [kind]
-                return .unavailable(reason: "no\(kind.isTapHanziFamily ? "Hanzi" : "Letter")Deal kind=\(kind.rawValue)")
-            }
-            board = dealt
+        let others = pool.filter { $0.ticketGameFamily != avoidingFamily }
+        var kind = ActivityCatalog.kind(forRoundSeed: seed, pool: others.isEmpty ? pool : others)
+        var board = Self.dealsBoard(kind) ? dealLetterBoard(kind) : nil
+        let wholePoolKind = ActivityCatalog.kind(forRoundSeed: seed, pool: pool)
+        if Self.dealsBoard(kind), board == nil, wholePoolKind != kind {
+            kind = wholePoolKind
+            board = Self.dealsBoard(kind) ? dealLetterBoard(kind) : nil
+        }
+        if Self.dealsBoard(kind), board == nil {
+            unavailable = true
+            unavailableKinds = [kind]
+            return .unavailable(reason: "no\(kind.isTapHanziFamily ? "Hanzi" : "Letter")Deal kind=\(kind.rawValue)")
         }
         unavailable = false
         unavailableKinds = []

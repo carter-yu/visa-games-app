@@ -232,6 +232,22 @@ extension ActivityKind {
             || self == .traceOrientedLines || isCatBalanceFamily
     }
 
+    /// 「唔好連住同一款」 (0.43.2): the game family a child ticket never deals twice in a row while another family is
+    /// eligible (`LetterTicketDesk.prepare`). Each parent-card family above is one family (all six 貓貓天平 cards, all
+    /// six 一架一架數 cards, …); every other kind, 畫直線・四方 included, is its own family, keyed by its raw value. Not
+    /// `WeeklyPracticeFamily`, which groups kinds for the weekly charts only.
+    public var ticketGameFamily: String {
+        if isLineMatchFamily { return "lineMatchFamily" }
+        if isShapeTraceFamily { return "shapeTraceFamily" }
+        if isTapCountFamily { return "tapCountFamily" }
+        if isCatBalanceFamily { return "catBalanceFamily" }
+        if isTapLetterFamily { return "tapLetterFamily" }
+        if isTapHanziFamily { return "tapHanziFamily" }
+        if isPatternFamily { return "patternFamily" }
+        if isSortFamily { return "sortFamily" }
+        return rawValue
+    }
+
     /// Design §5.7: the three new quiz kinds send the end of a Think Pause to their own board's after-pause step
     /// (hint threshold fixed at deal: 1 at 多啲, else 2), so the generic two-miss rule never runs for them, in the
     /// child and the playtest lanes. 自己排 is practice (no miss, no pause).
