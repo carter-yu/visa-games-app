@@ -620,7 +620,7 @@ final class HanziParentTests {
         expectTrue(model.contains("LetterUnavailableTicketView(kinds: model.unavailableTicketKinds)"))
         let select = body(of: "func selectDifficulty(stars: Int)", in: model)
         expectTrue(select.contains("let assigned = gameAssignment.pool(for: difficulty)"))
-        expectTrue(select.contains("desk.prepare(pool: pool, filtered: assigned.filter { !pool.contains($0) }, seed: ticketSeed)"))
+        expectTrue(select.contains("desk.prepare(pool: pool, filtered: assigned.filter { !pool.contains($0) }, avoidingFamily: lastDealtTicketFamily, seed: ticketSeed)"))
         let view = try source("Sources/VisaGames/LetterUnavailableTicketView.swift")
         expectTrue(view.contains("TicketUnavailableCopy.lines(for: kinds)"))
         expectTrue(view.contains("var kinds: [ActivityKind] = []"))
