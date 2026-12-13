@@ -181,11 +181,17 @@ final class LetterPickerTests {
     func testLetterCapabilitiesAndSelectionSize() throws {
         let bank = try LetterWordBank.load(url: URL(fileURLWithPath: "Resources/LetterTap/starter-bank.json"))
         let readiness = LetterAvailability.resolve(bank: bank, decks: LetterWordDecks())
-        expectEqual(all.filter { readiness[$0]?.canWrite == true }, Array("abcdefgh").map(String.init))
+        expectEqual(all.filter { readiness[$0]?.canWrite == true }, Array("abcdefghij").map(String.init)) // F2: i, j
         expectEqual(all.filter { readiness[$0]?.canFind == true && readiness[$0]?.canWrite == false }, [])
         let picker = LetterAvailability.pickerModel(bank: bank, decks: .init(), enabled: ["b"])
-        expectEqual(picker.previewPreset("fghij")?.includedIDs, ["f", "g", "h"])
-        expectEqual(picker.previewPreset("fghij")?.omittedIDs, ["i", "j"])
+        expectEqual(picker.previewPreset("fghij")?.includedIDs, ["f", "g", "h", "i", "j"])
+        expectEqual(picker.previewPreset("fghij")?.omittedIDs, [])
+        // A group with letters that are not ready still applies only its ready ones (fghij before F2).
+        var beforeF2 = readiness
+        for letter in ["i", "j"] { beforeF2[letter] = LetterCapability(canDisplay: false, canFind: false, canWrite: false) }
+        let partial = LetterAvailability.pickerModel(capabilities: beforeF2, enabled: ["b"])
+        expectEqual(partial.previewPreset("fghij")?.includedIDs, ["f", "g", "h"])
+        expectEqual(partial.previewPreset("fghij")?.omittedIDs, ["i", "j"])
         for count in [1, 2, 7, 8, 26] {
             expectEqual(try LetterSelectionSettings.canonical(Array(all.prefix(count))).count, count)
         }
@@ -416,12 +422,12 @@ final class LetterPickerTests {
         guard case .deal(let deal) = result else { expectTrue(false); return }
         expectTrue(settings.focusLetters.contains(deal.target))
         var empty = settings
-        empty.focusLetters = ["i"]
+        empty.focusLetters = ["l"] // not ready (i was, until F2)
         let noDeal = TapLetterGenerator.makeScoped(seed: "empty", kind: .tapLetterWrite, n: 1,
             settings: empty, schedule: &schedule, progress: .init(), decks: .init(), bank: bank, now: Date())
         expectEqual(noDeal.reason, .noEligibleFocus)
         var shortDecks = LetterWordDecks()
-        for letter in "efgh" {
+        for letter in "efghij" { // only a–d stay legal (i and j are legal since F2)
             shortDecks.hiddenIDs[String(letter)] = bank.letters[String(letter)]?.words?.filter { $0.tier == "core" }.map(\.id) ?? []
         }
         var singleton = settings
@@ -889,8 +895,13 @@ extension LetterPickerTests {
         expectEqual(picker.presets.map(\.subtitle), ["ABC group · 5 letters", "ABC group · 5 letters"])
         expectEqual(picker.presets.map(\.label), ["a b c d e", "f g h i j"])
         expectEqual(PracticePickerPreset(id: "x", label: "X", itemIDs: ["a"]).subtitle, "")
-        // The fghij sub-line names its omitted letters from the same preview the apply step uses.
-        expectEqual(picker.previewPreset("fghij")?.omittedIDs, ["i", "j"])
+        // The fghij sub-line names its omitted letters from the same preview the apply step uses: none since F2
+        // (i and j are ready), i and j while they were not.
+        expectEqual(picker.previewPreset("fghij")?.omittedIDs, [])
+        var capabilities = LetterAvailability.resolve(bank: bank, decks: .init())
+        for letter in ["i", "j"] { capabilities[letter] = LetterCapability(canDisplay: false, canFind: false, canWrite: false) }
+        expectEqual(LetterAvailability.pickerModel(capabilities: capabilities, enabled: []).previewPreset("fghij")?.omittedIDs,
+                    ["i", "j"])
     }
 
     /// UX m1/M4/m2/m3/m6/m7/m8/m9/M1/M2/M3/n1–n4: app-target guards (SwiftUI is not compiled offline).
@@ -999,8 +1010,15 @@ extension LetterPickerTests {
         expectEqual(picker.label(forPreset: "abcde"),
                     PracticePickerPresetLabel(headline: "a b c d e", source: "ABC group · 5 letters", omitted: ""))
         expectEqual(picker.label(forPreset: "fghij"),
+                    PracticePickerPresetLabel(headline: "f g h i j", source: "ABC group · 5 letters", omitted: "")) // F2
+        expectEqual(picker.previewPreset("fghij")?.includedIDs, ["f", "g", "h", "i", "j"], "applying is unchanged")
+        // Mockup 01's partial group (i and j not ready, as before F2): only the ready letters head it.
+        var beforeF2 = LetterAvailability.resolve(bank: bank, decks: .init())
+        for letter in ["i", "j"] { beforeF2[letter] = LetterCapability(canDisplay: false, canFind: false, canWrite: false) }
+        let partial = LetterAvailability.pickerModel(capabilities: beforeF2, enabled: [])
+        expectEqual(partial.label(forPreset: "fghij"),
                     PracticePickerPresetLabel(headline: "f g h", source: "ABC group · 5 letters", omitted: "i、j"))
-        expectEqual(picker.previewPreset("fghij")?.includedIDs, ["f", "g", "h"], "applying is unchanged")
+        expectEqual(partial.previewPreset("fghij")?.includedIDs, ["f", "g", "h"], "applying is unchanged")
         expectTrue(picker.label(forPreset: "missing") == nil)
         // A named (not list-style) preset keeps its name; a fully locked list keeps its label.
         let named = PracticePickerModel(catalogID: "t", catalogRevision: "1",
@@ -1105,13 +1123,13 @@ extension LetterPickerTests {
         expectTrue(card.contains("model.withLetterPickerResources"))
     }
 
-    /// Item 5: the 15 letters without authored paths get a parent-only rounded-font fallback;
-    /// child rendering and readiness are untouched.
+    /// Item 5: the letters without authored paths (13 since F2 added i and j) get a parent-only rounded-font
+    /// fallback; child rendering and readiness are untouched.
     func testParentLetterSymbolFallback() {
         let missing = Array("abcdefghijklmnopqrstuvwxyz").filter { letter in
             LatinGlyphs.paths(letter, offset: LineMatchPoint(x: 0, y: 0), scale: 1).isEmpty
         }
-        expectEqual(String(missing), "ijlmnpqrstvwxyz")
+        expectEqual(String(missing), "lmnpqrstvwxyz")
         for letter in "abcdefghijklmnopqrstuvwxyz" {
             expectEqual(LatinGlyphs.hasPaths(String(letter)), !missing.contains(letter), String(letter))
         }
@@ -1144,10 +1162,15 @@ extension LetterPickerTests {
 extension LetterPickerTests {
     /// Fix 1: one summary layout for any selection. The rows reserve the whole focus set and
     /// every warning shares one status line, so default and unavailable selections (e.g. a
-    /// legacy f–j week with i/j not ready) keep the loading card's height.
+    /// legacy f–j week with i/j not ready, as before F2) keep the loading card's height.
     func testLetterSummaryKeepsOneLayoutForAnySelection() throws {
         let bank = try LetterWordBank.load(url: URL(fileURLWithPath: "Resources/LetterTap/starter-bank.json"))
-        let ready = LetterAvailability.resolve(bank: bank, decks: .init())
+        let shipped = LetterAvailability.resolve(bank: bank, decks: .init())
+        expectEqual(LetterSelectionSummary(focus: Array("fghij").map(String.init), capabilities: shipped).write,
+                    Array("fghij").map(String.init), "F2: the whole f–j group can be written")
+        // Astra's example keeps i and j not ready, as they were before F2.
+        var ready = shipped
+        for letter in ["i", "j"] { ready[letter] = LetterCapability(canDisplay: false, canFind: false, canWrite: false) }
         let abcde = Array("abcde").map(String.init)
         let defaults = LetterSelectionSummary(focus: abcde, capabilities: ready)
         expectEqual(defaults.find, abcde)

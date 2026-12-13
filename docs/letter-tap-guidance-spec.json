@@ -154,6 +154,34 @@
       "hopArcSide": null,
       "lastStroke": null
     },
+    "i": {
+      "beats": [
+        {"stroke": 0, "until": 1.0, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Straight down!"},
+        {"stroke": 1, "until": 1.0, "seconds": 0.6,
+         "zh": "", "zhSub": "", "en": "Dot!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [],
+      "hop": {"zh": "", "zhSub": "", "en": "Now the dot!"},
+      "hopArcSide": "left",
+      "lastStroke": {"zh": "", "zhSub": "", "en": "Last one: the dot!", "enSub": "jump up first"}
+    },
+    "j": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [120, 270], "pass": 1}, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Straight down..."},
+        {"stroke": 0, "until": 1.0, "seconds": 1.0,
+         "zh": "", "zhSub": "", "en": "Down low, and curl back!"},
+        {"stroke": 1, "until": 1.0, "seconds": 0.6,
+         "zh": "", "zhSub": "", "en": "Dot!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [],
+      "hop": {"zh": "", "zhSub": "", "en": "Now the dot!"},
+      "hopArcSide": "left",
+      "lastStroke": {"zh": "", "zhSub": "", "en": "Last one: the dot!", "enSub": "jump up first"}
+    },
     "k": {
       "beats": [
         {"stroke": 0, "until": 1.0, "seconds": 1.2,

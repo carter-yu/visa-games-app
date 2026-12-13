@@ -1,7 +1,7 @@
 {
   "schema": "visagames.tapLetter.wordBank.v1",
   "version": 1,
-  "updated": "2026-11-03",
+  "updated": "2026-12-14",
   "author": "Opus 5.5 (design only; see ../design.md §7)",
   "notes": [
     "Lowercase only in v1. Child-facing letters and word labels are drawn with the house centerline glyphs (latin:<x>), never with a font.",
@@ -20,7 +20,7 @@
       "x 例外：用「x 喺尾」嘅字（box、fox），翻牌字標住 x 嗰個位。",
       "4 歲識、畫得出、一眼認得嘅實物名詞。",
       "英式英文、香港用法（lorry、tap 係水喉）。",
-      "冇品牌（唔用 jeep、Lego）。",
+      "冇品牌（唔用 Lego；jeep 經 Carter 喺 2026-12-14 批准）。",
       "唔嚇人、唔危險（唔用 shark、snake、spider、knife、axe）；動物畫友善樣。",
       "一張圖一個叫法（唔用 bat：蝙蝠定球棒）。",
       "子音群（tr、dr、pl、st、sn…）放 extra。",
@@ -288,7 +288,7 @@
         { "id": "i.igloo", "word": "igloo", "tier": "core", "anchor": true, "image_id": "word.igloo", "voice_key": "word.igloo", "gloss_zh": "冰屋", "highlight": [0, 1], "syllables": 2, "theme": "place", "vehicle": false },
         { "id": "i.insect", "word": "insect", "tier": "core", "image_id": "word.insect", "voice_key": "word.insect", "gloss_zh": "昆蟲", "highlight": [0, 1], "syllables": 2, "theme": "animal", "vehicle": false, "note": "A friendly beetle with six legs." },
         { "id": "i.ink", "word": "ink", "tier": "extra", "image_id": "word.ink", "voice_key": "word.ink", "gloss_zh": "墨水", "highlight": [0, 1], "syllables": 1, "theme": "thing", "vehicle": false },
-        { "id": "i.iguana", "word": "iguana", "tier": "extra", "image_id": "word.iguana", "voice_key": "word.iguana", "gloss_zh": "鬣蜥", "highlight": [0, 1], "syllables": 3, "theme": "animal", "vehicle": false },
+        { "id": "i.iguana", "word": "iguana", "tier": "core", "image_id": "word.iguana", "voice_key": "word.iguana", "gloss_zh": "鬣蜥", "highlight": [0, 1], "syllables": 3, "theme": "animal", "vehicle": false, "note": "Core since F2 (2026-12-14): igloo has no emoji, so i needs a second pictured core word." },
         { "id": "i.inchworm", "word": "inchworm", "tier": "extra", "image_id": "word.inchworm", "voice_key": "word.inchworm", "gloss_zh": "尺蠖", "highlight": [0, 1], "syllables": 2, "theme": "animal", "vehicle": false }
       ]
     },
@@ -406,7 +406,28 @@
         { "id": "h.hippo", "word": "hippo", "tier": "core", "image_id": "word.hippo", "voice_key": "word.hippo", "gloss_zh": "河馬", "highlight": [0, 1], "syllables": 2, "theme": "animal", "vehicle": false }
       ]
     },
-    "j": { "glyph": "latin:j", "status": "anchor_only", "name": { "say": "jay", "ipa": "dʒeɪ", "voice_key": "letter.j.name" }, "sound": { "ipa": "dʒ", "voice_key": "letter.j.sound", "status": "needs_recording" }, "article": "a", "anchor": "jelly", "anchor_gloss_zh": "啫喱", "confusables": ["i", "g", "y"], "candidates": ["jelly", "jam", "jet", "jacket", "juice", "jigsaw"], "note": "No jeep (trade mark)." },
+    "j": {
+      "glyph": "latin:j",
+      "status": "full",
+      "name": { "say": "jay", "ipa": "dʒeɪ", "voice_key": "letter.j.name" },
+      "sound": { "ipa": "dʒ", "voice_key": "letter.j.sound", "status": "needs_recording" },
+      "article": "a",
+      "anchor": "jelly",
+      "confusables": ["i", "g", "y"],
+      "strokes": { "lwt": 2, "ballstick": 2 },
+      "hint_en": "j goes down low, curls back, then gets a dot.",
+      "rhyme_en": ["Straight down…", "Down low, and curl back!", "Now the dot!"],
+      "note": "jeep approved by Carter (2026-12-14). jeep has no clear emoji, so it is a recorded picture gap and is not dealt until it has a picture.",
+      "words": [
+        { "id": "j.jelly", "word": "jelly", "tier": "core", "anchor": true, "image_id": "word.jelly", "voice_key": "word.jelly", "gloss_zh": "啫喱", "highlight": [0, 1], "syllables": 2, "theme": "food", "vehicle": false },
+        { "id": "j.jam", "word": "jam", "tier": "core", "image_id": "word.jam", "voice_key": "word.jam", "gloss_zh": "果醬", "highlight": [0, 1], "syllables": 1, "theme": "food", "vehicle": false },
+        { "id": "j.jet", "word": "jet", "tier": "core", "image_id": "word.jet", "voice_key": "word.jet", "gloss_zh": "噴射機", "highlight": [0, 1], "syllables": 1, "theme": "vehicle", "vehicle": true },
+        { "id": "j.juice", "word": "juice", "tier": "core", "image_id": "word.juice", "voice_key": "word.juice", "gloss_zh": "果汁", "highlight": [0, 1], "syllables": 1, "theme": "food", "vehicle": false },
+        { "id": "j.jeep", "word": "jeep", "tier": "core", "image_id": "word.jeep", "voice_key": "word.jeep", "gloss_zh": "吉普車", "highlight": [0, 1], "syllables": 1, "theme": "vehicle", "vehicle": true, "note": "Approved by Carter (2026-12-14). No clear jeep emoji: recorded picture gap." },
+        { "id": "j.jellyfish", "word": "jellyfish", "tier": "extra", "image_id": "word.jellyfish", "voice_key": "word.jellyfish", "gloss_zh": "水母", "highlight": [0, 1], "syllables": 3, "theme": "animal", "vehicle": false },
+        { "id": "j.jigsaw", "word": "jigsaw", "tier": "extra", "image_id": "word.jigsaw", "voice_key": "word.jigsaw", "gloss_zh": "拼圖", "highlight": [0, 1], "syllables": 2, "theme": "toy", "vehicle": false }
+      ]
+    },
     "k": { "glyph": "latin:k", "status": "anchor_only", "name": { "say": "kay", "ipa": "keɪ", "voice_key": "letter.k.name" }, "sound": { "ipa": "k", "voice_key": "letter.k.sound", "status": "needs_recording" }, "article": "a", "anchor": "kite", "anchor_gloss_zh": "風箏", "confusables": ["h", "x"], "candidates": ["kite", "key", "kangaroo", "koala", "kayak", "kettle"], "note": "No knife or knee (silent k)." },
     "l": { "glyph": "latin:l", "status": "anchor_only", "name": { "say": "el", "ipa": "ɛl", "voice_key": "letter.l.name" }, "sound": { "ipa": "l", "voice_key": "letter.l.sound", "status": "needs_recording" }, "article": "an", "anchor": "lion", "anchor_gloss_zh": "獅子", "confusables": ["i", "t"], "candidates": ["lion", "lorry", "leaf", "lemon", "ladybird", "lollipop", "lamp"] },
     "m": { "glyph": "latin:m", "status": "anchor_only", "name": { "say": "em", "ipa": "ɛm", "voice_key": "letter.m.name" }, "sound": { "ipa": "m", "voice_key": "letter.m.sound", "status": "needs_recording" }, "article": "an", "anchor": "moon", "anchor_gloss_zh": "月亮", "confusables": ["n", "w"], "candidates": ["moon", "monkey", "minibus", "motorbike", "mango", "milk", "mouse"] },

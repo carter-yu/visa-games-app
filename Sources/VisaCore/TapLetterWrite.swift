@@ -78,6 +78,8 @@ extension TapLetterCopy {
         case "f": return ["Over the top and down…", "Now cross it!"]
         case "g": return ["Round like a c…", "Up, stop!", "Down, and curl back!"]
         case "h": return ["Down from the top…", "Back up, stop!", "Over the hill and down!"]
+        case "i": return ["Straight down!", "Now the dot!"]
+        case "j": return ["Straight down…", "Down low, and curl back!", "Now the dot!"]
         default: return []
         }
     }

@@ -43,6 +43,15 @@ public enum LetterGuideData {
                 NumeralGuideBeatSpec(stroke: 0, until: NumeralGuidePoint(x: 44.0, y: 186.0, pass: 2), seconds: 0.7, line: TapCountGuideLine(zh: "", zhSub: "", en: "Back up a bit...", enSub: "")),
                 NumeralGuideBeatSpec(stroke: 0, until: nil, seconds: 1.5, line: TapCountGuideLine(zh: "", zhSub: "", en: "Over the hill and down!", enSub: ""))
             ], merge: TapCountGuideLine(zh: "", zhSub: "", en: "Your turn!", enSub: ""), cues: [NumeralGuideCueSpec(stroke: 0, point: NumeralGuidePoint(x: 44.0, y: 270.0, pass: 1), sign: .stop, signAt: LineMatchPoint(x: -20.0, y: 262.0), line: TapCountGuideLine(zh: "", zhSub: "", en: "Stop! Back up!", enSub: ""))], hop: nil, hopSide: nil, lastStroke: nil)
+        case "i": return NumeralGuideSpec(numeral: 0, beats: [
+                NumeralGuideBeatSpec(stroke: 0, until: nil, seconds: 0.9, line: TapCountGuideLine(zh: "", zhSub: "", en: "Straight down!", enSub: "")),
+                NumeralGuideBeatSpec(stroke: 1, until: nil, seconds: 0.6, line: TapCountGuideLine(zh: "", zhSub: "", en: "Dot!", enSub: ""))
+            ], merge: TapCountGuideLine(zh: "", zhSub: "", en: "Your turn!", enSub: ""), cues: [], hop: TapCountGuideLine(zh: "", zhSub: "", en: "Now the dot!", enSub: ""), hopSide: .left, lastStroke: TapCountGuideLine(zh: "", zhSub: "", en: "Last one: the dot!", enSub: "jump up first"))
+        case "j": return NumeralGuideSpec(numeral: 0, beats: [
+                NumeralGuideBeatSpec(stroke: 0, until: NumeralGuidePoint(x: 120.0, y: 270.0, pass: 1), seconds: 0.9, line: TapCountGuideLine(zh: "", zhSub: "", en: "Straight down...", enSub: "")),
+                NumeralGuideBeatSpec(stroke: 0, until: nil, seconds: 1.0, line: TapCountGuideLine(zh: "", zhSub: "", en: "Down low, and curl back!", enSub: "")),
+                NumeralGuideBeatSpec(stroke: 1, until: nil, seconds: 0.6, line: TapCountGuideLine(zh: "", zhSub: "", en: "Dot!", enSub: ""))
+            ], merge: TapCountGuideLine(zh: "", zhSub: "", en: "Your turn!", enSub: ""), cues: [], hop: TapCountGuideLine(zh: "", zhSub: "", en: "Now the dot!", enSub: ""), hopSide: .left, lastStroke: TapCountGuideLine(zh: "", zhSub: "", en: "Last one: the dot!", enSub: "jump up first"))
         case "k": return NumeralGuideSpec(numeral: 0, beats: [
                 NumeralGuideBeatSpec(stroke: 0, until: nil, seconds: 1.2, line: TapCountGuideLine(zh: "", zhSub: "", en: "Down from the top!", enSub: "")),
                 NumeralGuideBeatSpec(stroke: 1, until: NumeralGuidePoint(x: 52.0, y: 208.0, pass: 1), seconds: 0.8, line: TapCountGuideLine(zh: "", zhSub: "", en: "Kick in, stop!", enSub: "")),
