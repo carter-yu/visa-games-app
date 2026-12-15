@@ -657,7 +657,7 @@ struct ParentTapLetterSettingsView: View {
 }
 
 /// Parent-only letter symbol (build 80). Letters with authored centre lines use the same
-/// `LatinLetterGlyph` as before. The 15 letters without paths (i j l m n p q r s t v w x y z)
+/// `LatinLetterGlyph` as before. The 13 letters without paths (l m n p q r s t v w x y z)
 /// would draw nothing, so parent tiles and chips show them in the app's rounded font instead.
 /// Child boards keep `LatinLetterGlyph`; readiness never looks at this view.
 struct ParentLetterSymbol: View {

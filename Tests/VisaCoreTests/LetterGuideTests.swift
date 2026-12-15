@@ -23,7 +23,69 @@ final class LetterGuideTests {
                 expectTrue((440...840).contains(cue.signPoint.x) && (126...534).contains(cue.signPoint.y), "sign on board \(letter)")
             }
         }
-        expectTrue(LetterGuideData.letter("i") == nil, "unsupported letter")
+        expectTrue(LetterGuideData.letter("l") == nil, "unsupported letter")
+    }
+
+    /// F2 (brief letter-fj §3): i and j are a body, a hop up and a dot the demo car taps; no STOP or ahead sign.
+    func testIJBeatsHopAndDot() {
+        guard let i = NumeralGuide(letter: "i"), let j = NumeralGuide(letter: "j") else {
+            expectTrue(false, "i and j guides"); return
+        }
+        expectEqual(i.spec.beats.map(\.line.en), ["Straight down!", "Dot!"])
+        expectEqual(i.spec.beats.map(\.stroke), [0, 1])
+        expectEqual(i.spec.beats.map(\.seconds), [0.9, 0.6])
+        expectEqual(j.spec.beats.map(\.line.en), ["Straight down...", "Down low, and curl back!", "Dot!"])
+        expectEqual(j.spec.beats.map(\.stroke), [0, 0, 1])
+        expectEqual(j.spec.beats.map(\.seconds), [0.9, 1.0, 0.6])
+        expectEqual(j.spec.beats[0].until, NumeralGuidePoint(x: 120, y: 270, pass: 1))
+        expectTrue(j.spec.beats[1].until == nil && j.spec.beats[2].until == nil && i.spec.beats.allSatisfy { $0.until == nil })
+        for guide in [i, j] {
+            let letter = guide.glyphKey
+            expectTrue(guide.spec.cues.isEmpty && guide.cues.isEmpty, "no sign on \(letter)")
+            expectEqual(guide.spec.hop?.en, "Now the dot!")
+            expectEqual(guide.spec.hopSide, .left)
+            expectEqual(guide.spec.lastStroke?.en, "Last one: the dot!")
+            expectEqual(guide.spec.lastStroke?.enSub, "jump up first")
+            expectEqual(guide.spec.merge.en, "Your turn!")
+            expectTrue(guide.hopControl(from: 0, to: 1).control.x < guide.paths[0].start.x, "hop stays left of \(letter)'s stem")
+            let dot = guide.paths[1]
+            expectTrue(dot.isDot && !guide.paths[0].isDot)
+            // The demo drives the body, hops up and sits on the dot for the "Dot!" beat.
+            let timeline = TapCountDemoTimeline(guide: guide)
+            expectTrue(timeline.steps.contains { $0.step == .hop(from: 0, to: 1, beat: guide.beats.count - 1) }, "hop \(letter)")
+            let dotStart = timeline.beatStarts[guide.beats.count - 1]
+            let pose = timeline.pose(at: dotStart + 0.3)
+            expectEqual(pose?.stroke, 1)
+            expectTrue((pose?.point.distance(to: dot.point(at: 1)) ?? 99) <= 1.01, "the car sits on \(letter)'s dot")
+            // With the dot current, a stall's ghost and ring stay on the dot and no headlights show past it.
+            let shape = ShapeTraceShape(slot: "letter", kind: .numeral, strokes: guide.paths, colorIndex: 0,
+                                        frame: LineMatchRect(x: 545, y: 142, width: 190, height: 380))
+            var trace = ShapeTraceBoard(question: ShapeTraceQuestion(itemID: letter, kind: .tapLetterWrite, level: .l2,
+                scene: .numeralBoard, shift: 0, big: true, slant: false, shapes: [shape], laneWidth: LatinGlyphs.laneWidth,
+                promptKey: "", promptTraditionalChinese: "", promptEnglish: ""))
+            let body = guide.paths[0]
+            _ = trace.penDown(at: body.start, now: 1)
+            var d = 0.0
+            while trace.strokeIndex == 0 && d <= body.length + 12 {
+                _ = trace.penMove(to: body.point(at: min(d, body.length)), now: 1 + d / 200)
+                d += 6
+            }
+            expectEqual(trace.strokeIndex, 1, "\(letter) body")
+            expectEqual(trace.vehiclePoint, dot.start) // the paint car and the stall ring are drawn here
+            // Pen down beside the dot (off its lane) at 3 s and held there: a stall at 5 s, before the 8 s ghost.
+            _ = trace.penDown(at: LineMatchPoint(x: dot.start.x + 60, y: dot.start.y), now: 3)
+            _ = trace.penMove(to: LineMatchPoint(x: dot.start.x + 60, y: dot.start.y), now: 3)
+            let plan = TapCountGuidePlan(level: .standard, learned: false)
+            expectEqual(TapCountGuideCoach.headlights(plan: plan, guide: guide, trace: trace), [])
+            let help = TapCountGuideCoach.help(plan: plan, guide: guide, trace: trace, readyAt: 1, now: 5.1)
+            if case let .stall(stroke, from, to, _) = help {
+                expectEqual(stroke, 1)
+                expectEqual(from, 0)
+                expectEqual(to, dot.length)
+            } else { expectTrue(false, "2 s stall on \(letter)'s dot") }
+            let ghost = TapCountGuideCoach.ghostPose(help, guide: guide, now: 5.6)
+            expectTrue((ghost?.point.distance(to: dot.point(at: 1)) ?? 99) <= 1.01, "the stall ghost stays on \(letter)'s dot")
+        }
     }
 
     func testFHopAndHStop() {

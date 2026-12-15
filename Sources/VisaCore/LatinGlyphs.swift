@@ -6,12 +6,22 @@ public struct LatinStroke: Sendable, Equatable {
     public let corners: [LineMatchPoint]
     public let cusps: [LineMatchPoint]
     public let closed: Bool
+    /// The dot of i or j (Letters F2): tapped, never traced (`TracePath.isDot`).
+    public let isDot: Bool
 
-    public init(_ svg: String, corners: [LineMatchPoint] = [], cusps: [LineMatchPoint] = [], closed: Bool = false) {
+    public init(_ svg: String, corners: [LineMatchPoint] = [], cusps: [LineMatchPoint] = [], closed: Bool = false,
+                isDot: Bool = false) {
         self.svg = svg
         self.corners = corners
         self.cusps = cusps
         self.closed = closed
+        self.isDot = isDot
+    }
+
+    /// The dot of i or j centred on (x, y): a 2-unit tick down through the point, so round caps draw a dot, every
+    /// stroke timeline has a stroke to write, and the trace board takes it with one tap (Carter, 2026-11-03).
+    public static func dot(_ x: Int, _ y: Int) -> LatinStroke {
+        LatinStroke("M\(x) \(y - 1) L\(x) \(y + 1)", isDot: true)
     }
 }
 
@@ -20,7 +30,7 @@ public enum LatinGlyphs {
     public static let boxSize = (width: 190.0, height: 380.0)
     public static let laneWidth: Double = 36
     public static let laneInkWidth: Double = 46
-    public static let supported: [Character] = ["a", "b", "c", "d", "e", "f", "g", "h", "k", "o", "u"]
+    public static let supported: [Character] = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "o", "u"]
 
     /// True when `letter` (one character) has authored centre lines. Parent screens use this
     /// to show a rounded-font placeholder for the other letters (build 80); child rendering
@@ -42,6 +52,8 @@ public enum LatinGlyphs {
         case "f": return [LatinStroke("M150 52 C140 36 124 30 108 30 C84 30 72 48 72 74 L72 270"), LatinStroke("M40 130 L132 130")]
         case "g": return [LatinStroke("M142 152 C132 138 116 130 96 130 C62 130 40 162 40 200 C40 240 64 270 96 270 C122 270 140 252 146 226 L148 130 L148 296 C148 334 126 350 96 350 C72 350 56 342 46 330", cusps: [p(148, 130)])]
         case "h": return [LatinStroke("M44 30 L44 270 L44 186 C54 150 76 130 104 130 C134 130 148 150 148 180 L148 270", cusps: [p(44, 270)])]
+        case "i": return [LatinStroke("M96 130 L96 270"), LatinStroke.dot(96, 84)]
+        case "j": return [LatinStroke("M120 130 L120 300 C120 334 104 350 80 350 C62 350 50 344 42 334"), LatinStroke.dot(120, 84)]
         case "k": return [LatinStroke("M44 30 L44 270"), LatinStroke("M146 130 L52 208 L150 270", corners: [p(52, 208)])]
         case "o": return [LatinStroke("M96 130 C62 130 40 162 40 200 C40 240 62 270 96 270 C130 270 152 240 152 200 C152 162 130 130 96 130", closed: true)]
         case "u": return [LatinStroke("M44 130 L44 216 C44 250 66 270 96 270 C126 270 148 250 148 216 L148 130 L148 270", cusps: [p(148, 130)])]
@@ -62,7 +74,7 @@ public enum LatinGlyphs {
 
     public static func paths(_ letter: Character, offset: LineMatchPoint, scale: Double) -> [TracePath] {
         strokes(letter).map { TracePath(svg: $0.svg, scale: scale, offset: offset,
-                                        corners: $0.corners, cusps: $0.cusps, closed: $0.closed) }
+                                        corners: $0.corners, cusps: $0.cusps, closed: $0.closed, isDot: $0.isDot) }
     }
 }
 

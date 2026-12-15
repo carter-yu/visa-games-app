@@ -38,6 +38,10 @@ public struct TracePath: Sendable, Equatable {
     /// (design number-quantity §11.1 "cusp window"). Always a subset of `corners`.
     public let cusps: [Double]
 
+    /// The dot of i or j (Letters F2, `LatinStroke.dot`): the held pen anywhere on its lane draws it at once, so a tap
+    /// is enough (`ShapeTraceBoard.penMove`). False for every other stroke.
+    public let isDot: Bool
+
     public init(start: LineMatchPoint, segments: [TraceSegment], closed: Bool = false) {
         let built = Self.sample(start: start, segments: segments)
         var corners: [Double] = []
@@ -51,13 +55,14 @@ public struct TracePath: Sendable, Equatable {
         self.corners = corners
         self.cusps = []
         self.closed = closed
+        self.isDot = false
     }
 
     /// A stroke from SVG path data (one subpath, absolute or relative, M L H V C S Q T A Z), mapped
     /// into stage units by `scale` then `offset`. `corners` / `cusps` name segment joins in the
     /// source coordinates; a named point that is not a join is ignored (tests catch it).
     public init(svg data: String, scale: Double = 1, offset: LineMatchPoint = LineMatchPoint(x: 0, y: 0),
-                corners: [LineMatchPoint] = [], cusps: [LineMatchPoint] = [], closed: Bool = false) {
+                corners: [LineMatchPoint] = [], cusps: [LineMatchPoint] = [], closed: Bool = false, isDot: Bool = false) {
         let commands = (try? SVGPathData.parse(data)) ?? []
         func map(_ x: Double, _ y: Double) -> LineMatchPoint {
             LineMatchPoint(x: offset.x + x * scale, y: offset.y + y * scale)
@@ -99,6 +104,7 @@ public struct TracePath: Sendable, Equatable {
         self.corners = Array(Set(joins(corners) + cuspDistances)).sorted()
         self.cusps = cuspDistances
         self.closed = closed
+        self.isDot = isDot
     }
 
     /// Samples `segments` every ≤ 6u. `joins[i]` = arc length and point at the end of segment i.
@@ -151,12 +157,14 @@ public struct TracePath: Sendable, Equatable {
         return (points, cumulative, joins)
     }
 
-    private init(points: [LineMatchPoint], cumulative: [Double], corners: [Double], cusps: [Double], closed: Bool) {
+    private init(points: [LineMatchPoint], cumulative: [Double], corners: [Double], cusps: [Double], closed: Bool,
+                 isDot: Bool) {
         self.points = points
         self.cumulative = cumulative
         self.corners = corners
         self.cusps = cusps
         self.closed = closed
+        self.isDot = isDot
     }
 
     /// A straight stroke.
@@ -185,7 +193,7 @@ public struct TracePath: Sendable, Equatable {
         let total = length
         return TracePath(points: points.reversed(), cumulative: cumulative.reversed().map { total - $0 },
                          corners: corners.reversed().map { total - $0 }, cusps: cusps.reversed().map { total - $0 },
-                         closed: closed)
+                         closed: closed, isDot: isDot)
     }
 
     private func segment(at distance: Double) -> Int {
@@ -591,7 +599,8 @@ public struct ShapeTraceBoard: Sendable, Equatable {
             holding = true
             return .grabbed(shape: shape, stroke: strokeIndex)
         }
-        if !path.closed, point.distance(to: path.end) <= Self.grabRadius {
+        // A dot (`TracePath.isDot`) has no direction, so no red end to start from.
+        if !path.closed, !path.isDot, point.distance(to: path.end) <= Self.grabRadius {
             reverseDirections += 1
             shapeStats[shape].reverseDirections += 1
             if directionHint || progress > 0.5 {
@@ -768,6 +777,9 @@ public struct ShapeTraceBoard: Sendable, Equatable {
         shapeStats[shape].deviationSum += projection.offset
         shapeStats[shape].deviationSamples += 1
         shapeStats[shape].maxDeviation = max(shapeStats[shape].maxDeviation, projection.offset)
+        // Letters F2 (Carter, 2026-11-03): an i / j dot is drawn as soon as the held pen is on its lane (off it, the pen
+        // took the off-path branch above), so a tap (the board sends a pen-down and a move on one point) is enough.
+        if path.isDot { return finishStroke(now: now) }
         if projection.distance - progress > Self.leadLimit {
             if awaySince == nil { awaySince = now }
             return .away
