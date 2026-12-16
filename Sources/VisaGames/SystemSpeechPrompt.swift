@@ -6,9 +6,11 @@ import VisaCore
 /// Recorded clips replace it in UX Phase 5.
 @MainActor
 final class SystemSpeechPrompt {
-    /// v0.43.4: the one level for every narration utterance and recorded clip here (1.0 is full volume). Narration was
-    /// often much louder than the YouTube videos; 0.6 is a starting level, not measured against any video.
-    private static let narrationVolume: Float = 0.6
+    /// The one level for every narration utterance and recorded clip here (1.0 is full volume). v0.43.4 fixed it at 0.6
+    /// (narration was often much louder than the YouTube videos). v0.43.5: the parent's 旁白音量 (`NarrationVolumeStore`,
+    /// default 0.6), read again at every use, just before each utterance is spoken or clip played, so a new level
+    /// applies to the next narration without a relaunch.
+    private static var narrationVolume: Float { NarrationVolumeStore().load() }
     private let synthesizer = AVSpeechSynthesizer()
     private let voice: AVSpeechSynthesisVoice?
     /// v0.24.0 guided 連一連 cue: the English word after the Cantonese one (en-GB first, D6).
