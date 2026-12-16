@@ -6,6 +6,9 @@ import VisaCore
 /// Recorded clips replace it in UX Phase 5.
 @MainActor
 final class SystemSpeechPrompt {
+    /// v0.43.4: the one level for every narration utterance and recorded clip here (1.0 is full volume). Narration was
+    /// often much louder than the YouTube videos; 0.6 is a starting level, not measured against any video.
+    private static let narrationVolume: Float = 0.6
     private let synthesizer = AVSpeechSynthesizer()
     private let voice: AVSpeechSynthesisVoice?
     /// v0.24.0 guided 連一連 cue: the English word after the Cantonese one (en-GB first, D6).
@@ -72,7 +75,7 @@ final class SystemSpeechPrompt {
         let utterance = AVSpeechUtterance(string: CantoneseSpeech.spoken(prompt.traditionalChinese, key: prompt.key))
         utterance.voice = voice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
-        utterance.volume = 1.0
+        utterance.volume = Self.narrationVolume
         synthesizer.speak(utterance)
         VisaGamesLog.append("voice speak — 朗讀 key=\(prompt.key) voice=\(voice.name)")
     }
@@ -96,12 +99,14 @@ final class SystemSpeechPrompt {
         let word = AVSpeechUtterance(string: CantoneseSpeech.spoken(cue.traditionalChinese, key: cue.key))
         word.voice = voice
         word.rate = AVSpeechUtteranceDefaultSpeechRate * 0.85
+        word.volume = Self.narrationVolume
         word.postUtteranceDelay = 0.2
         synthesizer.speak(word)
         if let englishVoice, !cue.english.isEmpty {
             let english = AVSpeechUtterance(string: cue.english)
             english.voice = englishVoice
             english.rate = AVSpeechUtteranceDefaultSpeechRate * 0.85
+            english.volume = Self.narrationVolume
             english.postUtteranceDelay = follow == nil ? 0 : 0.3
             synthesizer.speak(english)
         }
@@ -110,6 +115,7 @@ final class SystemSpeechPrompt {
             let line = AVSpeechUtterance(string: CantoneseSpeech.spoken(follow.traditionalChinese, key: follow.key))
             line.voice = voice
             line.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
+            line.volume = Self.narrationVolume
             synthesizer.speak(line)
         }
         VisaGamesLog.append(
@@ -133,12 +139,14 @@ final class SystemSpeechPrompt {
         let word = AVSpeechUtterance(string: CantoneseSpeech.spoken(prompt.traditionalChinese, key: prompt.key))
         word.voice = voice
         word.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
+        word.volume = Self.narrationVolume
         word.postUtteranceDelay = english == nil ? 0.05 : 0.2
         synthesizer.speak(word)
         if let english, !english.isEmpty, let englishVoice {
             let utterance = AVSpeechUtterance(string: english)
             utterance.voice = englishVoice
             utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.85
+            utterance.volume = Self.narrationVolume
             synthesizer.speak(utterance)
         }
     }
@@ -156,6 +164,7 @@ final class SystemSpeechPrompt {
         let utterance = AVSpeechUtterance(string: prompt.english)
         utterance.voice = englishVoice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.88
+        utterance.volume = Self.narrationVolume
         utterance.postUtteranceDelay = queued ? 0.05 : 0
         synthesizer.speak(utterance)
         VisaGamesLog.append("voice speak — English key=\(prompt.key) voice=\(englishVoice.name)")
@@ -167,6 +176,7 @@ final class SystemSpeechPrompt {
         guard let url = Bundle.main.url(forResource: zhKey, withExtension: "m4a", subdirectory: "Voice"),
               let player = try? AVAudioPlayer(contentsOf: url) else { return false }
         let start = max(player.deviceCurrentTime, clipQueueEndsAt)
+        player.volume = Self.narrationVolume
         player.prepareToPlay()
         guard player.play(atTime: start) else { return false }
         clipPlayers = clipPlayers.filter(\.isPlaying) + [player]
@@ -174,6 +184,7 @@ final class SystemSpeechPrompt {
         if english != nil,
            let enURL = Bundle.main.url(forResource: zhKey + ".en", withExtension: "m4a", subdirectory: "Voice"),
            let enPlayer = try? AVAudioPlayer(contentsOf: enURL) {
+            enPlayer.volume = Self.narrationVolume
             enPlayer.prepareToPlay()
             if enPlayer.play(atTime: clipQueueEndsAt + 0.1) {
                 clipPlayers.append(enPlayer)
@@ -283,6 +294,7 @@ extension SystemSpeechPrompt {
                 let utterance = AVSpeechUtterance(string: CantoneseSpeech.spoken(unit.text, key: unit.key))
                 utterance.voice = voice
                 utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
+                utterance.volume = Self.narrationVolume
                 utterance.postUtteranceDelay = unit.kind == .word ? 0.05 : 0.15
                 state.units.append(utterance)
                 synthesizer.speak(utterance)
@@ -312,6 +324,7 @@ extension SystemSpeechPrompt {
             return engine
         case .clips(let starts, let end):
             let loaded = players.compactMap { $0 }
+            loaded.forEach { $0.volume = Self.narrationVolume }
             loaded.forEach { $0.prepareToPlay() }
             let now = loaded[0].deviceCurrentTime
             for (player, offset) in zip(loaded, starts) {
