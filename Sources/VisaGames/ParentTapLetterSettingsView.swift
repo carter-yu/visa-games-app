@@ -336,7 +336,7 @@ struct ParentTapLetterSettingsView: View {
                         Self.badge(for: availability)
                     }, capabilityLegend: [Self.findAndWriteBadge, Self.findOnlyBadge],
                     columns: Self.columns,
-                    primaryPresetCount: 4, secondaryPresetTitle: "按學校次序", secondaryPresetEnglish: "School sequence",
+                    primaryPresetCount: 5, secondaryPresetTitle: "按學校次序", secondaryPresetEnglish: "School sequence",
                     placeholderAction: ParentPickerPlaceholderAction(
                         title: "睇吓練習建議", subtitle: "Review suggestions", note: "呢個版本未有 · Not in this build",
                         help: "呢個版本未有練習建議。/ Review suggestions aren't available in this build."),
@@ -347,7 +347,7 @@ struct ParentTapLetterSettingsView: View {
             } else if state.isLoading {
                 // Build 80 (UX n2): the whole loaded card structure, drawn from the saved settings
                 // the draft will start from, so loading → loaded keeps one height.
-                ParentPracticeItemPickerPlaceholder(itemCount: Self.letterCount, columns: Self.columns, presetCount: 5,
+                ParentPracticeItemPickerPlaceholder(itemCount: Self.letterCount, columns: Self.columns, presetCount: 6,
                                                     message: LetterPickerStatus.loadingLetters,
                                                     english: LetterPickerStatus.loadingLettersEnglish)
                 belowGrid(provisionalSections, interactive: false)
@@ -657,7 +657,7 @@ struct ParentTapLetterSettingsView: View {
 }
 
 /// Parent-only letter symbol (build 80). Letters with authored centre lines use the same
-/// `LatinLetterGlyph` as before. The 10 letters without paths (p q r s t v w x y z)
+/// `LatinLetterGlyph` as before. The 5 letters without paths (v w x y z)
 /// would draw nothing, so parent tiles and chips show them in the app's rounded font instead.
 /// Child boards keep `LatinLetterGlyph`; readiness never looks at this view.
 struct ParentLetterSymbol: View {

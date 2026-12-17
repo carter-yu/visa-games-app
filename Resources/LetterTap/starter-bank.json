@@ -229,7 +229,8 @@
       "confusables": ["z", "c"],
       "strokes": { "lwt": 1, "ballstick": 1 },
       "hint_en": "s curves one way, then the other.",
-      "rhyme_en": ["Round like a c...", "Slide across...", "Round the other way!"],
+      "rhyme_en": ["Round like a c…", "Slide across…", "Round the other way!"],
+      "note": "Pictured: sun, sock, sofa, seal, sandwich, soap, scooter, snail. sausage (the hot dog emoji reads as a hot dog), sailboat (the sailboat emoji already pictures the b boat), seesaw and submarine (no emoji) are recorded picture gaps, not dealt until they have a picture.",
       "words": [
         { "id": "s.sun", "word": "sun", "tier": "core", "anchor": true, "image_id": "word.sun", "voice_key": "word.sun", "gloss_zh": "太陽", "highlight": [0, 1], "syllables": 1, "theme": "nature", "vehicle": false },
         { "id": "s.sock", "word": "sock", "tier": "core", "image_id": "word.sock", "voice_key": "word.sock", "gloss_zh": "襪", "highlight": [0, 1], "syllables": 1, "theme": "clothes", "vehicle": false },
@@ -257,6 +258,7 @@
       "strokes": { "lwt": 2, "ballstick": 2 },
       "hint_en": "t is a stick with a cross.",
       "rhyme_en": ["Straight down!", "Cross it!"],
+      "note": "Pictured: taxi, teddy, tent, tomato, turtle, train, tiger. table and tow truck (no emoji), tap (the potable water emoji is a sign and reads as drinking water), toes (the foot emoji already pictures the a ankle) and tram (the tram car emoji is a single-deck car that reads as a train as much as a tram, not the double-deck 叮叮) are recorded picture gaps, not dealt until they have a picture.",
       "words": [
         { "id": "t.taxi", "word": "taxi", "tier": "core", "anchor": true, "image_id": "word.taxi", "voice_key": "word.taxi", "gloss_zh": "的士", "highlight": [0, 1], "syllables": 2, "theme": "vehicle", "vehicle": true, "note": "Hong Kong red taxi; no roof sign text, no plate." },
         { "id": "t.teddy", "word": "teddy", "tier": "core", "image_id": "word.teddy", "voice_key": "word.teddy", "gloss_zh": "啤啤熊", "highlight": [0, 1], "syllables": 2, "theme": "toy", "vehicle": false },
@@ -303,7 +305,8 @@
       "confusables": ["q", "b", "d", "g"],
       "strokes": { "lwt": 1, "ballstick": 2 },
       "hint_en": "p dives down, then has a round tummy.",
-      "rhyme_en": ["Dive down to the bottom...", "Back up, stop!", "Round the tummy!"],
+      "rhyme_en": ["Dive down to the bottom…", "Back up, stop!", "Round the tummy!"],
+      "note": "Pictured: pig, panda, penguin, pencil, pizza, pear, police car, potato, parrot. puppy (the dog face emoji reads as a dog, and dog is the d anchor), pumpkin (the only pumpkin emoji is a carved lantern face) and plane (the aeroplane emoji already pictures the j jet) are recorded picture gaps, not dealt until they have a picture.",
       "words": [
         { "id": "p.pig", "word": "pig", "tier": "core", "anchor": true, "image_id": "word.pig", "voice_key": "word.pig", "gloss_zh": "豬", "highlight": [0, 1], "syllables": 1, "theme": "animal", "vehicle": false },
         { "id": "p.panda", "word": "panda", "tier": "core", "image_id": "word.panda", "voice_key": "word.panda", "gloss_zh": "熊貓", "highlight": [0, 1], "syllables": 2, "theme": "animal", "vehicle": false },
@@ -516,8 +519,47 @@
         { "id": "o.olive", "word": "olive", "tier": "extra", "image_id": "word.olive", "voice_key": "word.olive", "gloss_zh": "橄欖", "highlight": [0, 1], "syllables": 2, "theme": "food", "vehicle": false }
       ]
     },
-    "q": { "glyph": "latin:q", "status": "anchor_only", "name": { "say": "cue", "ipa": "kjuː", "voice_key": "letter.q.name" }, "sound": { "ipa": "kw", "voice_key": "letter.q.sound", "status": "needs_recording" }, "article": "a", "anchor": "queen", "anchor_gloss_zh": "女王", "confusables": ["p", "g", "d"], "candidates": ["queen", "quilt", "quad bike"] },
-    "r": { "glyph": "latin:r", "status": "anchor_only", "name": { "say": "ar", "ipa": "ɑː", "voice_key": "letter.r.name" }, "sound": { "ipa": "r", "voice_key": "letter.r.sound", "status": "needs_recording" }, "article": "an", "anchor": "rabbit", "anchor_gloss_zh": "兔仔", "confusables": ["n"], "candidates": ["rabbit", "rocket", "robot", "rainbow", "ring", "roller"] },
+    "q": {
+      "glyph": "latin:q",
+      "status": "full",
+      "name": { "say": "cue", "ipa": "kjuː", "voice_key": "letter.q.name" },
+      "sound": { "ipa": "kw", "voice_key": "letter.q.sound", "status": "needs_recording" },
+      "article": "a",
+      "anchor": "queen",
+      "confusables": ["p", "g", "d"],
+      "strokes": { "lwt": 1, "ballstick": 2 },
+      "hint_en": "q goes round like a c, then down low with a flick.",
+      "rhyme_en": ["Round like a c…", "Up, stop!", "Down, and flick!"],
+      "note": "Few q words have a picture. queen and question are the two pictured core words, so q can be found and written. queen is pictured by the crowned-woman emoji (Unicode names it princess): check at UAT that it reads as a queen, since princess is a p word. question is pictured by the red question mark; the label 'question mark' is too long for a word card (203 of 206 units). quilt, quail and quad bike have no emoji: recorded picture gaps, not dealt until they have a picture.",
+      "words": [
+        { "id": "q.queen", "word": "queen", "tier": "core", "anchor": true, "image_id": "word.queen", "voice_key": "word.queen", "gloss_zh": "女王", "highlight": [0, 1], "syllables": 1, "theme": "people", "vehicle": false, "note": "A queen with a crown. Gloss as design §7.2 rule 10: the other common word trips the Simplified scan." },
+        { "id": "q.quilt", "word": "quilt", "tier": "core", "image_id": "word.quilt", "voice_key": "word.quilt", "gloss_zh": "棉被", "highlight": [0, 1], "syllables": 1, "theme": "home", "vehicle": false, "note": "A patchwork bed quilt. No quilt emoji: recorded picture gap." },
+        { "id": "q.question", "word": "question", "tier": "core", "image_id": "word.question", "voice_key": "word.question", "gloss_zh": "問題", "highlight": [0, 1], "syllables": 2, "theme": "thing", "vehicle": false, "note": "Pictured by a big red question mark." },
+        { "id": "q.quail", "word": "quail", "tier": "extra", "image_id": "word.quail", "voice_key": "word.quail", "gloss_zh": "鵪鶉", "highlight": [0, 1], "syllables": 1, "theme": "animal", "vehicle": false, "note": "The little bird. No quail emoji: recorded picture gap." },
+        { "id": "q.quadbike", "word": "quad bike", "tier": "extra", "image_id": "word.quadbike", "voice_key": "word.quadbike", "gloss_zh": "沙灘車", "highlight": [0, 1], "syllables": 2, "theme": "vehicle", "vehicle": true, "note": "British for an ATV; no rider. No quad bike emoji: recorded picture gap." }
+      ]
+    },
+    "r": {
+      "glyph": "latin:r",
+      "status": "full",
+      "name": { "say": "ar", "ipa": "ɑː", "voice_key": "letter.r.name" },
+      "sound": { "ipa": "r", "voice_key": "letter.r.sound", "status": "needs_recording" },
+      "article": "an",
+      "anchor": "rabbit",
+      "confusables": ["n"],
+      "strokes": { "lwt": 1, "ballstick": 2 },
+      "hint_en": "r goes down, then over a little hill.",
+      "rhyme_en": ["Down…", "Back up, stop!", "Over a little hill!"],
+      "note": "roller (a road roller) has no emoji: recorded picture gap, not dealt until it has a picture.",
+      "words": [
+        { "id": "r.rabbit", "word": "rabbit", "tier": "core", "anchor": true, "image_id": "word.rabbit", "voice_key": "word.rabbit", "gloss_zh": "兔仔", "highlight": [0, 1], "syllables": 2, "theme": "animal", "vehicle": false, "note": "A whole rabbit, so it reads as a rabbit (bunny is a b word)." },
+        { "id": "r.rocket", "word": "rocket", "tier": "core", "image_id": "word.rocket", "voice_key": "word.rocket", "gloss_zh": "火箭", "highlight": [0, 1], "syllables": 2, "theme": "vehicle", "vehicle": true, "note": "A space rocket; no flag or lettering." },
+        { "id": "r.robot", "word": "robot", "tier": "core", "image_id": "word.robot", "voice_key": "word.robot", "gloss_zh": "機械人", "highlight": [0, 1], "syllables": 2, "theme": "toy", "vehicle": false, "note": "A friendly toy robot." },
+        { "id": "r.rainbow", "word": "rainbow", "tier": "core", "image_id": "word.rainbow", "voice_key": "word.rainbow", "gloss_zh": "彩虹", "highlight": [0, 1], "syllables": 2, "theme": "nature", "vehicle": false },
+        { "id": "r.ring", "word": "ring", "tier": "core", "image_id": "word.ring", "voice_key": "word.ring", "gloss_zh": "戒指", "highlight": [0, 1], "syllables": 1, "theme": "clothes", "vehicle": false, "note": "A finger ring." },
+        { "id": "r.roller", "word": "roller", "tier": "extra", "image_id": "word.roller", "voice_key": "word.roller", "gloss_zh": "壓路機", "highlight": [0, 1], "syllables": 2, "theme": "vehicle", "vehicle": true, "note": "A road roller (the vehicle), not a paint roller. No road roller emoji: recorded picture gap." }
+      ]
+    },
     "u": { "glyph": "latin:u", "status": "anchor_only", "name": { "say": "you", "ipa": "juː", "voice_key": "letter.u.name" }, "sound": { "ipa": "ʌ", "voice_key": "letter.u.sound", "status": "needs_recording" }, "article": "a", "anchor": "umbrella", "anchor_gloss_zh": "雨遮", "confusables": ["n", "v"], "candidates": ["umbrella", "up", "under"], "note": "Few short-u nouns. 'up' and 'under' need a scene card (arrow up, cat under a table); review with Carter." },
     "v": { "glyph": "latin:v", "status": "anchor_only", "name": { "say": "vee", "ipa": "viː", "voice_key": "letter.v.name" }, "sound": { "ipa": "v", "voice_key": "letter.v.sound", "status": "needs_recording" }, "article": "a", "anchor": "van", "anchor_gloss_zh": "客貨車", "confusables": ["u", "w", "y"], "candidates": ["van", "violin", "vase", "vest"] },
     "w": { "glyph": "latin:w", "status": "anchor_only", "name": { "say": "double-you", "ipa": "ˈdʌbəl.juː", "voice_key": "letter.w.name" }, "sound": { "ipa": "w", "voice_key": "letter.w.sound", "status": "needs_recording" }, "article": "a", "anchor": "window", "anchor_gloss_zh": "窗", "confusables": ["m", "v"], "candidates": ["window", "watch", "worm", "watermelon", "wagon"] },

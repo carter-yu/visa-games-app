@@ -753,16 +753,16 @@ final class WeeklyReportPDFTests {
             expectFalse(storage.contains(needle), "resetStorage must not use \(needle)")
         }
         expectTrue(storage.contains("perf.marker(\"reset_storage\")"))
-        // Version: Info.plist == the parent footer == 0.43.6 / build 99.
+        // Version: Info.plist == the parent footer == 0.43.7 / build 100.
         func plistValue(_ key: String) -> String? {
             guard let keyRange = plist.range(of: "<key>\(key)</key><string>"),
                   let end = plist.range(of: "</string>", range: keyRange.upperBound..<plist.endIndex) else { return nil }
             return String(plist[keyRange.upperBound..<end.lowerBound])
         }
-        expectEqual(plistValue("CFBundleShortVersionString"), "0.43.6")
-        expectEqual(plistValue("CFBundleVersion"), "99")
-        expectTrue(settings.contains("static let versionLabel = \"Visa Games v0.43.6\""))
-        print("  weekly report pdf: clear dialog sentence, clear order, visa reset untouched, version 0.43.6 / 99")
+        expectEqual(plistValue("CFBundleShortVersionString"), "0.43.7")
+        expectEqual(plistValue("CFBundleVersion"), "100")
+        expectTrue(settings.contains("static let versionLabel = \"Visa Games v0.43.7\""))
+        print("  weekly report pdf: clear dialog sentence, clear order, visa reset untouched, version 0.43.7 / 100")
     }
 
     // MARK: The macOS PDF maker and the app wiring (source guards; the WebKit run is `WeeklyReportPDFMacTests`)

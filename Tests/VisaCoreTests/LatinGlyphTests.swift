@@ -2,7 +2,7 @@ import Foundation
 import VisaCore
 
 final class LatinGlyphTests {
-    private let letters: [Character] = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "u"]
+    private let letters: [Character] = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u"]
 
     func testCatalogPathsAndStarts() {
         let starts: [Character: [(Double, Double)]] = [
@@ -10,7 +10,8 @@ final class LatinGlyphTests {
             "d": [(142, 152)], "e": [(42, 202)], "f": [(150, 52), (40, 130)],
             "g": [(142, 152)], "h": [(44, 30)], "i": [(96, 130), (96, 83)], "j": [(120, 130), (120, 83)],
             "k": [(44, 30), (146, 130)], "l": [(96, 30)], "m": [(26, 130)], "n": [(44, 130)],
-            "o": [(96, 130)], "u": [(44, 130)]
+            "o": [(96, 130)], "p": [(44, 130)], "q": [(142, 152)], "r": [(54, 130)], "s": [(144, 152)],
+            "t": [(96, 50), (50, 130)], "u": [(44, 130)]
         ]
         for letter in letters {
             let paths = LatinGlyphs.paths(letter, offset: LineMatchPoint(x: 0, y: 0), scale: 1)
@@ -33,7 +34,7 @@ final class LatinGlyphTests {
             expectEqual(glyph.strokes.map(\.path), paths)
             expectEqual(glyph.orderStandard, "LWT")
         }
-        expectNil(StrokeGlyph.latin("p")) // G3: l, m and n have paths; p is the next letter without them
+        expectNil(StrokeGlyph.latin("v")) // G4: p, q, r, s and t have paths; v is the next letter without them
         expectNil(StrokeGlyph.latin("A"))
     }
 
@@ -58,10 +59,12 @@ final class LatinGlyphTests {
 
     func testTurnsAlternatesAndHouseLines() {
         // G3: n turns back at the bottom like h; m turns back at the bottom of its first two sticks.
+        // G4: p turns back on the descender line, q on the middle line (as g), r at the bottom (as n).
         let cusps: [Character: [(Double, Double)]] = ["a": [(148, 130)], "b": [(44, 270)],
                                                      "d": [(148, 30)], "g": [(148, 130)],
                                                      "h": [(44, 270)], "u": [(148, 130)],
-                                                     "m": [(26, 270), (96, 270)], "n": [(44, 270)]]
+                                                     "m": [(26, 270), (96, 270)], "n": [(44, 270)],
+                                                     "p": [(44, 350)], "q": [(148, 130)], "r": [(54, 270)]]
         for letter in letters {
             let paths = LatinGlyphs.paths(letter, offset: LineMatchPoint(x: 0, y: 0), scale: 1)
             let allCusps = paths.flatMap(\.cusps)
@@ -163,6 +166,69 @@ final class LatinGlyphTests {
             expectEqual(Set(turns), Set(LatinGlyphs.paths(letter, offset: LineMatchPoint(x: 0, y: 0), scale: 1)[0].cusps))
         }
         expectEqual(StrokeGlyph.latin("n")?.strokes.first?.turns.count, StrokeGlyph.latin("h")?.strokes.first?.turns.count)
+        // G4 (design §8.2): p = b's tummy on a stick that dives from the middle line to the descender line and turns
+        // back there; q = g's magic c and middle-line turn-back, then down to the descender line and a small hook the
+        // other way; r = n's hill curve on a stick, stopping just over the top (a little hill); s = round like a c, slide
+        // across, round the other way; t = a stick from a little below the top, then f's crossbar on the middle line.
+        expectEqual(LatinGlyphs.strokes("p"), [
+            LatinStroke("M44 130 L44 350 L44 186 C52 150 74 130 104 130 C138 130 160 162 160 200 C160 240 136 270 104 270 C80 270 58 260 46 244",
+                        cusps: [LineMatchPoint(x: 44, y: 350)])
+        ])
+        expectEqual(LatinGlyphs.strokes("p")[0].svg.replacingOccurrences(of: "M44 130 L44 350 ", with: "M44 30 L44 270 "),
+                    LatinGlyphs.strokes("b")[0].svg, "p is b's tummy on a stick from the middle line to the descender line")
+        expectEqual(LatinGlyphs.strokes("q"), [
+            LatinStroke("M142 152 C132 138 116 130 96 130 C62 130 40 162 40 200 C40 240 64 270 96 270 C122 270 140 252 146 226 L148 130 L148 310 C148 336 154 350 166 350",
+                        cusps: [LineMatchPoint(x: 148, y: 130)])
+        ])
+        let gToTurnBack = "M142 152 C132 138 116 130 96 130 C62 130 40 162 40 200 C40 240 64 270 96 270 C122 270 140 252 146 226 L148 130 "
+        expectTrue(LatinGlyphs.strokes("g")[0].svg.hasPrefix(gToTurnBack) && LatinGlyphs.strokes("q")[0].svg.hasPrefix(gToTurnBack),
+                   "q is g's magic c and turn-back")
+        expectEqual(LatinGlyphs.strokes("q")[0].cusps, LatinGlyphs.strokes("g")[0].cusps)
+        let qPath = LatinGlyphs.paths("q", offset: LineMatchPoint(x: 0, y: 0), scale: 1)[0]
+        let gPath = LatinGlyphs.paths("g", offset: LineMatchPoint(x: 0, y: 0), scale: 1)[0]
+        expectTrue(qPath.end.x > 148 && gPath.end.x < 148, "q's tail hooks the other way from g's")
+        expectEqual(qPath.end.y, 350, accuracy: 0.01)
+        expectEqual(LatinGlyphs.strokes("r"), [
+            LatinStroke("M54 130 L54 270 L54 186 C64 150 86 130 114 130 C124 130 132 134 138 140",
+                        cusps: [LineMatchPoint(x: 54, y: 270)])
+        ])
+        expectTrue(LatinGlyphs.strokes("n")[0].svg.contains("L44 186 C54 150 76 130 104 130 ")
+                   && LatinGlyphs.strokes("r")[0].svg.contains("L54 186 C64 150 86 130 114 130 "),
+                   "r rises on n's hill curve, 10 units along")
+        expectEqual(LatinGlyphs.strokes("s"), [
+            LatinStroke("M144 152 C133 137 116 130 96 130 C70 130 52 144 52 166 C52 188 76 194 96 200 C116 206 140 212 140 234 C140 256 122 270 96 270 C76 270 59 263 48 248")
+        ])
+        expectEqual(LatinGlyphs.strokes("t"), [LatinStroke("M96 50 L96 270"), LatinStroke("M50 130 L142 130")])
+        let t = LatinGlyphs.paths("t", offset: LineMatchPoint(x: 0, y: 0), scale: 1)
+        let f = LatinGlyphs.paths("f", offset: LineMatchPoint(x: 0, y: 0), scale: 1)
+        expectEqual(t[1].length, f[1].length, accuracy: 0.01) // f's crossbar,
+        expectEqual(t[1].start.y, 130, accuracy: 0.01) // on the middle line,
+        expectEqual((t[1].start.x + t[1].end.x) / 2, t[0].start.x, accuracy: 0.01) // centred on the stick
+        expectTrue(t[0].start.y > 30 && t[0].start.y < 130, "t starts a little below the top")
+        // s turns the other way: half a turn about its centre (96, 200) maps the line onto itself.
+        let s = LatinGlyphs.paths("s", offset: LineMatchPoint(x: 0, y: 0), scale: 1)[0]
+        for point in s.points {
+            let turned = LineMatchPoint(x: 192 - point.x, y: 400 - point.y)
+            expectTrue(s.points.contains { $0.distance(to: turned) <= TracePath.sampleSpacing }, "s half-turn at \(point)")
+        }
+        // r, s and t are centred on 96 like the other letters; all five keep their lane ink (46 wide) inside the box, and
+        // only p and q go down to the descender line.
+        for letter in [Character("p"), "q", "r", "s", "t"] {
+            let points = LatinGlyphs.paths(letter, offset: LineMatchPoint(x: 0, y: 0), scale: 1).flatMap(\.points)
+            let xs = points.map(\.x), ys = points.map(\.y)
+            if "rst".contains(letter) { expectEqual((xs.min()! + xs.max()!) / 2, 96, accuracy: 0.01) }
+            expectTrue(xs.min()! - LatinGlyphs.laneInkWidth / 2 >= 0 && xs.max()! + LatinGlyphs.laneInkWidth / 2 <= LatinGlyphs.boxSize.width
+                       && ys.max()! + LatinGlyphs.laneInkWidth / 2 <= LatinGlyphs.boxSize.height, "\(letter) ink inside the box")
+            expectEqual(ys.max()!, "pq".contains(letter) ? 350 : 270, accuracy: 0.5)
+            expectTrue(StrokeGlyph.latin(letter)?.alternates.isEmpty == true, "LWT only for \(letter)")
+        }
+        // The stroke-order glyph turns at each turn-back (p, q, r) and nowhere on s or t.
+        for (letter, count) in [(Character("p"), 1), ("q", 1), ("r", 1), ("s", 0)] {
+            let turns = StrokeGlyph.latin(letter)?.strokes.first?.turns ?? [-1]
+            expectEqual(Set(turns).count, count, "turns for \(letter)")
+            expectEqual(Set(turns), Set(LatinGlyphs.paths(letter, offset: LineMatchPoint(x: 0, y: 0), scale: 1)[0].cusps))
+        }
+        expectEqual(StrokeGlyph.latin("t")?.strokes.map(\.turns), [[], []])
     }
 
     func testPathsCompleteAtExistingTolerances() {
@@ -426,6 +492,97 @@ final class LatinGlyphTests {
                 _ = trace.penMove(to: path.point(at: d), now: clock)
             }
             expectTrue(trace.isComplete, "\(letter) written after the slides")
+        }
+    }
+
+    /// G4: p, q, r, s and t each play a real 搵完寫 round from the bundled bank, as k–o do: two pictured words, both cards
+    /// found, then the letter written along its centre line on the write board, with no miss and never off the road. At
+    /// p's turn-back on the descender line and r's at the bottom the car turns back up the stick, and a pen sliding on
+    /// along that line never moves it on; at q's middle-line turn-back (as on g) a pen that overshoots up never moves it
+    /// on. Back on the turn-back, each carries on.
+    func testPQRSTFindAndWriteRounds() throws {
+        let bank = try LetterWordBank.load(url: URL(fileURLWithPath: "Resources/LetterTap/starter-bank.json"))
+        func deal(_ letter: String, _ seed: String) -> TapLetterDeal? {
+            guard let deal = TapLetterGenerator.make(seed: seed, n: 1, settings: TapLetterSettings(thisWeek: [letter]),
+                                                     progress: LetterProgress(), decks: LetterWordDecks(), bank: bank, now: Date()),
+                  deal.target == letter else { return nil }
+            return deal
+        }
+        for letter in ["p", "q", "r", "s", "t"] {
+            guard let deal = deal(letter, "g4-\(letter)") else { expectTrue(false, "\(letter) deal"); continue }
+            expectEqual(deal.words.count, 2)
+            expectTrue(deal.words.allSatisfy { LetterWordArtCatalog.contains($0.imageID) }, "\(letter) words are pictured")
+            var round = TapLetterWriteRound(deal: deal)
+            expectEqual(round.tap(deal.board.targetCards[0], at: 1), .found)
+            expectEqual(round.tap(deal.board.targetCards[1], at: 2), .allFound)
+            round.beginWriting(demo: false)
+            let strokes = round.trace.shapes[0].strokes
+            expectEqual(strokes.count, LatinGlyphs.strokes(Character(letter)).count, "\(letter) strokes")
+            var clock = 10.0
+            for index in strokes.indices {
+                let path = strokes[index]
+                var trace = round.trace
+                clock += 1
+                expectEqual(trace.penDown(at: path.start, now: clock), .grabbed(shape: 0, stroke: index), "\(letter) stroke \(index)")
+                round.acceptTrace(trace)
+                var distance = 0.0
+                while distance <= path.length + 16 && round.trace.strokeIndex == index && !round.canStamp {
+                    trace = round.trace
+                    clock += 0.02
+                    _ = trace.penMove(to: path.point(at: min(distance, path.length)), now: clock)
+                    round.acceptTrace(trace)
+                    distance += 6
+                }
+                trace = round.trace
+                trace.penUp()
+                round.acceptTrace(trace)
+            }
+            expectTrue(round.canStamp, "\(letter) written")
+            expectEqual(round.phase, .done)
+            expectEqual(round.board.misses, 0)
+            expectEqual(round.trace.offPathCount, 0, "\(letter) stays on the road")
+        }
+        // (letter, one step of the slide from the turn-back, the house line the turn-back is on)
+        for (letter, dx, dy, line) in [("p", 6.0, 0.0, 350.0), ("r", 6.0, 0.0, 270.0), ("q", 0.0, -6.0, 130.0)] {
+            guard let deal = deal(letter, "g4-turn-\(letter)") else { expectTrue(false, "\(letter) deal"); continue }
+            var round = TapLetterWriteRound(deal: deal)
+            _ = round.tap(deal.board.targetCards[0], at: 1)
+            _ = round.tap(deal.board.targetCards[1], at: 2)
+            round.beginWriting(demo: false)
+            var trace = round.trace
+            let path = trace.shapes[0].strokes[0]
+            expectEqual(path.cusps.count, 1, "\(letter) turn-back")
+            expectEqual(trace.corridorHalfWidth, 27, accuracy: 0.001)
+            let cusp = path.cusps[0]
+            var clock = 20.0
+            _ = trace.penDown(at: path.start, now: clock)
+            var d = 0.0
+            while d < cusp {
+                d = min(d + 6, cusp)
+                clock += 0.02
+                _ = trace.penMove(to: path.point(at: d), now: clock)
+            }
+            // Within half the corridor of the tip the car has turned back (the engine's turn-back reach, as on h and n).
+            expectTrue(trace.progress >= cusp - 0.5 && trace.progress <= cusp + trace.corridorHalfWidth,
+                       "\(letter): the car turns back (\(trace.progress) at \(cusp))")
+            let turned = trace.progress
+            let tip = path.point(at: cusp)
+            expectEqual(tip.y, 142 + line, accuracy: 0.5)
+            var moves: [ShapeTraceMove] = []
+            for step in 1...11 {
+                clock += 0.02
+                moves.append(trace.penMove(to: LineMatchPoint(x: tip.x + dx * Double(step), y: tip.y + dy * Double(step)), now: clock))
+            }
+            expectTrue(trace.progress <= turned + 0.5, "\(letter): no shortcut past the turn-back (\(trace.progress) at \(cusp))")
+            expectTrue(moves.contains(.away), "\(letter): past the lane is off the road")
+            clock += 0.02
+            _ = trace.penMove(to: tip, now: clock)
+            while d < path.length && !trace.isComplete {
+                d = min(d + 6, path.length)
+                clock += 0.02
+                _ = trace.penMove(to: path.point(at: d), now: clock)
+            }
+            expectTrue(trace.isComplete, "\(letter) written after the slide")
         }
     }
 }

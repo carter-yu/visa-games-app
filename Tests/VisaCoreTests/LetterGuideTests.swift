@@ -23,7 +23,7 @@ final class LetterGuideTests {
                 expectTrue((440...840).contains(cue.signPoint.x) && (126...534).contains(cue.signPoint.y), "sign on board \(letter)")
             }
         }
-        expectTrue(LetterGuideData.letter("p") == nil, "unsupported letter") // l, m and n have guides since G3
+        expectTrue(LetterGuideData.letter("v") == nil, "unsupported letter") // l, m and n have guides since G3, p–t since G4
     }
 
     /// G3 (design §8.4, guide §4 and §9): l is one beat; n is h's three beats from the middle line, with h's STOP at the
@@ -144,6 +144,150 @@ final class LetterGuideTests {
             let ahead = m.beats.firstIndex { $0.stroke == trace.strokeIndex && $0.end > trace.progress + 10 }
             expectEqual(ahead.map { m.spec.beats[$0].line.en }, index == 0 ? "Back up, over the hill..." : "Back up, over again!")
             clock = held + 2.2
+        }
+    }
+
+    /// G4 (design §8.2 and §8.4, guide §4 and §9): p is b's last two beats after "Down low, stop!", turning back on the
+    /// descender line with b's STOP; q is g's c, turn-back and STOP, then "Down low, and flick!" (the hook goes the other
+    /// way); r is n's first two beats on r's stick, then "Over a little hill!"; s is "Round like a c..." · "Slide
+    /// across..." · "Round the other way!" with no sign (guide §9: an ahead sign only if UAT shows stalls); t is one
+    /// stick, f's hop and f's crossbar. Every line and sign follows the guide's rules.
+    func testPQRSTBeatsCuesAndSigns() {
+        guard let p = NumeralGuide(letter: "p"), let q = NumeralGuide(letter: "q"), let r = NumeralGuide(letter: "r"),
+              let s = NumeralGuide(letter: "s"), let t = NumeralGuide(letter: "t"), let b = NumeralGuide(letter: "b"),
+              let g = NumeralGuide(letter: "g"), let n = NumeralGuide(letter: "n"), let f = NumeralGuide(letter: "f") else {
+            expectTrue(false, "p–t guides"); return
+        }
+        // p: down low to the descender line, back up a bit, round b's tummy; b's STOP 64 units left of the turn-back.
+        expectEqual(p.spec.beats.map(\.line.en), ["Down low, stop!", "Back up a bit...", "Round the tummy!"])
+        expectEqual(p.spec.beats.map(\.seconds), [1.2, 1.2, 1.7])
+        expectEqual(p.spec.beats.map(\.until), [NumeralGuidePoint(x: 44, y: 350, pass: 1), NumeralGuidePoint(x: 44, y: 186, pass: 2), nil])
+        expectEqual(p.spec.cues.map(\.point), [NumeralGuidePoint(x: 44, y: 350, pass: 1)])
+        expectEqual(p.spec.cues.map(\.signAt), [LineMatchPoint(x: -20, y: 342)])
+        expectEqual(Array(p.spec.beats.map(\.line.en).suffix(2)), Array(b.spec.beats.map(\.line.en).suffix(2)))
+        // q: g's first two beats and g's STOP, then down low and a flick.
+        expectEqual(q.spec.beats.map(\.line.en), ["Round like a c...", "Up the side, stop!", "Down low, and flick!"])
+        expectEqual(q.spec.beats.map(\.seconds), [1.6, 0.8, 1.2])
+        expectEqual(q.spec.beats.map(\.until), [NumeralGuidePoint(x: 146, y: 226, pass: 1), NumeralGuidePoint(x: 148, y: 130, pass: 1), nil])
+        expectEqual(Array(q.spec.beats.prefix(2)), Array(g.spec.beats.prefix(2)))
+        expectEqual(q.spec.cues, g.spec.cues)
+        // r: n's first two beats and n's STOP on r's stick (10 units along), then a little hill.
+        expectEqual(r.spec.beats.map(\.line.en), ["Down, stop!", "Back up a bit...", "Over a little hill!"])
+        expectEqual(r.spec.beats.map(\.seconds), [0.9, 0.7, 0.9])
+        expectEqual(r.spec.beats.map(\.until), [NumeralGuidePoint(x: 54, y: 270, pass: 1), NumeralGuidePoint(x: 54, y: 186, pass: 2), nil])
+        expectEqual(r.spec.cues.map(\.point), [NumeralGuidePoint(x: 54, y: 270, pass: 1)])
+        expectEqual(r.spec.cues.map(\.signAt), [LineMatchPoint(x: -10, y: 262)])
+        expectEqual(Array(r.spec.beats.map(\.line.en).prefix(2)), Array(n.spec.beats.map(\.line.en).prefix(2)))
+        expectEqual(Array(r.spec.beats.map(\.seconds).prefix(2)), Array(n.spec.beats.map(\.seconds).prefix(2)))
+        // s: the design's three lines, one beat each for the top, the slide and the bottom; no sign.
+        expectEqual(s.spec.beats.map(\.line.en), ["Round like a c...", "Slide across...", "Round the other way!"])
+        expectEqual(s.spec.beats.map(\.seconds), [0.8, 0.8, 0.9])
+        expectEqual(s.spec.beats.map(\.until), [NumeralGuidePoint(x: 52, y: 166, pass: 1), NumeralGuidePoint(x: 140, y: 234, pass: 1), nil])
+        expectTrue(s.spec.cues.isEmpty && s.cues.isEmpty)
+        // t: the stick, then f's hop (bowing left, off the stick), f's crossbar line and f's last-stroke tray.
+        expectEqual(t.spec.beats.map(\.line.en), ["Straight down!", "Across!"])
+        expectEqual(t.spec.beats.map(\.stroke), [0, 1])
+        expectEqual(t.spec.beats.map(\.seconds), [1.1, 0.8])
+        expectEqual(t.spec.beats.map(\.until), [nil, nil])
+        expectTrue(t.spec.cues.isEmpty && t.cues.isEmpty)
+        expectEqual(t.spec.hop?.en, "Now cross it!")
+        expectEqual(t.spec.hop, f.spec.hop)
+        expectEqual(t.spec.hopSide, .left)
+        expectEqual(t.spec.lastStroke, f.spec.lastStroke)
+        expectEqual(t.spec.lastStroke?.enSub, "jump across first")
+        expectEqual(t.spec.beats[1].line, f.spec.beats[1].line)
+        expectTrue(t.hopControl(from: 0, to: 1).control.x < t.paths[0].start.x, "hop stays left of t's stick")
+        for guide in [p, q, r, s] {
+            expectTrue(guide.spec.hop == nil && guide.spec.hopSide == nil && guide.spec.lastStroke == nil, "one line: \(guide.glyphKey)")
+        }
+        for guide in [p, q, r, s, t] {
+            expectEqual(guide.spec.merge.en, "Your turn!")
+            for cue in guide.spec.cues {
+                expectEqual(cue.sign, .stop)
+                expectEqual(cue.stroke, 0)
+            }
+        }
+        for cue in p.spec.cues + r.spec.cues { expectEqual(cue.line.en, TapLetterCopy.cueBackUp, "the bottom turn-back line (b, h, m, n, p, r)") }
+        expectEqual(q.spec.cues.map(\.line.en), [TapLetterCopy.cueDownAgain]) // the middle-line turn-back line (a, d, g, q, u)
+        // The beats and STOPs end exactly on the turn-backs; p backs up 164 units to the tummy, r 84 to the hill (as n).
+        for guide in [p, q, r] {
+            let path = guide.paths[0]
+            expectEqual(path.cusps.count, 1)
+            expectEqual(guide.cues.count, 1)
+            expectEqual(guide.cues[0].distance, path.cusps[0], accuracy: 0.5)
+            expectEqual(guide.beats[2].end, path.length, accuracy: 0.01)
+        }
+        expectEqual(p.beats[0].end, p.paths[0].cusps[0], accuracy: 0.5)
+        expectEqual(p.beats[1].end, p.paths[0].cusps[0] + 164, accuracy: 1)
+        expectEqual(q.beats[1].end, q.paths[0].cusps[0], accuracy: 0.5)
+        expectEqual(r.beats[0].end, r.paths[0].cusps[0], accuracy: 0.5)
+        expectEqual(r.beats[1].end, r.paths[0].cusps[0] + 84, accuracy: 1)
+        // s: the slide runs from the top's leftmost point to the bottom's rightmost point.
+        let sPath = s.paths[0]
+        expectEqual(sPath.point(at: s.beats[0].end).x, sPath.points.filter { $0.y < 142 + 200 }.map(\.x).min()!, accuracy: 0.5)
+        expectEqual(sPath.point(at: s.beats[1].end).x, sPath.points.filter { $0.y > 142 + 200 }.map(\.x).max()!, accuracy: 0.5)
+        expectEqual(s.beats[2].end, sPath.length, accuracy: 0.01)
+        // Guide rules (§4): lines ≤ 28 characters, ASCII, English only; each sign centre 64 glyph units from every centre
+        // line (13 u clear of the lane ink, as on a, b, d, e, h, k, m and n) and on the writing board.
+        for guide in [p, q, r, s, t] {
+            let lines = guide.spec.beats.map(\.line) + guide.spec.cues.map(\.line) + [guide.spec.merge]
+                + [guide.spec.hop, guide.spec.lastStroke].compactMap { $0 }
+            for line in lines {
+                expectTrue(line.en.count <= 28 && line.en.allSatisfy(\.isASCII) && line.zh.isEmpty && line.zhSub.isEmpty,
+                           "\(guide.glyphKey) line \(line.en)")
+            }
+            for cue in guide.cues {
+                let nearest = guide.paths.flatMap(\.points).map { $0.distance(to: cue.signPoint) }.min() ?? 0
+                expectTrue(nearest >= 63.5, "\(guide.glyphKey) sign clear of the lane (\(nearest))")
+                expectTrue((440...840).contains(cue.signPoint.x) && (126...534).contains(cue.signPoint.y), "\(guide.glyphKey) sign on board")
+            }
+        }
+        // The demo: p, q and r pass their turn-back as a beat ends (no pause there, as on b, g and n), with the car on the
+        // turn-back when the next line starts; s drives its three beats; t drives the stick, hops and crosses.
+        for (guide, next) in [(p, 1), (q, 2), (r, 1)] {
+            let demo = TapCountDemoTimeline(guide: guide)
+            expectEqual(demo.beatStarts.count, 3)
+            expectFalse(demo.steps.contains { if case .pause = $0.step { return true } else { return false } })
+            let pose = demo.pose(at: demo.beatStarts[next])
+            expectTrue((pose?.point.distance(to: guide.paths[0].point(at: guide.paths[0].cusps[0])) ?? 99) <= 1,
+                       "\(guide.glyphKey) demo at the turn-back")
+        }
+        expectEqual(TapCountDemoTimeline(guide: s).mergeStart, 2.5, accuracy: 0.001)
+        let tDemo = TapCountDemoTimeline(guide: t)
+        expectTrue(tDemo.steps.contains { $0.step == .hop(from: 0, to: 1, beat: 1) }, "t hops to its crossbar")
+        expectEqual(tDemo.beatStarts.count, 2)
+        expectEqual(tDemo.beatStarts[1], 1.6, accuracy: 0.001)
+        expectEqual(tDemo.mergeStart, 2.4, accuracy: 0.001)
+        // A 2 s stall at each turn-back shows its STOP, says the beat ahead and runs the ghost to that beat's end.
+        let plan = TapCountGuidePlan(level: .standard, learned: false)
+        for (guide, ahead, end) in [(p, "Back up a bit...", p.beats[1].end), (q, "Down low, and flick!", q.paths[0].length),
+                                    (r, "Back up a bit...", r.beats[1].end)] {
+            let shape = ShapeTraceShape(slot: "letter", kind: .numeral, strokes: guide.paths, colorIndex: 0,
+                                        frame: LineMatchRect(x: 545, y: 142, width: 190, height: 380))
+            var trace = ShapeTraceBoard(question: ShapeTraceQuestion(itemID: guide.glyphKey, kind: .tapLetterWrite, level: .l2,
+                scene: .numeralBoard, shift: 0, big: true, slant: false, shapes: [shape], laneWidth: LatinGlyphs.laneWidth,
+                promptKey: "", promptTraditionalChinese: "", promptEnglish: ""))
+            let path = guide.paths[0]
+            let cusp = path.cusps[0]
+            var clock = 1.0
+            _ = trace.penDown(at: path.start, now: clock)
+            var d = 0.0
+            while d < cusp {
+                d = min(d + 6, cusp)
+                clock += 0.02
+                _ = trace.penMove(to: path.point(at: d), now: clock)
+            }
+            expectTrue(trace.progress >= cusp - 0.5 && trace.progress <= cusp + trace.corridorHalfWidth, "\(guide.glyphKey) turns back")
+            expectEqual(TapCountGuideCoach.activeCue(guide: guide, trace: trace)?.index, 0, "\(guide.glyphKey) STOP shows at its turn-back")
+            let held = trace.lastProgressAt ?? clock
+            let help = TapCountGuideCoach.help(plan: plan, guide: guide, trace: trace, readyAt: 1, now: held + 2.1)
+            if case let .stall(stroke, from, to, _) = help {
+                expectEqual(stroke, 0)
+                expectEqual(from, trace.progress, accuracy: 0.001)
+                expectEqual(to, end, accuracy: 0.5)
+            } else { expectTrue(false, "2 s stall at \(guide.glyphKey)'s turn-back") }
+            let index = guide.beats.firstIndex { $0.stroke == trace.strokeIndex && $0.end > trace.progress + 10 }
+            expectEqual(index.map { guide.spec.beats[$0].line.en }, ahead)
         }
     }
 
