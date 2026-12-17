@@ -17,9 +17,11 @@ struct ParentSettingsView: View {
     @StateObject private var scrollTrace = ParentScrollViewTrace("ParentSettingsView")
     /// Remembered for this parent visit only. Default 影片 so today's screen does not jump.
     @State private var library: ParentLibrary = .videos
+    /// 旁白音量 (0.43.5): this Mac's narration level, read from the store on appear and saved on each press.
+    @State private var narrationVolume = NarrationVolumeStore.defaultLevel
 
     /// Parent footer version (Info.plist `CFBundleShortVersionString` must match).
-    static let versionLabel = "Visa Games v0.43.3"
+    static let versionLabel = "Visa Games v0.43.5"
 
     /// v0.21.0: 表現 (Review) is the third parent segment (layout L5).
     private enum ParentLibrary { case videos, games, review }
@@ -42,6 +44,7 @@ struct ParentSettingsView: View {
                             header
                             notices
                             quickActions
+                            narrationVolumeSection
                             librarySegment
                             switch library {
                             case .videos:
@@ -86,6 +89,7 @@ struct ParentSettingsView: View {
         .onAppear {
             scrollTrace.event("appear tab=\(library) version=\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown") build=\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown")")
             if library == .games { letterState.open(model: model) }
+            narrationVolume = NarrationVolumeStore().load()
         }
         .onChange(of: model.gameAssignment) { _ in
             if library == .games { letterState.recheck(model: model) }
@@ -390,6 +394,49 @@ struct ParentSettingsView: View {
                 }
             }
         }
+    }
+
+    // MARK: Narration volume (0.43.5) — 旁白音量
+
+    /// Every spoken prompt and recorded clip, 0–100% in 10% presses (default 60%), with 連一連's minus / plus. Always
+    /// shown, not in 進階. A press is saved on this Mac at once and the next narration uses it; YouTube keeps its own volume.
+    private var narrationVolumeSection: some View {
+        ParentSection(title: "旁白音量", subtitle: "Narration volume") {
+            HStack(spacing: 10) {
+                stepButton(symbol: "minus", enabled: NarrationVolumeStore.canStep(narrationVolume, by: -1)) { stepNarrationVolume(by: -1) }
+                ParentLabel(NarrationVolumeStore.percentLabel(narrationVolume), size: 18, weight: 900)
+                    .frame(width: 64)
+                stepButton(symbol: "plus", enabled: NarrationVolumeStore.canStep(narrationVolume, by: 1)) { stepNarrationVolume(by: 1) }
+                ParentLabel("讀出嚟嘅提示；預設 60%；YouTube 影片音量唔變 / Spoken prompts · default 60% · YouTube volume unchanged",
+                            size: 13, weight: 700, color: .inkSoft)
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("旁白音量 \(NarrationVolumeStore.percentLabel(narrationVolume)) / Narration volume")
+        }
+    }
+
+    /// One minus / plus press, in parent mode only: saved at once, then shown as stored.
+    private func stepNarrationVolume(by presses: Int) {
+        guard model.session.mode == .parent else { return }
+        let store = NarrationVolumeStore()
+        store.save(NarrationVolumeStore.stepped(narrationVolume, by: presses))
+        narrationVolume = store.load()
+        VisaGamesLog.append("parent narration volume — 旁白音量 \(NarrationVolumeStore.percentLabel(narrationVolume))")
+    }
+
+    /// 連一連's weight stepper (`ParentLineMatchSettingsView.stepButton`, copied as 畫形狀設定 does): the same minus / plus.
+    private func stepButton(symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .heavy))
+                .foregroundStyle(Color.ink)
+                .frame(width: 34, height: 28)
+        }
+        .buttonStyle(ChunkyButtonStyle(fill: Color(hex: DesignTokens.Palette.sunnyPale),
+                                       cornerRadius: 10, shadowDepth: 3, lineWidth: 2))
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.4)
     }
 
     // MARK: Allowlist — paste preview + cards
