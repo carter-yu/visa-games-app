@@ -90,6 +90,12 @@ extension TapLetterCopy {
         case "r": return ["Down…", "Back up, stop!", "Over a little hill!"]
         case "s": return ["Round like a c…", "Slide across…", "Round the other way!"]
         case "t": return ["Straight down!", "Cross it!"]
+        case "u": return ["Down and round…", "Up, stop!", "And down!"]
+        case "v": return ["Slide down, stop!", "Then slide up!"]
+        case "w": return ["Slide down, stop!", "Slide up…", "Down again, stop!", "Then up again!"]
+        case "x": return ["Slide down!", "Now the other way!"]
+        case "y": return ["Little slide down!", "Big slide, down low!"]
+        case "z": return ["Across, stop!", "Slide down, stop!", "Then across!"]
         default: return []
         }
     }

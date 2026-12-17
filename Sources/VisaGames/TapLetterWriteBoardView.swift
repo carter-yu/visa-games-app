@@ -123,13 +123,15 @@ private struct TapLetterWriteStage: View {
 
     private func wordCard(_ index: Int) -> some View {
         let word = round.board.deal.words[index]
+        let text = word.cardText // G5: the glyph sits where the word's highlight is (x at the end of box)
         return VStack(spacing: metrics.u(4)) {
             LetterWordArt(imageID: word.imageID)
                 .frame(width: metrics.u(115), height: metrics.u(105))
             HStack(spacing: 0) {
+                if !text.before.isEmpty { CanvasText(text.before, size: 27, weight: 900) }
                 LatinLetterGlyph(letter: letter, ink: teal, lineWidth: 28)
                     .frame(width: metrics.u(26), height: metrics.u(52))
-                CanvasText(String(word.word.dropFirst()), size: 27, weight: 900)
+                if !text.after.isEmpty { CanvasText(text.after, size: 27, weight: 900) }
             }
         }
         .frame(width: metrics.u(206), height: metrics.u(210))

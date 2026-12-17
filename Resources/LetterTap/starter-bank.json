@@ -560,11 +560,128 @@
         { "id": "r.roller", "word": "roller", "tier": "extra", "image_id": "word.roller", "voice_key": "word.roller", "gloss_zh": "壓路機", "highlight": [0, 1], "syllables": 2, "theme": "vehicle", "vehicle": true, "note": "A road roller (the vehicle), not a paint roller. No road roller emoji: recorded picture gap." }
       ]
     },
-    "u": { "glyph": "latin:u", "status": "anchor_only", "name": { "say": "you", "ipa": "juː", "voice_key": "letter.u.name" }, "sound": { "ipa": "ʌ", "voice_key": "letter.u.sound", "status": "needs_recording" }, "article": "a", "anchor": "umbrella", "anchor_gloss_zh": "雨遮", "confusables": ["n", "v"], "candidates": ["umbrella", "up", "under"], "note": "Few short-u nouns. 'up' and 'under' need a scene card (arrow up, cat under a table); review with Carter." },
-    "v": { "glyph": "latin:v", "status": "anchor_only", "name": { "say": "vee", "ipa": "viː", "voice_key": "letter.v.name" }, "sound": { "ipa": "v", "voice_key": "letter.v.sound", "status": "needs_recording" }, "article": "a", "anchor": "van", "anchor_gloss_zh": "客貨車", "confusables": ["u", "w", "y"], "candidates": ["van", "violin", "vase", "vest"] },
-    "w": { "glyph": "latin:w", "status": "anchor_only", "name": { "say": "double-you", "ipa": "ˈdʌbəl.juː", "voice_key": "letter.w.name" }, "sound": { "ipa": "w", "voice_key": "letter.w.sound", "status": "needs_recording" }, "article": "a", "anchor": "window", "anchor_gloss_zh": "窗", "confusables": ["m", "v"], "candidates": ["window", "watch", "worm", "watermelon", "wagon"] },
-    "x": { "glyph": "latin:x", "status": "anchor_only", "name": { "say": "ex", "ipa": "ɛks", "voice_key": "letter.x.name" }, "sound": { "ipa": "ks", "voice_key": "letter.x.sound", "status": "needs_recording" }, "article": "an", "anchor": "box", "anchor_gloss_zh": "盒", "anchor_highlight": [2, 1], "confusables": ["k"], "candidates": ["box", "fox", "ox", "taxi"], "note": "x at the end (box, fox, ox) or middle (taxi). Never x-ray or xylophone (wrong sound)." },
-    "y": { "glyph": "latin:y", "status": "anchor_only", "name": { "say": "why", "ipa": "waɪ", "voice_key": "letter.y.name" }, "sound": { "ipa": "j", "voice_key": "letter.y.sound", "status": "needs_recording" }, "article": "a", "anchor": "yo-yo", "anchor_gloss_zh": "搖搖", "confusables": ["v", "g", "j"], "candidates": ["yo-yo", "yogurt", "yacht", "yak", "yolk"] },
-    "z": { "glyph": "latin:z", "status": "anchor_only", "name": { "say": "zed", "ipa": "zɛd", "voice_key": "letter.z.name" }, "sound": { "ipa": "z", "voice_key": "letter.z.sound", "status": "needs_recording" }, "article": "a", "anchor": "zebra", "anchor_gloss_zh": "斑馬", "confusables": ["s"], "candidates": ["zebra", "zip", "zoo"] }
+    "u": {
+      "glyph": "latin:u",
+      "status": "full",
+      "name": { "say": "you", "ipa": "juː", "voice_key": "letter.u.name" },
+      "sound": { "ipa": "ʌ", "voice_key": "letter.u.sound", "status": "needs_recording" },
+      "article": "a",
+      "anchor": "umbrella",
+      "confusables": ["n", "v"],
+      "strokes": { "lwt": 1, "ballstick": 2 },
+      "hint_en": "u goes down and round, then up and straight back down.",
+      "rhyme_en": ["Down and round…", "Up, stop!", "And down!"],
+      "note": "Few short-u words have a picture. umbrella and upside down are the two pictured core words, so u can be found and written; upside down is pictured by the upside-down face (check at UAT that it reads as upside down). up and under need a scene card (an arrow emoji reads as arrow, an a word), and uncle has no emoji: recorded picture gaps, not dealt until they have a picture. Long-u words (unicorn, uniform, ukulele) stay out (rule 1).",
+      "words": [
+        { "id": "u.umbrella", "word": "umbrella", "tier": "core", "anchor": true, "image_id": "word.umbrella", "voice_key": "word.umbrella", "gloss_zh": "雨遮", "highlight": [0, 1], "syllables": 3, "theme": "thing", "vehicle": false, "note": "An open umbrella, without rain drops (rain would read as an r word)." },
+        { "id": "u.up", "word": "up", "tier": "core", "image_id": "word.up", "voice_key": "word.up", "gloss_zh": "上面", "highlight": [0, 1], "syllables": 1, "theme": "place", "vehicle": false, "note": "Needs a scene card (a balloon going up); an arrow emoji reads as arrow, an a word. Recorded picture gap." },
+        { "id": "u.under", "word": "under", "tier": "core", "image_id": "word.under", "voice_key": "word.under", "gloss_zh": "下面", "highlight": [0, 1], "syllables": 2, "theme": "place", "vehicle": false, "note": "Needs a scene card (a cat under a table). Recorded picture gap." },
+        { "id": "u.upsidedown", "word": "upside down", "tier": "core", "image_id": "word.upsidedown", "voice_key": "word.upsidedown", "gloss_zh": "倒轉", "highlight": [0, 1], "syllables": 3, "theme": "thing", "vehicle": false, "note": "Pictured by the upside-down face." },
+        { "id": "u.uncle", "word": "uncle", "tier": "extra", "image_id": "word.uncle", "voice_key": "word.uncle", "gloss_zh": "叔叔", "highlight": [0, 1], "syllables": 2, "theme": "people", "vehicle": false, "note": "No emoji (a man's face reads as a man): recorded picture gap." }
+      ]
+    },
+    "v": {
+      "glyph": "latin:v",
+      "status": "full",
+      "name": { "say": "vee", "ipa": "viː", "voice_key": "letter.v.name" },
+      "sound": { "ipa": "v", "voice_key": "letter.v.sound", "status": "needs_recording" },
+      "article": "a",
+      "anchor": "van",
+      "confusables": ["u", "w", "y"],
+      "strokes": { "lwt": 1, "ballstick": 1 },
+      "hint_en": "v slides down, then slides up.",
+      "rhyme_en": ["Slide down, stop!", "Then slide up!"],
+      "note": "Pictured: van, violin, vest. vase (the amphora emoji reads as a jug or a pot) and vacuum (no emoji) are recorded picture gaps, not dealt until they have a picture.",
+      "words": [
+        { "id": "v.van", "word": "van", "tier": "core", "anchor": true, "image_id": "word.van", "voice_key": "word.van", "gloss_zh": "客貨車", "highlight": [0, 1], "syllables": 1, "theme": "vehicle", "vehicle": true, "note": "The minibus emoji, kept for van since G3 (it reads as a van); no lettering." },
+        { "id": "v.violin", "word": "violin", "tier": "core", "image_id": "word.violin", "voice_key": "word.violin", "gloss_zh": "小提琴", "highlight": [0, 1], "syllables": 3, "theme": "thing", "vehicle": false },
+        { "id": "v.vase", "word": "vase", "tier": "core", "image_id": "word.vase", "voice_key": "word.vase", "gloss_zh": "花樽", "highlight": [0, 1], "syllables": 1, "theme": "home", "vehicle": false, "note": "No vase emoji (the amphora reads as a jug or a pot): recorded picture gap." },
+        { "id": "v.vest", "word": "vest", "tier": "core", "image_id": "word.vest", "voice_key": "word.vest", "gloss_zh": "背心", "highlight": [0, 1], "syllables": 1, "theme": "clothes", "vehicle": false, "note": "Pictured by the hi-vis safety vest." },
+        { "id": "v.vacuum", "word": "vacuum", "tier": "extra", "image_id": "word.vacuum", "voice_key": "word.vacuum", "gloss_zh": "吸塵機", "highlight": [0, 1], "syllables": 2, "theme": "home", "vehicle": false, "note": "A vacuum cleaner. No emoji: recorded picture gap." }
+      ]
+    },
+    "w": {
+      "glyph": "latin:w",
+      "status": "full",
+      "name": { "say": "double-you", "ipa": "ˈdʌbəl.juː", "voice_key": "letter.w.name" },
+      "sound": { "ipa": "w", "voice_key": "letter.w.sound", "status": "needs_recording" },
+      "article": "a",
+      "anchor": "window",
+      "confusables": ["m", "v"],
+      "strokes": { "lwt": 1, "ballstick": 1 },
+      "hint_en": "w slides down and up, then down and up again.",
+      "rhyme_en": ["Slide down, stop!", "Slide up…", "Down again, stop!", "Then up again!"],
+      "note": "Pictured: window, watch, worm, watermelon, waffle, whale. wagon has no emoji (the railway car reads as a train): recorded picture gap, not dealt until it has a picture.",
+      "words": [
+        { "id": "w.window", "word": "window", "tier": "core", "anchor": true, "image_id": "word.window", "voice_key": "word.window", "gloss_zh": "窗", "highlight": [0, 1], "syllables": 2, "theme": "home", "vehicle": false },
+        { "id": "w.watch", "word": "watch", "tier": "core", "image_id": "word.watch", "voice_key": "word.watch", "gloss_zh": "手錶", "highlight": [0, 1], "syllables": 1, "theme": "clothes", "vehicle": false, "note": "A wristwatch; check at UAT that its face shows no digits." },
+        { "id": "w.worm", "word": "worm", "tier": "core", "image_id": "word.worm", "voice_key": "word.worm", "gloss_zh": "蚯蚓", "highlight": [0, 1], "syllables": 1, "theme": "animal", "vehicle": false, "note": "A friendly earthworm." },
+        { "id": "w.watermelon", "word": "watermelon", "tier": "core", "image_id": "word.watermelon", "voice_key": "word.watermelon", "gloss_zh": "西瓜", "highlight": [0, 1], "syllables": 4, "theme": "food", "vehicle": false },
+        { "id": "w.wagon", "word": "wagon", "tier": "core", "image_id": "word.wagon", "voice_key": "word.wagon", "gloss_zh": "手拉車", "highlight": [0, 1], "syllables": 2, "theme": "toy", "vehicle": true, "note": "A toy pull-along wagon. No emoji (the railway car reads as a train): recorded picture gap." },
+        { "id": "w.waffle", "word": "waffle", "tier": "core", "image_id": "word.waffle", "voice_key": "word.waffle", "gloss_zh": "格仔餅", "highlight": [0, 1], "syllables": 2, "theme": "food", "vehicle": false },
+        { "id": "w.whale", "word": "whale", "tier": "extra", "image_id": "word.whale", "voice_key": "word.whale", "gloss_zh": "鯨魚", "highlight": [0, 1], "syllables": 1, "theme": "animal", "vehicle": false, "note": "wh says w here; an extra because two letters make the first sound." }
+      ]
+    },
+    "x": {
+      "glyph": "latin:x",
+      "status": "full",
+      "name": { "say": "ex", "ipa": "ɛks", "voice_key": "letter.x.name" },
+      "sound": { "ipa": "ks", "voice_key": "letter.x.sound", "status": "needs_recording" },
+      "article": "an",
+      "anchor": "box",
+      "confusables": ["k"],
+      "strokes": { "lwt": 2, "ballstick": 2 },
+      "hint_en": "x is two slides that cross in the middle.",
+      "rhyme_en": ["Slide down!", "Now the other way!"],
+      "note": "x at the end (box, fox, ox) or middle (taxi). Never x-ray or xylophone (wrong sound). fox, ox and taxi are already the f, o and t words with those pictures, and each word, picture and voice key is in the bank once, so they are not repeated here. Pictured: box, toolbox, lunchbox, postbox, each with the x highlighted at the end. six (design rule 2) has no picture without a digit (no digits in pictures): recorded picture gap, not dealt until it has a picture.",
+      "words": [
+        { "id": "x.box", "word": "box", "tier": "core", "anchor": true, "image_id": "word.box", "voice_key": "word.box", "gloss_zh": "盒", "highlight": [2, 1], "syllables": 1, "theme": "home", "vehicle": false, "note": "A cardboard box (the package emoji); no label or text." },
+        { "id": "x.six", "word": "six", "tier": "core", "image_id": "word.six", "voice_key": "word.six", "gloss_zh": "六", "highlight": [2, 1], "syllables": 1, "theme": "thing", "vehicle": false, "note": "Needs a picture of six things (no digits in pictures). Recorded picture gap." },
+        { "id": "x.toolbox", "word": "toolbox", "tier": "core", "image_id": "word.toolbox", "voice_key": "word.toolbox", "gloss_zh": "工具箱", "highlight": [6, 1], "syllables": 2, "theme": "home", "vehicle": false, "note": "A red toolbox." },
+        { "id": "x.lunchbox", "word": "lunchbox", "tier": "core", "image_id": "word.lunchbox", "voice_key": "word.lunchbox", "gloss_zh": "飯盒", "highlight": [7, 1], "syllables": 2, "theme": "food", "vehicle": false, "note": "Pictured by the bento box." },
+        { "id": "x.postbox", "word": "postbox", "tier": "extra", "image_id": "word.postbox", "voice_key": "word.postbox", "gloss_zh": "郵筒", "highlight": [6, 1], "syllables": 2, "theme": "place", "vehicle": false, "note": "British for a mailbox: a red pillar box; check at UAT that it shows no lettering." }
+      ]
+    },
+    "y": {
+      "glyph": "latin:y",
+      "status": "full",
+      "name": { "say": "why", "ipa": "waɪ", "voice_key": "letter.y.name" },
+      "sound": { "ipa": "j", "voice_key": "letter.y.sound", "status": "needs_recording" },
+      "article": "a",
+      "anchor": "yo-yo",
+      "confusables": ["v", "g", "j"],
+      "strokes": { "lwt": 2, "ballstick": 1 },
+      "hint_en": "y is a little slide, then a big slide down low.",
+      "rhyme_en": ["Little slide down!", "Big slide, down low!"],
+      "note": "Few y words have a picture. yo-yo and yawn are the two pictured core words, so y can be found and written. yogurt (no emoji), yolk (the fried egg reads as an egg, the e anchor), yacht (the motor boat reads as a boat, the b word) and yak (the water buffalo emoji is not a yak) are recorded picture gaps, not dealt until they have a picture.",
+      "words": [
+        { "id": "y.yoyo", "word": "yo-yo", "tier": "core", "anchor": true, "image_id": "word.yoyo", "voice_key": "word.yoyo", "gloss_zh": "搖搖", "highlight": [0, 1], "syllables": 2, "theme": "toy", "vehicle": false },
+        { "id": "y.yogurt", "word": "yogurt", "tier": "core", "image_id": "word.yogurt", "voice_key": "word.yogurt", "gloss_zh": "乳酪", "highlight": [0, 1], "syllables": 3, "theme": "food", "vehicle": false, "note": "No yogurt emoji: recorded picture gap." },
+        { "id": "y.yolk", "word": "yolk", "tier": "core", "image_id": "word.yolk", "voice_key": "word.yolk", "gloss_zh": "蛋黃", "highlight": [0, 1], "syllables": 1, "theme": "food", "vehicle": false, "note": "No yolk emoji (the fried egg reads as an egg, the e anchor): recorded picture gap." },
+        { "id": "y.yawn", "word": "yawn", "tier": "core", "image_id": "word.yawn", "voice_key": "word.yawn", "gloss_zh": "打喊露", "highlight": [0, 1], "syllables": 1, "theme": "body", "vehicle": false, "note": "Pictured by the yawning face." },
+        { "id": "y.yacht", "word": "yacht", "tier": "extra", "image_id": "word.yacht", "voice_key": "word.yacht", "gloss_zh": "遊艇", "highlight": [0, 1], "syllables": 1, "theme": "vehicle", "vehicle": true, "note": "No yacht emoji (the motor boat reads as a boat, the b word): recorded picture gap." },
+        { "id": "y.yak", "word": "yak", "tier": "extra", "image_id": "word.yak", "voice_key": "word.yak", "gloss_zh": "犛牛", "highlight": [0, 1], "syllables": 1, "theme": "animal", "vehicle": false, "note": "No yak emoji (the water buffalo is not a yak): recorded picture gap." }
+      ]
+    },
+    "z": {
+      "glyph": "latin:z",
+      "status": "full",
+      "name": { "say": "zed", "ipa": "zɛd", "voice_key": "letter.z.name" },
+      "sound": { "ipa": "z", "voice_key": "letter.z.sound", "status": "needs_recording" },
+      "article": "a",
+      "anchor": "zebra",
+      "confusables": ["s"],
+      "strokes": { "lwt": 1, "ballstick": 1 },
+      "hint_en": "z goes across, slides down, then across again.",
+      "rhyme_en": ["Across, stop!", "Slide down, stop!", "Then across!"],
+      "note": "Few z words have a picture. zebra and zip are the two pictured core words, so z can be found and written; zip is pictured by the zipper-mouth face (check at UAT that it reads as a zip). zoo, zigzag and zebra crossing have no emoji: recorded picture gaps, not dealt until they have a picture.",
+      "words": [
+        { "id": "z.zebra", "word": "zebra", "tier": "core", "anchor": true, "image_id": "word.zebra", "voice_key": "word.zebra", "gloss_zh": "斑馬", "highlight": [0, 1], "syllables": 2, "theme": "animal", "vehicle": false },
+        { "id": "z.zip", "word": "zip", "tier": "core", "image_id": "word.zip", "voice_key": "word.zip", "gloss_zh": "拉鏈", "highlight": [0, 1], "syllables": 1, "theme": "clothes", "vehicle": false, "note": "British for a zipper. Pictured by the zipper-mouth face." },
+        { "id": "z.zoo", "word": "zoo", "tier": "core", "image_id": "word.zoo", "voice_key": "word.zoo", "gloss_zh": "動物園", "highlight": [0, 1], "syllables": 1, "theme": "place", "vehicle": false, "note": "No zoo emoji: recorded picture gap." },
+        { "id": "z.zigzag", "word": "zigzag", "tier": "extra", "image_id": "word.zigzag", "voice_key": "word.zigzag", "gloss_zh": "之字形", "highlight": [0, 1], "syllables": 2, "theme": "thing", "vehicle": false, "note": "A zigzag line. No emoji: recorded picture gap." },
+        { "id": "z.zebracrossing", "word": "zebra crossing", "tier": "extra", "image_id": "word.zebracrossing", "voice_key": "word.zebracrossing", "gloss_zh": "斑馬線", "highlight": [0, 1], "syllables": 4, "theme": "place", "vehicle": false, "note": "The black-and-white road crossing. No emoji: recorded picture gap." }
+      ]
+    }
   }
 }
