@@ -30,7 +30,7 @@ public enum LatinGlyphs {
     public static let boxSize = (width: 190.0, height: 380.0)
     public static let laneWidth: Double = 36
     public static let laneInkWidth: Double = 46
-    public static let supported: [Character] = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "o", "u"]
+    public static let supported: [Character] = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "u"]
 
     /// True when `letter` (one character) has authored centre lines. Parent screens use this
     /// to show a rounded-font placeholder for the other letters (build 80); child rendering
@@ -55,6 +55,9 @@ public enum LatinGlyphs {
         case "i": return [LatinStroke("M96 130 L96 270"), LatinStroke.dot(96, 84)]
         case "j": return [LatinStroke("M120 130 L120 300 C120 334 104 350 80 350 C62 350 50 344 42 334"), LatinStroke.dot(120, 84)]
         case "k": return [LatinStroke("M44 30 L44 270"), LatinStroke("M146 130 L52 208 L150 270", corners: [p(52, 208)])]
+        case "l": return [LatinStroke("M96 30 L96 270")]
+        case "m": return [LatinStroke("M26 130 L26 270 L26 186 C33 150 48 130 66 130 C87 130 96 150 96 180 L96 270 L96 186 C103 150 118 130 136 130 C157 130 166 150 166 180 L166 270", cusps: [p(26, 270), p(96, 270)])]
+        case "n": return [LatinStroke("M44 130 L44 270 L44 186 C54 150 76 130 104 130 C134 130 148 150 148 180 L148 270", cusps: [p(44, 270)])]
         case "o": return [LatinStroke("M96 130 C62 130 40 162 40 200 C40 240 62 270 96 270 C130 270 152 240 152 200 C152 162 130 130 96 130", closed: true)]
         case "u": return [LatinStroke("M44 130 L44 216 C44 250 66 270 96 270 C126 270 148 250 148 216 L148 130 L148 270", cusps: [p(148, 130)])]
         default: return []

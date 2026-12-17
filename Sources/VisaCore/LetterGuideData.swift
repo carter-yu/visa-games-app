@@ -57,6 +57,19 @@ public enum LetterGuideData {
                 NumeralGuideBeatSpec(stroke: 1, until: NumeralGuidePoint(x: 52.0, y: 208.0, pass: 1), seconds: 0.8, line: TapCountGuideLine(zh: "", zhSub: "", en: "Kick in, stop!", enSub: "")),
                 NumeralGuideBeatSpec(stroke: 1, until: nil, seconds: 0.8, line: TapCountGuideLine(zh: "", zhSub: "", en: "Then kick out!", enSub: ""))
             ], merge: TapCountGuideLine(zh: "", zhSub: "", en: "Your turn!", enSub: ""), cues: [NumeralGuideCueSpec(stroke: 1, point: NumeralGuidePoint(x: 52.0, y: 208.0, pass: 1), sign: .stop, signAt: LineMatchPoint(x: -20.0, y: 214.0), line: TapCountGuideLine(zh: "", zhSub: "", en: "Stop! Now kick out!", enSub: ""))], hop: TapCountGuideLine(zh: "", zhSub: "", en: "Now kick in, kick out!", enSub: ""), hopSide: .right, lastStroke: TapCountGuideLine(zh: "", zhSub: "", en: "Last one: in and out!", enSub: "jump across first"))
+        case "l": return NumeralGuideSpec(numeral: 0, beats: [
+                NumeralGuideBeatSpec(stroke: 0, until: nil, seconds: 1.2, line: TapCountGuideLine(zh: "", zhSub: "", en: "Straight down from the top!", enSub: ""))
+            ], merge: TapCountGuideLine(zh: "", zhSub: "", en: "Your turn!", enSub: ""), cues: [], hop: nil, hopSide: nil, lastStroke: nil)
+        case "m": return NumeralGuideSpec(numeral: 0, beats: [
+                NumeralGuideBeatSpec(stroke: 0, until: NumeralGuidePoint(x: 26.0, y: 270.0, pass: 1), seconds: 0.9, line: TapCountGuideLine(zh: "", zhSub: "", en: "Down, stop!", enSub: "")),
+                NumeralGuideBeatSpec(stroke: 0, until: NumeralGuidePoint(x: 96.0, y: 270.0, pass: 1), seconds: 1.9, line: TapCountGuideLine(zh: "", zhSub: "", en: "Back up, over the hill...", enSub: "")),
+                NumeralGuideBeatSpec(stroke: 0, until: nil, seconds: 1.9, line: TapCountGuideLine(zh: "", zhSub: "", en: "Back up, over again!", enSub: ""))
+            ], merge: TapCountGuideLine(zh: "", zhSub: "", en: "Your turn!", enSub: ""), cues: [NumeralGuideCueSpec(stroke: 0, point: NumeralGuidePoint(x: 26.0, y: 270.0, pass: 1), sign: .stop, signAt: LineMatchPoint(x: -38.0, y: 262.0), line: TapCountGuideLine(zh: "", zhSub: "", en: "Stop! Back up!", enSub: "")), NumeralGuideCueSpec(stroke: 0, point: NumeralGuidePoint(x: 96.0, y: 270.0, pass: 1), sign: .stop, signAt: LineMatchPoint(x: 96.0, y: 334.0), line: TapCountGuideLine(zh: "", zhSub: "", en: "Stop! Back up!", enSub: ""))], hop: nil, hopSide: nil, lastStroke: nil)
+        case "n": return NumeralGuideSpec(numeral: 0, beats: [
+                NumeralGuideBeatSpec(stroke: 0, until: NumeralGuidePoint(x: 44.0, y: 270.0, pass: 1), seconds: 0.9, line: TapCountGuideLine(zh: "", zhSub: "", en: "Down, stop!", enSub: "")),
+                NumeralGuideBeatSpec(stroke: 0, until: NumeralGuidePoint(x: 44.0, y: 186.0, pass: 2), seconds: 0.7, line: TapCountGuideLine(zh: "", zhSub: "", en: "Back up a bit...", enSub: "")),
+                NumeralGuideBeatSpec(stroke: 0, until: nil, seconds: 1.5, line: TapCountGuideLine(zh: "", zhSub: "", en: "Over the hill and down!", enSub: ""))
+            ], merge: TapCountGuideLine(zh: "", zhSub: "", en: "Your turn!", enSub: ""), cues: [NumeralGuideCueSpec(stroke: 0, point: NumeralGuidePoint(x: 44.0, y: 270.0, pass: 1), sign: .stop, signAt: LineMatchPoint(x: -20.0, y: 262.0), line: TapCountGuideLine(zh: "", zhSub: "", en: "Stop! Back up!", enSub: ""))], hop: nil, hopSide: nil, lastStroke: nil)
         case "o": return NumeralGuideSpec(numeral: 0, beats: [
                 NumeralGuideBeatSpec(stroke: 0, until: NumeralGuidePoint(x: 152.0, y: 200.0, pass: 1), seconds: 1.5, line: TapCountGuideLine(zh: "", zhSub: "", en: "Round like a c...", enSub: "")),
                 NumeralGuideBeatSpec(stroke: 0, until: nil, seconds: 0.7, line: TapCountGuideLine(zh: "", zhSub: "", en: "Up and close it!", enSub: ""))

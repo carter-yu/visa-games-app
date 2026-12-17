@@ -1,7 +1,7 @@
 {
   "schema": "visagames.tapLetter.wordBank.v1",
   "version": 1,
-  "updated": "2026-12-14",
+  "updated": "2026-12-17",
   "author": "Opus 5.5 (design only; see ../design.md §7)",
   "notes": [
     "Lowercase only in v1. Child-facing letters and word labels are drawn with the house centerline glyphs (latin:<x>), never with a font.",
@@ -330,7 +330,8 @@
       "confusables": ["u", "h", "m", "r"],
       "strokes": { "lwt": 1, "ballstick": 2 },
       "hint_en": "n goes down, then over a hill.",
-      "rhyme_en": ["Down...", "Back up, stop!", "Over the hill and down!"],
+      "rhyme_en": ["Down…", "Back up, stop!", "Over the hill and down!"],
+      "note": "Pictured: nest, nose, nut, noodles, newspaper. net (the goal net emoji reads as a goal), necklace (no emoji; the beads emoji is prayer beads) and nurse (the health worker emoji reads as a doctor) are recorded picture gaps, not dealt until they have a picture.",
       "words": [
         { "id": "n.nest", "word": "nest", "tier": "core", "anchor": true, "image_id": "word.nest", "voice_key": "word.nest", "gloss_zh": "鳥巢", "highlight": [0, 1], "syllables": 1, "theme": "nature", "vehicle": false, "note": "With eggs. Gloss avoids the other common Chinese word, which is also a brand name." },
         { "id": "n.net", "word": "net", "tier": "core", "image_id": "word.net", "voice_key": "word.net", "gloss_zh": "網", "highlight": [0, 1], "syllables": 1, "theme": "thing", "vehicle": false, "note": "A child's butterfly net." },
@@ -428,10 +429,93 @@
         { "id": "j.jigsaw", "word": "jigsaw", "tier": "extra", "image_id": "word.jigsaw", "voice_key": "word.jigsaw", "gloss_zh": "拼圖", "highlight": [0, 1], "syllables": 2, "theme": "toy", "vehicle": false }
       ]
     },
-    "k": { "glyph": "latin:k", "status": "anchor_only", "name": { "say": "kay", "ipa": "keɪ", "voice_key": "letter.k.name" }, "sound": { "ipa": "k", "voice_key": "letter.k.sound", "status": "needs_recording" }, "article": "a", "anchor": "kite", "anchor_gloss_zh": "風箏", "confusables": ["h", "x"], "candidates": ["kite", "key", "kangaroo", "koala", "kayak", "kettle"], "note": "No knife or knee (silent k)." },
-    "l": { "glyph": "latin:l", "status": "anchor_only", "name": { "say": "el", "ipa": "ɛl", "voice_key": "letter.l.name" }, "sound": { "ipa": "l", "voice_key": "letter.l.sound", "status": "needs_recording" }, "article": "an", "anchor": "lion", "anchor_gloss_zh": "獅子", "confusables": ["i", "t"], "candidates": ["lion", "lorry", "leaf", "lemon", "ladybird", "lollipop", "lamp"] },
-    "m": { "glyph": "latin:m", "status": "anchor_only", "name": { "say": "em", "ipa": "ɛm", "voice_key": "letter.m.name" }, "sound": { "ipa": "m", "voice_key": "letter.m.sound", "status": "needs_recording" }, "article": "an", "anchor": "moon", "anchor_gloss_zh": "月亮", "confusables": ["n", "w"], "candidates": ["moon", "monkey", "minibus", "motorbike", "mango", "milk", "mouse"] },
-    "o": { "glyph": "latin:o", "status": "anchor_only", "name": { "say": "oh", "ipa": "əʊ", "voice_key": "letter.o.name" }, "sound": { "ipa": "ɒ", "voice_key": "letter.o.sound", "status": "needs_recording" }, "article": "an", "anchor": "octopus", "anchor_gloss_zh": "八爪魚", "confusables": ["c", "a", "e"], "candidates": ["octopus", "orange", "ostrich", "otter", "ox"] },
+    "k": {
+      "glyph": "latin:k",
+      "status": "full",
+      "name": { "say": "kay", "ipa": "keɪ", "voice_key": "letter.k.name" },
+      "sound": { "ipa": "k", "voice_key": "letter.k.sound", "status": "needs_recording" },
+      "article": "a",
+      "anchor": "kite",
+      "confusables": ["h", "x"],
+      "strokes": { "lwt": 2, "ballstick": 3 },
+      "hint_en": "k has a tall stick, then kicks in and out.",
+      "rhyme_en": ["Down from the top!", "Kick in, kick out!"],
+      "note": "No knife or knee (silent k). kettle and kayak have no clear emoji (the canoe emoji is not a kayak): recorded picture gaps, not dealt until they have a picture.",
+      "words": [
+        { "id": "k.kite", "word": "kite", "tier": "core", "anchor": true, "image_id": "word.kite", "voice_key": "word.kite", "gloss_zh": "風箏", "highlight": [0, 1], "syllables": 1, "theme": "toy", "vehicle": false },
+        { "id": "k.key", "word": "key", "tier": "core", "image_id": "word.key", "voice_key": "word.key", "gloss_zh": "鎖匙", "highlight": [0, 1], "syllables": 1, "theme": "home", "vehicle": false, "note": "One door key." },
+        { "id": "k.kangaroo", "word": "kangaroo", "tier": "core", "image_id": "word.kangaroo", "voice_key": "word.kangaroo", "gloss_zh": "袋鼠", "highlight": [0, 1], "syllables": 3, "theme": "animal", "vehicle": false },
+        { "id": "k.koala", "word": "koala", "tier": "core", "image_id": "word.koala", "voice_key": "word.koala", "gloss_zh": "樹熊", "highlight": [0, 1], "syllables": 3, "theme": "animal", "vehicle": false },
+        { "id": "k.kettle", "word": "kettle", "tier": "core", "image_id": "word.kettle", "voice_key": "word.kettle", "gloss_zh": "水煲", "highlight": [0, 1], "syllables": 2, "theme": "home", "vehicle": false, "note": "No clear kettle emoji: recorded picture gap." },
+        { "id": "k.kiwi", "word": "kiwi", "tier": "extra", "image_id": "word.kiwi", "voice_key": "word.kiwi", "gloss_zh": "奇異果", "highlight": [0, 1], "syllables": 2, "theme": "food", "vehicle": false, "note": "The fruit, not the bird." },
+        { "id": "k.kayak", "word": "kayak", "tier": "extra", "image_id": "word.kayak", "voice_key": "word.kayak", "gloss_zh": "獨木舟", "highlight": [0, 1], "syllables": 2, "theme": "vehicle", "vehicle": true, "note": "No clear kayak emoji (the canoe emoji is a canoe): recorded picture gap." }
+      ]
+    },
+    "l": {
+      "glyph": "latin:l",
+      "status": "full",
+      "name": { "say": "el", "ipa": "ɛl", "voice_key": "letter.l.name" },
+      "sound": { "ipa": "l", "voice_key": "letter.l.sound", "status": "needs_recording" },
+      "article": "an",
+      "anchor": "lion",
+      "confusables": ["i", "t"],
+      "strokes": { "lwt": 1, "ballstick": 1 },
+      "hint_en": "l is just one tall stick.",
+      "rhyme_en": ["Straight down from the top!"],
+      "note": "lamp has no clear emoji (the diya lamp is an oil lamp): recorded picture gap, not dealt until it has a picture.",
+      "words": [
+        { "id": "l.lion", "word": "lion", "tier": "core", "anchor": true, "image_id": "word.lion", "voice_key": "word.lion", "gloss_zh": "獅子", "highlight": [0, 1], "syllables": 2, "theme": "animal", "vehicle": false, "note": "Friendly face, mouth closed." },
+        { "id": "l.lorry", "word": "lorry", "tier": "core", "image_id": "word.lorry", "voice_key": "word.lorry", "gloss_zh": "貨車", "highlight": [0, 1], "syllables": 2, "theme": "vehicle", "vehicle": true, "note": "British for truck. A big articulated lorry, different from the d dump truck; no lettering on the body." },
+        { "id": "l.leaf", "word": "leaf", "tier": "core", "image_id": "word.leaf", "voice_key": "word.leaf", "gloss_zh": "樹葉", "highlight": [0, 1], "syllables": 1, "theme": "nature", "vehicle": false, "note": "One leaf." },
+        { "id": "l.lemon", "word": "lemon", "tier": "core", "image_id": "word.lemon", "voice_key": "word.lemon", "gloss_zh": "檸檬", "highlight": [0, 1], "syllables": 2, "theme": "food", "vehicle": false },
+        { "id": "l.lollipop", "word": "lollipop", "tier": "core", "image_id": "word.lollipop", "voice_key": "word.lollipop", "gloss_zh": "波板糖", "highlight": [0, 1], "syllables": 3, "theme": "food", "vehicle": false, "note": "A round swirl lollipop." },
+        { "id": "l.lamp", "word": "lamp", "tier": "core", "image_id": "word.lamp", "voice_key": "word.lamp", "gloss_zh": "枱燈", "highlight": [0, 1], "syllables": 1, "theme": "home", "vehicle": false, "note": "A desk lamp. No clear lamp emoji: recorded picture gap." },
+        { "id": "l.ladybird", "word": "ladybird", "tier": "extra", "image_id": "word.ladybird", "voice_key": "word.ladybird", "gloss_zh": "瓢蟲", "highlight": [0, 1], "syllables": 3, "theme": "animal", "vehicle": false, "note": "British for ladybug: red with black spots." }
+      ]
+    },
+    "m": {
+      "glyph": "latin:m",
+      "status": "full",
+      "name": { "say": "em", "ipa": "ɛm", "voice_key": "letter.m.name" },
+      "sound": { "ipa": "m", "voice_key": "letter.m.sound", "status": "needs_recording" },
+      "article": "an",
+      "anchor": "moon",
+      "confusables": ["n", "w"],
+      "strokes": { "lwt": 1, "ballstick": 2 },
+      "hint_en": "m goes down, then over two hills.",
+      "rhyme_en": ["Down, stop!", "Back up, over the hill…", "Back up, over again!"],
+      "note": "minibus has no clear emoji: the minibus emoji reads as a van as much as a minibus (one picture, one name), and van is the v anchor. Recorded picture gap, not dealt until it has a picture.",
+      "words": [
+        { "id": "m.moon", "word": "moon", "tier": "core", "anchor": true, "image_id": "word.moon", "voice_key": "word.moon", "gloss_zh": "月亮", "highlight": [0, 1], "syllables": 1, "theme": "nature", "vehicle": false, "note": "A crescent moon." },
+        { "id": "m.monkey", "word": "monkey", "tier": "core", "image_id": "word.monkey", "voice_key": "word.monkey", "gloss_zh": "馬騮", "highlight": [0, 1], "syllables": 2, "theme": "animal", "vehicle": false },
+        { "id": "m.mango", "word": "mango", "tier": "core", "image_id": "word.mango", "voice_key": "word.mango", "gloss_zh": "芒果", "highlight": [0, 1], "syllables": 2, "theme": "food", "vehicle": false },
+        { "id": "m.milk", "word": "milk", "tier": "core", "image_id": "word.milk", "voice_key": "word.milk", "gloss_zh": "牛奶", "highlight": [0, 1], "syllables": 1, "theme": "food", "vehicle": false, "note": "A glass of milk." },
+        { "id": "m.mouse", "word": "mouse", "tier": "core", "image_id": "word.mouse", "voice_key": "word.mouse", "gloss_zh": "老鼠", "highlight": [0, 1], "syllables": 1, "theme": "animal", "vehicle": false, "note": "The animal, not a computer mouse; friendly face." },
+        { "id": "m.motorbike", "word": "motorbike", "tier": "core", "image_id": "word.motorbike", "voice_key": "word.motorbike", "gloss_zh": "電單車", "highlight": [0, 1], "syllables": 3, "theme": "vehicle", "vehicle": true, "note": "No rider number or logo." },
+        { "id": "m.minibus", "word": "minibus", "tier": "core", "image_id": "word.minibus", "voice_key": "word.minibus", "gloss_zh": "小巴", "highlight": [0, 1], "syllables": 3, "theme": "vehicle", "vehicle": true, "note": "A Hong Kong minibus. No clear emoji: recorded picture gap." }
+      ]
+    },
+    "o": {
+      "glyph": "latin:o",
+      "status": "full",
+      "name": { "say": "oh", "ipa": "əʊ", "voice_key": "letter.o.name" },
+      "sound": { "ipa": "ɒ", "voice_key": "letter.o.sound", "status": "needs_recording" },
+      "article": "an",
+      "anchor": "octopus",
+      "confusables": ["c", "a", "e"],
+      "strokes": { "lwt": 1, "ballstick": 1 },
+      "hint_en": "o starts at the top and goes all the way round.",
+      "rhyme_en": ["Start at the top…", "Round and close it!"],
+      "note": "Short o words only (British orange and olive). ostrich has no emoji: recorded picture gap, not dealt until it has a picture. ox is also an x candidate (x at the end); an x deck needs its own image and voice IDs, as fox and taxi do.",
+      "words": [
+        { "id": "o.octopus", "word": "octopus", "tier": "core", "anchor": true, "image_id": "word.octopus", "voice_key": "word.octopus", "gloss_zh": "八爪魚", "highlight": [0, 1], "syllables": 3, "theme": "animal", "vehicle": false, "note": "Friendly, smiling." },
+        { "id": "o.orange", "word": "orange", "tier": "core", "image_id": "word.orange", "voice_key": "word.orange", "gloss_zh": "橙", "highlight": [0, 1], "syllables": 2, "theme": "food", "vehicle": false, "note": "The fruit, not the colour." },
+        { "id": "o.otter", "word": "otter", "tier": "core", "image_id": "word.otter", "voice_key": "word.otter", "gloss_zh": "水獺", "highlight": [0, 1], "syllables": 2, "theme": "animal", "vehicle": false },
+        { "id": "o.ox", "word": "ox", "tier": "extra", "image_id": "word.ox", "voice_key": "word.ox", "gloss_zh": "牛", "highlight": [0, 1], "syllables": 1, "theme": "animal", "vehicle": false, "note": "Must look different from the c cow." },
+        { "id": "o.ostrich", "word": "ostrich", "tier": "extra", "image_id": "word.ostrich", "voice_key": "word.ostrich", "gloss_zh": "鴕鳥", "highlight": [0, 1], "syllables": 2, "theme": "animal", "vehicle": false, "note": "No ostrich emoji: recorded picture gap." },
+        { "id": "o.olive", "word": "olive", "tier": "extra", "image_id": "word.olive", "voice_key": "word.olive", "gloss_zh": "橄欖", "highlight": [0, 1], "syllables": 2, "theme": "food", "vehicle": false }
+      ]
+    },
     "q": { "glyph": "latin:q", "status": "anchor_only", "name": { "say": "cue", "ipa": "kjuː", "voice_key": "letter.q.name" }, "sound": { "ipa": "kw", "voice_key": "letter.q.sound", "status": "needs_recording" }, "article": "a", "anchor": "queen", "anchor_gloss_zh": "女王", "confusables": ["p", "g", "d"], "candidates": ["queen", "quilt", "quad bike"] },
     "r": { "glyph": "latin:r", "status": "anchor_only", "name": { "say": "ar", "ipa": "ɑː", "voice_key": "letter.r.name" }, "sound": { "ipa": "r", "voice_key": "letter.r.sound", "status": "needs_recording" }, "article": "an", "anchor": "rabbit", "anchor_gloss_zh": "兔仔", "confusables": ["n"], "candidates": ["rabbit", "rocket", "robot", "rainbow", "ring", "roller"] },
     "u": { "glyph": "latin:u", "status": "anchor_only", "name": { "say": "you", "ipa": "juː", "voice_key": "letter.u.name" }, "sound": { "ipa": "ʌ", "voice_key": "letter.u.sound", "status": "needs_recording" }, "article": "a", "anchor": "umbrella", "anchor_gloss_zh": "雨遮", "confusables": ["n", "v"], "candidates": ["umbrella", "up", "under"], "note": "Few short-u nouns. 'up' and 'under' need a scene card (arrow up, cat under a table); review with Carter." },

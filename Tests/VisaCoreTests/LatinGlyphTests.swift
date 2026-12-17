@@ -2,14 +2,15 @@ import Foundation
 import VisaCore
 
 final class LatinGlyphTests {
-    private let letters: [Character] = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "o", "u"]
+    private let letters: [Character] = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "u"]
 
     func testCatalogPathsAndStarts() {
         let starts: [Character: [(Double, Double)]] = [
             "a": [(142, 152)], "b": [(44, 30)], "c": [(146, 154)],
             "d": [(142, 152)], "e": [(42, 202)], "f": [(150, 52), (40, 130)],
             "g": [(142, 152)], "h": [(44, 30)], "i": [(96, 130), (96, 83)], "j": [(120, 130), (120, 83)],
-            "k": [(44, 30), (146, 130)], "o": [(96, 130)], "u": [(44, 130)]
+            "k": [(44, 30), (146, 130)], "l": [(96, 30)], "m": [(26, 130)], "n": [(44, 130)],
+            "o": [(96, 130)], "u": [(44, 130)]
         ]
         for letter in letters {
             let paths = LatinGlyphs.paths(letter, offset: LineMatchPoint(x: 0, y: 0), scale: 1)
@@ -32,7 +33,7 @@ final class LatinGlyphTests {
             expectEqual(glyph.strokes.map(\.path), paths)
             expectEqual(glyph.orderStandard, "LWT")
         }
-        expectNil(StrokeGlyph.latin("l"))
+        expectNil(StrokeGlyph.latin("p")) // G3: l, m and n have paths; p is the next letter without them
         expectNil(StrokeGlyph.latin("A"))
     }
 
@@ -56,19 +57,24 @@ final class LatinGlyphTests {
     }
 
     func testTurnsAlternatesAndHouseLines() {
-        let cusps: [Character: (Double, Double)] = ["a": (148, 130), "b": (44, 270),
-                                                   "d": (148, 30), "g": (148, 130),
-                                                   "h": (44, 270), "u": (148, 130)]
+        // G3: n turns back at the bottom like h; m turns back at the bottom of its first two sticks.
+        let cusps: [Character: [(Double, Double)]] = ["a": [(148, 130)], "b": [(44, 270)],
+                                                     "d": [(148, 30)], "g": [(148, 130)],
+                                                     "h": [(44, 270)], "u": [(148, 130)],
+                                                     "m": [(26, 270), (96, 270)], "n": [(44, 270)]]
         for letter in letters {
             let paths = LatinGlyphs.paths(letter, offset: LineMatchPoint(x: 0, y: 0), scale: 1)
             let allCusps = paths.flatMap(\.cusps)
-            if let target = cusps[letter] {
-                expectEqual(allCusps.count, 1, "cusp for \(letter)")
+            if let targets = cusps[letter] {
+                expectEqual(allCusps.count, targets.count, "cusps for \(letter)")
                 let path = paths.first { !$0.cusps.isEmpty }!
-                let point = path.point(at: path.cusps[0])
-                expectEqual(point.x, target.0, accuracy: 0.5)
-                expectEqual(point.y, target.1, accuracy: 0.5)
-                expectTrue(path.cusps[0] > 0 && path.cusps[0] < path.length)
+                expectEqual(path.cusps.count, targets.count, "one stroke turns back for \(letter)")
+                for (cusp, target) in zip(path.cusps, targets) {
+                    let point = path.point(at: cusp)
+                    expectEqual(point.x, target.0, accuracy: 0.5)
+                    expectEqual(point.y, target.1, accuracy: 0.5)
+                    expectTrue(cusp > 0 && cusp < path.length)
+                }
             } else { expectTrue(allCusps.isEmpty) }
             for path in paths {
                 expectTrue(path.points.allSatisfy { $0.x >= 0 && $0.x <= LatinGlyphs.boxSize.width
@@ -119,6 +125,44 @@ final class LatinGlyphTests {
             expectTrue(StrokeGlyph.latin(letter)?.alternates.isEmpty == true, "LWT only for \(letter)")
             expectEqual(StrokeGlyph.latin(letter)?.strokes.map(\.turns), [[], []])
         }
+        // G3 (design §8.2): l = one stick from the top; n = down, back up, over the hill and down (h's hill on a stick
+        // from the middle line); m = the same with two narrower hills, turning back at the bottom of each first stick.
+        // k and o keep their authored paths.
+        expectEqual(LatinGlyphs.strokes("l"), [LatinStroke("M96 30 L96 270")])
+        expectEqual(LatinGlyphs.strokes("n"), [
+            LatinStroke("M44 130 L44 270 L44 186 C54 150 76 130 104 130 C134 130 148 150 148 180 L148 270",
+                        cusps: [LineMatchPoint(x: 44, y: 270)])
+        ])
+        expectEqual(LatinGlyphs.strokes("n")[0].svg.replacingOccurrences(of: "M44 130 ", with: "M44 30 "),
+                    LatinGlyphs.strokes("h")[0].svg, "n is h from the middle line")
+        expectEqual(LatinGlyphs.strokes("m"), [
+            LatinStroke("M26 130 L26 270 L26 186 C33 150 48 130 66 130 C87 130 96 150 96 180 L96 270 L96 186 C103 150 118 130 136 130 C157 130 166 150 166 180 L166 270",
+                        cusps: [LineMatchPoint(x: 26, y: 270), LineMatchPoint(x: 96, y: 270)])
+        ])
+        expectEqual(LatinGlyphs.strokes("k"), [
+            LatinStroke("M44 30 L44 270"),
+            LatinStroke("M146 130 L52 208 L150 270", corners: [LineMatchPoint(x: 52, y: 208)])
+        ])
+        expectEqual(LatinGlyphs.strokes("o"), [
+            LatinStroke("M96 130 C62 130 40 162 40 200 C40 240 62 270 96 270 C130 270 152 240 152 200 C152 162 130 130 96 130",
+                        closed: true)
+        ])
+        // m is centred like the other letters and its lane ink (46 wide) stays inside the 190-wide box.
+        let m = LatinGlyphs.paths("m", offset: LineMatchPoint(x: 0, y: 0), scale: 1)[0]
+        let xs = m.points.map(\.x)
+        expectEqual((xs.min()! + xs.max()!) / 2, 96, accuracy: 0.01)
+        expectTrue(xs.min()! - LatinGlyphs.laneInkWidth / 2 >= 0 && xs.max()! + LatinGlyphs.laneInkWidth / 2 <= LatinGlyphs.boxSize.width)
+        expectEqual(m.points.map(\.y).min()!, 130, accuracy: 0.5) // both hills reach the middle line
+        for letter in [Character("l"), "m", "n"] {
+            expectTrue(StrokeGlyph.latin(letter)?.alternates.isEmpty == true, "LWT only for \(letter)")
+        }
+        // The stroke-order glyph turns at each turn-back (the adapter lists a cusp as a corner and a cusp, as on h).
+        for (letter, count) in [(Character("l"), 0), ("m", 2), ("n", 1)] {
+            let turns = StrokeGlyph.latin(letter)?.strokes.first?.turns ?? [-1]
+            expectEqual(Set(turns).count, count, "turns for \(letter)")
+            expectEqual(Set(turns), Set(LatinGlyphs.paths(letter, offset: LineMatchPoint(x: 0, y: 0), scale: 1)[0].cusps))
+        }
+        expectEqual(StrokeGlyph.latin("n")?.strokes.first?.turns.count, StrokeGlyph.latin("h")?.strokes.first?.turns.count)
     }
 
     func testPathsCompleteAtExistingTolerances() {
@@ -292,5 +336,96 @@ final class LatinGlyphTests {
         expectFalse(TracePath(svg: "M0 0 L0 2").isDot)
         expectFalse(TracePath.line(LineMatchPoint(x: 0, y: 0), LineMatchPoint(x: 0, y: 2)).isDot)
         expectTrue(TracePath(svg: "M0 0 L0 2", isDot: true).reversed.isDot)
+    }
+
+    /// G3: k, l, m, n and o each play a real 搵完寫 round from the bundled bank: two pictured words, both cards found,
+    /// then the letter written along its centre line on the write board, with no miss and never off the road. At each
+    /// turn-back of n and m the car turns back up the stick; a pen sliding on along the bottom towards the next stick is
+    /// off the road and never moves the car on (no shortcut past the hill), and back on the stick it carries on.
+    func testKLMNOFindAndWriteRounds() throws {
+        let bank = try LetterWordBank.load(url: URL(fileURLWithPath: "Resources/LetterTap/starter-bank.json"))
+        func deal(_ letter: String, _ seed: String) -> TapLetterDeal? {
+            guard let deal = TapLetterGenerator.make(seed: seed, n: 1, settings: TapLetterSettings(thisWeek: [letter]),
+                                                     progress: LetterProgress(), decks: LetterWordDecks(), bank: bank, now: Date()),
+                  deal.target == letter else { return nil }
+            return deal
+        }
+        for letter in ["k", "l", "m", "n", "o"] {
+            guard let deal = deal(letter, "g3-\(letter)") else { expectTrue(false, "\(letter) deal"); continue }
+            expectEqual(deal.words.count, 2)
+            expectTrue(deal.words.allSatisfy { LetterWordArtCatalog.contains($0.imageID) }, "\(letter) words are pictured")
+            var round = TapLetterWriteRound(deal: deal)
+            expectEqual(round.tap(deal.board.targetCards[0], at: 1), .found)
+            expectEqual(round.tap(deal.board.targetCards[1], at: 2), .allFound)
+            round.beginWriting(demo: false)
+            let strokes = round.trace.shapes[0].strokes
+            expectEqual(strokes.count, LatinGlyphs.strokes(Character(letter)).count, "\(letter) strokes")
+            var clock = 10.0
+            for index in strokes.indices {
+                let path = strokes[index]
+                var trace = round.trace
+                clock += 1
+                expectEqual(trace.penDown(at: path.start, now: clock), .grabbed(shape: 0, stroke: index), "\(letter) stroke \(index)")
+                round.acceptTrace(trace)
+                var distance = 0.0
+                while distance <= path.length + 16 && round.trace.strokeIndex == index && !round.canStamp {
+                    trace = round.trace
+                    clock += 0.02
+                    _ = trace.penMove(to: path.point(at: min(distance, path.length)), now: clock)
+                    round.acceptTrace(trace)
+                    distance += 6
+                }
+                trace = round.trace
+                trace.penUp()
+                round.acceptTrace(trace)
+            }
+            expectTrue(round.canStamp, "\(letter) written")
+            expectEqual(round.phase, .done)
+            expectEqual(round.board.misses, 0)
+            expectEqual(round.trace.offPathCount, 0, "\(letter) stays on the road")
+        }
+        for (letter, turnBacks) in [("n", 1), ("m", 2)] {
+            guard let deal = deal(letter, "g3-turn-\(letter)") else { expectTrue(false, "\(letter) deal"); continue }
+            var round = TapLetterWriteRound(deal: deal)
+            _ = round.tap(deal.board.targetCards[0], at: 1)
+            _ = round.tap(deal.board.targetCards[1], at: 2)
+            round.beginWriting(demo: false)
+            var trace = round.trace
+            let path = trace.shapes[0].strokes[0]
+            expectEqual(path.cusps.count, turnBacks, "\(letter) turn-backs")
+            expectEqual(trace.corridorHalfWidth, 27, accuracy: 0.001)
+            var clock = 20.0
+            _ = trace.penDown(at: path.start, now: clock)
+            var d = 0.0
+            for cusp in path.cusps {
+                while d < cusp {
+                    d = min(d + 6, cusp)
+                    clock += 0.02
+                    _ = trace.penMove(to: path.point(at: d), now: clock)
+                }
+                // The car turns back once the pen is within half the corridor of the tip (the engine's turn-back reach,
+                // as on h), so with the pen at the bottom it may already be a little way back up the stick.
+                expectTrue(trace.progress >= cusp - 0.5 && trace.progress <= cusp + trace.corridorHalfWidth,
+                           "\(letter): the car turns back at the bottom (\(trace.progress) at \(cusp))")
+                let turned = trace.progress
+                let bottom = path.point(at: cusp)
+                expectEqual(bottom.y, 142 + 270, accuracy: 0.5)
+                var moves: [ShapeTraceMove] = []
+                for dx in stride(from: 6.0, through: 66.0, by: 6) {
+                    clock += 0.02
+                    moves.append(trace.penMove(to: LineMatchPoint(x: bottom.x + dx, y: bottom.y), now: clock))
+                }
+                expectTrue(trace.progress <= turned + 0.5, "\(letter): no shortcut along the bottom (\(trace.progress) at \(cusp))")
+                expectTrue(moves.contains(.away), "\(letter): the bottom past the lane is off the road")
+                clock += 0.02
+                _ = trace.penMove(to: bottom, now: clock)
+            }
+            while d < path.length && !trace.isComplete {
+                d = min(d + 6, path.length)
+                clock += 0.02
+                _ = trace.penMove(to: path.point(at: d), now: clock)
+            }
+            expectTrue(trace.isComplete, "\(letter) written after the slides")
+        }
     }
 }

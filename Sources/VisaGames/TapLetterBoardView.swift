@@ -294,7 +294,7 @@ private extension Collection {
     subscript(safe index: Index) -> Element? { indices.contains(index) ? self[index] : nil }
 }
 
-/// Each approved a–j word has its own image ID; unknown IDs show a safe picture placeholder.
+/// Each approved a–o word has its own image ID; unknown IDs show a safe picture placeholder.
 struct LetterWordArt: View {
     let imageID: String
 

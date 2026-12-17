@@ -187,7 +187,7 @@ public enum LetterBoardBuilder {
             }
         }
         let week = settings.validWeek
-        let confusables = ["b":"dpqa", "d":"bpqac", "c":"oeadb", "n":"umhr", "u":"nv", "f":"t", "h":"nb", "i":"jl", "j":"ig"]
+        let confusables = ["b":"dpqa", "d":"bpqac", "c":"oeadb", "n":"umhr", "u":"nv", "f":"t", "h":"nb", "i":"jl", "j":"ig", "k":"hx", "l":"it", "m":"nw", "o":"cae"]
         if !week.contains(target) {
             let previous = progress.letters.filter { !week.contains($0.key) && $0.value.hasTargetRound }
                 .sorted { ($0.value.lastSeen ?? .distantPast) > ($1.value.lastSeen ?? .distantPast) }.map(\.key)
@@ -227,7 +227,7 @@ public enum LetterBoardBuilder {
         guard legalLetters.contains(target) else { return nil }
         let blocked = mirrorGuard && progress.state(for: target).cleanRounds == 0
             ? Set((partners[target] ?? "").map(String.init)) : []
-        let confusables = ["b":"dpqa", "d":"bpqac", "c":"oeadb", "n":"umhr", "u":"nv", "f":"t", "h":"nb", "i":"jl", "j":"ig"]
+        let confusables = ["b":"dpqa", "d":"bpqac", "c":"oeadb", "n":"umhr", "u":"nv", "f":"t", "h":"nb", "i":"jl", "j":"ig", "k":"hx", "l":"it", "m":"nw", "o":"cae"]
         let candidates = (confusables[target] ?? "").map(String.init) + legalLetters.sorted()
         var letters = [target]
         for letter in candidates where letters.count < 5 && letter != target && !blocked.contains(letter) &&

@@ -195,7 +195,7 @@ final class LetterDealTests {
             "h": ["hat", "horse", "house", "hand", "helicopter", "hen", "hippo"]
         ]
         let banned = Set("鱼风叶马鸡门礼吉机")
-        expectEqual(raw["updated"] as? String, "2026-12-14") // F2 (j words, iguana core); F1 set 2026-11-03
+        expectEqual(raw["updated"] as? String, "2026-12-17") // G3 (k–o decks); F2 set 2026-12-14, F1 2026-11-03
         for letter in "abcdefgh" {
             let key = String(letter)
             expectTrue(StrokeGlyph.latin(letter) != nil, "glyph for \(letter)")
@@ -302,7 +302,142 @@ final class LetterDealTests {
             }
         }
         let deals = try String(contentsOfFile: "Sources/VisaCore/LetterDeals.swift", encoding: .utf8)
-        expectEqual(deals.components(separatedBy: "\"f\":\"t\", \"h\":\"nb\", \"i\":\"jl\", \"j\":\"ig\"]").count, 3,
+        // G3 adds k/l/m/o after j, so the i/j pair no longer ends the dictionary; it is still on both boards.
+        expectEqual(deals.components(separatedBy: "\"f\":\"t\", \"h\":\"nb\", \"i\":\"jl\", \"j\":\"ig\"").count, 3,
                     "additive i/j confusables on both boards")
+    }
+
+    /// G3 (Carter's brief, 2026-12-17): k, l, m and o become full decks (the anchors and the bank's candidates first) and
+    /// n keeps its eight words, all with Hong Kong Traditional glosses. A word is pictured only by an emoji that shows it;
+    /// a word with none is a recorded gap and is never dealt. Each letter keeps at least three pictured core words, so all
+    /// five are ready to find and write, and each find board leads with the letter's look-alikes from the bank.
+    func testG3WordsArtAndAvailability() throws {
+        let url = URL(fileURLWithPath: "Resources/LetterTap/starter-bank.json")
+        let bank = try LetterWordBank.load(url: url)
+        let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        let entries = raw["letters"] as! [String: [String: Any]]
+        let fixture = URL(fileURLWithPath: "Tests/VisaCoreTests/Fixtures/traditional-check/simplified-only.txt")
+        let simplified = Set(try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
+            .filter { !$0.hasPrefix("#") }.joined().filter { !$0.isWhitespace })
+        expectTrue(simplified.count > 2_000)
+        let words: [String: [String]] = [
+            "k": ["kite", "key", "kangaroo", "koala", "kettle", "kiwi", "kayak"],
+            "l": ["lion", "lorry", "leaf", "lemon", "lollipop", "lamp", "ladybird"],
+            "m": ["moon", "monkey", "mango", "milk", "mouse", "motorbike", "minibus"],
+            "n": ["nest", "net", "nose", "nut", "noodles", "necklace", "nurse", "newspaper"],
+            "o": ["octopus", "orange", "otter", "ox", "ostrich", "olive"]
+        ]
+        let glosses: [String: [String]] = [
+            "k": ["風箏", "鎖匙", "袋鼠", "樹熊", "水煲", "奇異果", "獨木舟"],
+            "l": ["獅子", "貨車", "樹葉", "檸檬", "波板糖", "枱燈", "瓢蟲"],
+            "m": ["月亮", "馬騮", "芒果", "牛奶", "老鼠", "電單車", "小巴"],
+            "n": ["鳥巢", "網", "鼻哥", "果仁", "麵", "頸鏈", "護士", "報紙"],
+            "o": ["八爪魚", "橙", "水獺", "牛", "鴕鳥", "橄欖"]
+        ]
+        let tiers: [String: [String]] = [
+            "k": ["core", "core", "core", "core", "core", "extra", "extra"],
+            "l": ["core", "core", "core", "core", "core", "core", "extra"],
+            "m": ["core", "core", "core", "core", "core", "core", "core"],
+            "n": ["core", "core", "core", "core", "core", "core", "extra", "extra"],
+            "o": ["core", "core", "core", "extra", "extra", "extra"]
+        ]
+        for letter in ["k", "l", "m", "n", "o"] {
+            let entry = entries[letter]!
+            let deck = bank.letters[letter]!.words!
+            expectEqual(deck.map(\.word), words[letter]!, "\(letter) words")
+            expectEqual(deck.map(\.glossZH), glosses[letter]!, "\(letter) glosses")
+            expectEqual(deck.map(\.tier), tiers[letter]!, "\(letter) tiers")
+            expectTrue((5...8).contains(deck.count), "\(letter): 5–8 words")
+            expectEqual(deck.filter { $0.anchor == true }.map(\.word), [words[letter]![0]])
+            expectEqual(entry["anchor"] as? String, words[letter]![0])
+            expectEqual(entry["status"] as? String, "full")
+            expectTrue(entry["candidates"] == nil && entry["anchor_gloss_zh"] == nil, "\(letter) is promoted like j")
+            expectEqual(entry["rhyme_en"] as? [String], TapLetterCopy.mnemonic(letter))
+            expectTrue(!(entry["hint_en"] as? String ?? "").isEmpty, "\(letter) hint")
+            expectEqual((entry["strokes"] as! [String: Int])["lwt"], LatinGlyphs.strokes(Character(letter)).count)
+            for word in deck {
+                expectEqual(word.id, "\(letter).\(word.word)")
+                expectEqual(word.imageID, "word.\(word.word)")
+                expectEqual(word.voiceKey, "word.\(word.word)")
+                expectEqual(word.highlight, [0, 1])
+                expectTrue(word.glossZH.unicodeScalars.allSatisfy { (0x3400...0x9FFF).contains($0.value) }, "CJK gloss \(word.id)")
+            }
+            for word in entry["words"] as! [[String: Any]] {
+                expectTrue(word["syllables"] is Int && word["theme"] is String && word["vehicle"] is Bool, "\(word["id"]!) fields")
+            }
+            // No Simplified-only character anywhere in the letter's entry (glosses, notes, hint, rhyme).
+            let text = String(decoding: try JSONSerialization.data(withJSONObject: entry), as: UTF8.self)
+            let found = text.filter { simplified.contains($0) }
+            expectTrue(found.isEmpty, "\(letter): Simplified \(found)")
+        }
+        expectTrue((entries["k"]!["note"] as? String ?? "").contains("No knife or knee"), "the silent-k guard stays")
+        // One emoji per pictured word; the gaps have none: no kayak (the canoe is not one), kettle or lamp emoji; the
+        // minibus emoji reads as a van as much as a minibus (and van is v's anchor); the goal net reads as a goal; no
+        // necklace (the beads are prayer beads); the health worker reads as a doctor; no ostrich emoji.
+        let pictures = [
+            "word.kite": "\u{1FA81}", "word.key": "\u{1F511}", "word.kangaroo": "\u{1F998}", "word.koala": "\u{1F428}",
+            "word.kiwi": "\u{1F95D}",
+            "word.lion": "\u{1F981}", "word.lorry": "\u{1F69B}", "word.leaf": "\u{1F341}", "word.lemon": "\u{1F34B}",
+            "word.lollipop": "\u{1F36D}", "word.ladybird": "\u{1F41E}",
+            "word.moon": "\u{1F319}", "word.monkey": "\u{1F412}", "word.mango": "\u{1F96D}", "word.milk": "\u{1F95B}",
+            "word.mouse": "\u{1F42D}", "word.motorbike": "\u{1F3CD}\u{FE0F}",
+            "word.nest": "\u{1FABA}", "word.nose": "\u{1F443}", "word.nut": "\u{1F330}", "word.noodles": "\u{1F35C}",
+            "word.newspaper": "\u{1F4F0}",
+            "word.octopus": "\u{1F419}", "word.orange": "\u{1F34A}", "word.otter": "\u{1F9A6}", "word.ox": "\u{1F402}",
+            "word.olive": "\u{1FAD2}"
+        ]
+        let gaps = ["word.kettle", "word.kayak", "word.lamp", "word.minibus", "word.net", "word.necklace", "word.nurse",
+                    "word.ostrich"]
+        for (id, emoji) in pictures { expectEqual(LetterWordArtCatalog.pictures[id], emoji, id) }
+        for id in gaps { expectFalse(LetterWordArtCatalog.contains(id), "\(id) is a recorded gap") }
+        let klmno = ["k", "l", "m", "n", "o"].flatMap { bank.letters[$0]!.words! }
+        expectEqual(Set(klmno.map(\.imageID)), Set(pictures.keys).union(gaps))
+        // Every picture belongs to a word in the bank (no orphan art).
+        let imageIDs = Set(bank.letters.values.flatMap { $0.words ?? [] }.map(\.imageID))
+        expectTrue(Set(LetterWordArtCatalog.pictures.keys).isSubset(of: imageIDs), "every picture has a word")
+        // Only pictured words are dealt: core words while learning, extras too once a letter is 熟緊.
+        let learning: [String: [String]] = [
+            "k": ["kite", "key", "kangaroo", "koala"], "l": ["lion", "lorry", "leaf", "lemon", "lollipop"],
+            "m": ["moon", "monkey", "mango", "milk", "mouse", "motorbike"], "n": ["nest", "nose", "nut", "noodles"],
+            "o": ["octopus", "orange", "otter"]
+        ]
+        let practising: [String: [String]] = [
+            "k": ["kite", "key", "kangaroo", "koala", "kiwi"], "l": ["lion", "lorry", "leaf", "lemon", "lollipop", "ladybird"],
+            "m": ["moon", "monkey", "mango", "milk", "mouse", "motorbike"], "n": ["nest", "nose", "nut", "noodles", "newspaper"],
+            "o": ["octopus", "orange", "otter", "ox", "olive"]
+        ]
+        for letter in ["k", "l", "m", "n", "o"] {
+            expectEqual(bank.usableWords(letter: letter, box: .learning, decks: .init()).map(\.word), learning[letter]!)
+            expectEqual(bank.usableWords(letter: letter, box: .practising, decks: .init()).map(\.word), practising[letter]!)
+            expectTrue(learning[letter]!.count >= 3, "\(letter): three pictured core words or more")
+            let assets = LetterAvailability.assets(for: letter)
+            expectTrue(assets.display && assets.trace && assets.judge && assets.guide && assets.mnemonic, "\(letter) assets")
+            let capability = LetterAvailability.check(letter: letter, bank: bank, decks: .init())
+            expectTrue(capability.canFind && capability.canWrite && capability.reason == nil, "\(letter) find and write")
+            var decks = LetterWordDecks()
+            for seed in 0..<20 {
+                let pair = bank.deal(letter: letter, box: .learning, seed: "g3-\(seed)", decks: &decks, now: Date())
+                expectEqual(pair.count, 2)
+                expectFalse(pair[0].id == pair[1].id)
+                expectTrue(pair.allSatisfy { LetterWordArtCatalog.contains($0.imageID) })
+            }
+            var fresh = LetterWordDecks()
+            expectEqual(bank.deal(letter: letter, box: .learning, seed: "g3-first", decks: &fresh, now: Date()).first?.word,
+                        words[letter]![0], "\(letter): the first deal leads with the pictured anchor")
+        }
+        // Additive confusables, each letter's bank list, on both boards; a k–o find board leads with them.
+        let deals = try String(contentsOfFile: "Sources/VisaCore/LetterDeals.swift", encoding: .utf8)
+        expectEqual(deals.components(separatedBy: "\"j\":\"ig\", \"k\":\"hx\", \"l\":\"it\", \"m\":\"nw\", \"o\":\"cae\"]").count, 3,
+                    "additive k/l/m/o confusables on both boards")
+        let code = ["k": "hx", "l": "it", "m": "nw", "o": "cae"]
+        for (letter, look) in code { expectEqual((entries[letter]!["confusables"] as! [String]).joined(), look, "\(letter) confusables") }
+        let legal = LetterAvailability.resolve(bank: bank, decks: .init()).filter { $0.value.canFind }.map(\.key)
+        expectEqual(legal.sorted().joined(), "abcdefghijklmno")
+        let leads = ["k": ["k", "h"], "l": ["l", "i"], "m": ["m", "n"], "n": ["n", "m", "h"], "o": ["o", "c", "a", "e"]]
+        for (letter, lead) in leads {
+            let board = LetterBoardBuilder.makeScoped(seed: "g3", target: letter, mirrorGuard: true, progress: .init(), legalLetters: legal)
+            expectEqual(board?.letters.count, 5)
+            expectEqual(board.map { Array($0.letters.prefix(lead.count)) }, lead, "\(letter) board leads with its look-alikes")
+        }
     }
 }

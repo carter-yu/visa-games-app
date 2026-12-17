@@ -120,7 +120,25 @@ extension TapLetterBoardTests {
         expectEqual(TapLetterCopy.mnemonic("h"), ["Down from the top…", "Back up, stop!", "Over the hill and down!"])
         expectEqual(TapLetterCopy.mnemonic("i"), ["Straight down!", "Now the dot!"])
         expectEqual(TapLetterCopy.mnemonic("j"), ["Straight down…", "Down low, and curl back!", "Now the dot!"])
-        expectTrue(TapLetterCopy.mnemonic("l").isEmpty, "no letter after j")
+        // G3: k, n and o are the design's rhymes (letter-tap §8.4); l and m are their guide lines (guide §9).
+        expectEqual(TapLetterCopy.mnemonic("k"), ["Down from the top!", "Kick in, kick out!"])
+        expectEqual(TapLetterCopy.mnemonic("l"), ["Straight down from the top!"])
+        expectEqual(TapLetterCopy.mnemonic("m"), ["Down, stop!", "Back up, over the hill…", "Back up, over again!"])
+        expectEqual(TapLetterCopy.mnemonic("n"), ["Down…", "Back up, stop!", "Over the hill and down!"])
+        expectEqual(TapLetterCopy.mnemonic("o"), ["Start at the top…", "Round and close it!"])
+        expectTrue(TapLetterCopy.mnemonic("p").isEmpty, "no letter after o")
+        // The hint's article is the bank's (letter-tap appendix A: "an" for a e f h i l m n o r s x): "Here's an l!",
+        // "Here's a u!" (you).
+        let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "Resources/LetterTap/starter-bank.json"))) as! [String: Any]
+        let entries = raw["letters"] as! [String: [String: Any]]
+        expectEqual(entries.count, 26)
+        for (letter, entry) in entries {
+            let article = entry["article"] as! String
+            expectEqual(TapLetterCopy.hint(letter), "Here's \(article) \(letter)!")
+        }
+        expectEqual(entries.filter { $0.value["article"] as? String == "an" }.keys.sorted().joined(), "aefhilmnorsx")
+        for letter in ["l", "m", "n"] { expectEqual(TapLetterCopy.hint(letter), "Here's an \(letter)!") }
+        expectEqual(TapLetterCopy.hint("u"), "Here's a u!")
         var writing = LetterWriteProgress()
         writing.record("d", clean: true)
         expectTrue(!writing.isLearned("d"))

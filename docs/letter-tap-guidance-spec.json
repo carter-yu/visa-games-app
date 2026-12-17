@@ -200,6 +200,55 @@
       "hopArcSide": "right",
       "lastStroke": {"zh": "", "zhSub": "", "en": "Last one: in and out!", "enSub": "jump across first"}
     },
+    "l": {
+      "beats": [
+        {"stroke": 0, "until": 1.0, "seconds": 1.2,
+         "zh": "", "zhSub": "", "en": "Straight down from the top!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "m": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [26, 270], "pass": 1}, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Down, stop!"},
+        {"stroke": 0, "until": {"point": [96, 270], "pass": 1}, "seconds": 1.9,
+         "zh": "", "zhSub": "", "en": "Back up, over the hill..."},
+        {"stroke": 0, "until": 1.0, "seconds": 1.9,
+         "zh": "", "zhSub": "", "en": "Back up, over again!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 0, "point": [26, 270], "pass": 1, "sign": "stop", "signAt": [-38, 262],
+         "zh": "", "zhSub": "", "en": "Stop! Back up!"},
+        {"stroke": 0, "point": [96, 270], "pass": 1, "sign": "stop", "signAt": [96, 334],
+         "zh": "", "zhSub": "", "en": "Stop! Back up!"}
+      ],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "n": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [44, 270], "pass": 1}, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Down, stop!"},
+        {"stroke": 0, "until": {"point": [44, 186], "pass": 2}, "seconds": 0.7,
+         "zh": "", "zhSub": "", "en": "Back up a bit..."},
+        {"stroke": 0, "until": 1.0, "seconds": 1.5,
+         "zh": "", "zhSub": "", "en": "Over the hill and down!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 0, "point": [44, 270], "pass": 1, "sign": "stop", "signAt": [-20, 262],
+         "zh": "", "zhSub": "", "en": "Stop! Back up!"}
+      ],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
     "o": {
       "beats": [
         {"stroke": 0, "until": {"point": [152, 200], "pass": 1}, "seconds": 1.5,

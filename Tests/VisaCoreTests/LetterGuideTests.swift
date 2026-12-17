@@ -23,7 +23,167 @@ final class LetterGuideTests {
                 expectTrue((440...840).contains(cue.signPoint.x) && (126...534).contains(cue.signPoint.y), "sign on board \(letter)")
             }
         }
-        expectTrue(LetterGuideData.letter("l") == nil, "unsupported letter")
+        expectTrue(LetterGuideData.letter("p") == nil, "unsupported letter") // l, m and n have guides since G3
+    }
+
+    /// G3 (design §8.4, guide §4 and §9): l is one beat; n is h's three beats from the middle line, with h's STOP at the
+    /// bottom; m is "Down, stop!" · "Back up, over the hill..." · "Back up, over again!" with a STOP at each bottom
+    /// turn-back (≥ 100 u apart). k and o keep their authored guides. Every line and sign follows the guide's rules.
+    func testKLMNOBeatsCuesAndSigns() {
+        guard let k = NumeralGuide(letter: "k"), let l = NumeralGuide(letter: "l"), let m = NumeralGuide(letter: "m"),
+              let n = NumeralGuide(letter: "n"), let o = NumeralGuide(letter: "o") else {
+            expectTrue(false, "k–o guides"); return
+        }
+        // k and o: unchanged.
+        expectEqual(k.spec.beats.map(\.line.en), ["Down from the top!", "Kick in, stop!", "Then kick out!"])
+        expectEqual(k.spec.beats.map(\.seconds), [1.2, 0.8, 0.8])
+        expectEqual(k.spec.beats.map(\.until), [nil, NumeralGuidePoint(x: 52, y: 208, pass: 1), nil])
+        expectEqual(k.spec.cues.map(\.point), [NumeralGuidePoint(x: 52, y: 208, pass: 1)])
+        expectEqual(k.spec.cues.map(\.signAt), [LineMatchPoint(x: -20, y: 214)])
+        expectEqual(k.spec.hop?.en, "Now kick in, kick out!")
+        expectEqual(k.spec.hopSide, .right)
+        expectEqual(k.spec.lastStroke?.en, "Last one: in and out!")
+        expectEqual(o.spec.beats.map(\.line.en), ["Round like a c...", "Up and close it!"])
+        expectEqual(o.spec.beats.map(\.seconds), [1.5, 0.7])
+        expectEqual(o.spec.beats.map(\.until), [NumeralGuidePoint(x: 152, y: 200, pass: 1), nil])
+        expectTrue(o.spec.cues.isEmpty && o.spec.hop == nil && o.spec.hopSide == nil && o.spec.lastStroke == nil)
+        // l: one straight beat from the top; no sign, hop or last-stroke line.
+        expectEqual(l.spec.beats.map(\.line.en), ["Straight down from the top!"])
+        expectEqual(l.spec.beats.map(\.seconds), [1.2])
+        expectEqual(l.spec.beats.map(\.until), [nil])
+        expectTrue(l.spec.cues.isEmpty && l.spec.hop == nil && l.spec.hopSide == nil && l.spec.lastStroke == nil)
+        // n: h's beats from the middle line, and h's STOP at the bottom.
+        expectEqual(n.spec.beats.map(\.line.en), ["Down, stop!", "Back up a bit...", "Over the hill and down!"])
+        expectEqual(n.spec.beats.map(\.seconds), [0.9, 0.7, 1.5])
+        expectEqual(n.spec.beats.map(\.until), [NumeralGuidePoint(x: 44, y: 270, pass: 1), NumeralGuidePoint(x: 44, y: 186, pass: 2), nil])
+        expectEqual(n.spec.cues.map(\.point), [NumeralGuidePoint(x: 44, y: 270, pass: 1)])
+        expectEqual(n.spec.cues.map(\.signAt), [LineMatchPoint(x: -20, y: 262)])
+        // m: one beat to each bottom turn-back, then over again to the end; a STOP at each turn-back. The second sign
+        // sits under the middle stick, where the car is heading (left or right of it is the letter itself).
+        expectEqual(m.spec.beats.map(\.line.en), ["Down, stop!", "Back up, over the hill...", "Back up, over again!"])
+        expectEqual(m.spec.beats.map(\.seconds), [0.9, 1.9, 1.9])
+        expectEqual(m.spec.beats.map(\.until), [NumeralGuidePoint(x: 26, y: 270, pass: 1), NumeralGuidePoint(x: 96, y: 270, pass: 1), nil])
+        expectEqual(m.spec.cues.map(\.point), [NumeralGuidePoint(x: 26, y: 270, pass: 1), NumeralGuidePoint(x: 96, y: 270, pass: 1)])
+        expectEqual(m.spec.cues.map(\.signAt), [LineMatchPoint(x: -38, y: 262), LineMatchPoint(x: 96, y: 334)])
+        for guide in [l, m, n] {
+            expectTrue(guide.spec.hop == nil && guide.spec.hopSide == nil && guide.spec.lastStroke == nil, "one line: \(guide.glyphKey)")
+            expectEqual(guide.spec.merge.en, "Your turn!")
+            for cue in guide.spec.cues {
+                expectEqual(cue.sign, .stop)
+                expectEqual(cue.stroke, 0)
+                expectEqual(cue.line.en, TapLetterCopy.cueBackUp, "the bottom turn-back line (b, h, m, n)")
+            }
+        }
+        // The beats and STOPs end exactly on the turn-backs; m's two STOPs are ≥ 100 u apart (cue lines interrupt).
+        for guide in [m, n] {
+            let path = guide.paths[0]
+            expectEqual(guide.cues.count, path.cusps.count)
+            for (cue, cusp) in zip(guide.cues, path.cusps) { expectEqual(cue.distance, cusp, accuracy: 0.5) }
+            expectEqual(guide.beats[0].end, path.cusps[0], accuracy: 0.5)
+        }
+        expectEqual(m.beats[1].end, m.paths[0].cusps[1], accuracy: 0.5)
+        expectEqual(m.beats[2].end, m.paths[0].length, accuracy: 0.01)
+        expectTrue(m.cues[1].distance - m.cues[0].distance >= 100)
+        expectEqual(n.beats[1].end, n.paths[0].cusps[0] + 84, accuracy: 1) // back up to the hill, as on h
+        // Guide rules (§4): lines ≤ 28 characters, ASCII, English only; each sign centre 64 glyph units from every centre
+        // line (13 u clear of the lane ink, as on a, b, d, e, h and k) and on the writing board.
+        for guide in [k, l, m, n, o] {
+            let lines = guide.spec.beats.map(\.line) + guide.spec.cues.map(\.line) + [guide.spec.merge]
+                + [guide.spec.hop, guide.spec.lastStroke].compactMap { $0 }
+            for line in lines {
+                expectTrue(line.en.count <= 28 && line.en.allSatisfy(\.isASCII) && line.zh.isEmpty && line.zhSub.isEmpty,
+                           "\(guide.glyphKey) line \(line.en)")
+            }
+            for cue in guide.cues {
+                let nearest = guide.paths.flatMap(\.points).map { $0.distance(to: cue.signPoint) }.min() ?? 0
+                expectTrue(nearest >= 63.5, "\(guide.glyphKey) sign clear of the lane (\(nearest))")
+                expectTrue((440...840).contains(cue.signPoint.x) && (126...534).contains(cue.signPoint.y), "\(guide.glyphKey) sign on board")
+            }
+        }
+        // The demo: l drives once; m says three lines and passes each turn-back as a beat ends (no pause there, as on
+        // b and h); the car is on each turn-back when the next line starts.
+        let lDemo = TapCountDemoTimeline(guide: l)
+        expectEqual(lDemo.beatStarts, [0])
+        expectEqual(lDemo.mergeStart, 1.2, accuracy: 0.001)
+        let mDemo = TapCountDemoTimeline(guide: m)
+        expectEqual(mDemo.beatStarts.count, 3)
+        expectFalse(mDemo.steps.contains { if case .pause = $0.step { return true } else { return false } })
+        expectFalse(mDemo.steps.contains { if case .hop = $0.step { return true } else { return false } })
+        expectEqual(mDemo.mergeStart, 4.7, accuracy: 0.001)
+        for (index, cusp) in m.paths[0].cusps.enumerated() {
+            let pose = mDemo.pose(at: mDemo.beatStarts[index + 1])
+            expectTrue((pose?.point.distance(to: m.paths[0].point(at: cusp)) ?? 99) <= 1, "m demo at turn-back \(index + 1)")
+        }
+        // A stall at m's first turn-back says the beat ahead and its ghost runs to the second; at the second, to the end.
+        let shape = ShapeTraceShape(slot: "letter", kind: .numeral, strokes: m.paths, colorIndex: 0,
+                                    frame: LineMatchRect(x: 545, y: 142, width: 190, height: 380))
+        var trace = ShapeTraceBoard(question: ShapeTraceQuestion(itemID: "m", kind: .tapLetterWrite, level: .l2,
+            scene: .numeralBoard, shift: 0, big: true, slant: false, shapes: [shape], laneWidth: LatinGlyphs.laneWidth,
+            promptKey: "", promptTraditionalChinese: "", promptEnglish: ""))
+        let path = m.paths[0]
+        let plan = TapCountGuidePlan(level: .standard, learned: false)
+        var clock = 1.0
+        _ = trace.penDown(at: path.start, now: clock)
+        var d = 0.0
+        for (index, cusp) in path.cusps.enumerated() {
+            while d < cusp {
+                d = min(d + 6, cusp)
+                clock += 0.02
+                _ = trace.penMove(to: path.point(at: d), now: clock)
+            }
+            // Turned back (within half the corridor of the tip, as on h): the STOP for this turn-back shows.
+            expectTrue(trace.progress >= cusp - 0.5 && trace.progress <= cusp + trace.corridorHalfWidth, "m turns back at \(cusp)")
+            expectEqual(TapCountGuideCoach.activeCue(guide: m, trace: trace)?.index, index, "m STOP \(index + 1) shows at its turn-back")
+            let held = trace.lastProgressAt ?? clock
+            let help = TapCountGuideCoach.help(plan: plan, guide: m, trace: trace, readyAt: 1, now: held + 2.1)
+            if case let .stall(stroke, from, to, _) = help {
+                expectEqual(stroke, 0)
+                expectEqual(from, trace.progress, accuracy: 0.001)
+                expectEqual(to, index == 0 ? path.cusps[1] : path.length, accuracy: 0.5)
+            } else { expectTrue(false, "2 s stall at m's turn-back \(index + 1)") }
+            let ahead = m.beats.firstIndex { $0.stroke == trace.strokeIndex && $0.end > trace.progress + 10 }
+            expectEqual(ahead.map { m.spec.beats[$0].line.en }, index == 0 ? "Back up, over the hill..." : "Back up, over again!")
+            clock = held + 2.2
+        }
+    }
+
+    /// The generated `LetterGuideData` is the spec, letter by letter (`scripts/letter_guidance_spec_to_swift.py`): every
+    /// supported letter is generated, and the script's LETTERS lists exactly the supported letters.
+    func testGeneratedGuideMatchesTheSpec() throws {
+        let spec = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "docs/letter-tap-guidance-spec.json"))) as! [String: Any]
+        let letters = spec["letters"] as! [String: [String: Any]]
+        func line(_ any: Any?) -> TapCountGuideLine? {
+            guard let d = any as? [String: Any] else { return nil }
+            return TapCountGuideLine(zh: d["zh"] as? String ?? "", zhSub: d["zhSub"] as? String ?? "",
+                                     en: d["en"] as! String, enSub: d["enSub"] as? String ?? "")
+        }
+        func point(_ any: Any?, pass: Any?) -> NumeralGuidePoint {
+            let xy = any as! [Double]
+            return NumeralGuidePoint(x: xy[0], y: xy[1], pass: pass as? Int ?? 1)
+        }
+        for letter in LatinGlyphs.supported {
+            guard let entry = letters[String(letter)] else { expectTrue(false, "spec for \(letter)"); continue }
+            let beats = (entry["beats"] as! [[String: Any]]).map { b -> NumeralGuideBeatSpec in
+                let until = b["until"] as? [String: Any]
+                return NumeralGuideBeatSpec(stroke: b["stroke"] as! Int, until: until.map { point($0["point"], pass: $0["pass"]) },
+                                            seconds: b["seconds"] as! Double, line: line(b)!)
+            }
+            let cues = (entry["cues"] as! [[String: Any]]).map { c -> NumeralGuideCueSpec in
+                let at = c["signAt"] as! [Double]
+                return NumeralGuideCueSpec(stroke: c["stroke"] as! Int, point: point(c["point"], pass: c["pass"]),
+                                           sign: NumeralCueSign(rawValue: c["sign"] as! String)!,
+                                           signAt: LineMatchPoint(x: at[0], y: at[1]), line: line(c)!)
+            }
+            let expected = NumeralGuideSpec(numeral: 0, beats: beats, merge: line(entry["merge"])!, cues: cues,
+                                            hop: line(entry["hop"]), hopSide: (entry["hopArcSide"] as? String).flatMap(TapCountHopSide.init),
+                                            lastStroke: line(entry["lastStroke"]))
+            expectTrue(LetterGuideData.letter(letter) == expected, "generated guide for \(letter) is the spec's")
+        }
+        let script = try String(contentsOfFile: "scripts/letter_guidance_spec_to_swift.py", encoding: .utf8)
+        expectTrue(script.contains("LETTERS = \"\(String(LatinGlyphs.supported))\"\n"), "the generator writes every supported letter")
+        let data = try String(contentsOfFile: "Sources/VisaCore/LetterGuideData.swift", encoding: .utf8)
+        expectTrue(data.hasPrefix("// GENERATED by scripts/letter_guidance_spec_to_swift.py from docs/letter-tap-guidance-spec.json."))
+        expectEqual(data.components(separatedBy: "        case \"").count - 1, LatinGlyphs.supported.count)
     }
 
     /// F2 (brief letter-fj §3): i and j are a body, a hop up and a dot the demo car taps; no STOP or ahead sign.

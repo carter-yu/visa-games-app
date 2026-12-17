@@ -71,8 +71,8 @@ public enum LetterAvailability {
                 (cap.canWrite ? ["find", "write"] : ["find"]) : [],
                 reason: !cap.canFind ? "字母卡未準備好" : !cap.canWrite ? "未有寫字指引" : nil))
         })
-        // Mockup 01: headline = the ready letters, sub-line = "ABC group · 5 letters".
-        let presets = ["abcde", "fghij"].map { group in
+        // Mockup 01: headline = the ready letters, sub-line = "ABC group · 5 letters". G3 adds klmno.
+        let presets = ["abcde", "fghij", "klmno"].map { group in
             PracticePickerPreset(id: group, label: group.map(String.init).joined(separator: " "),
                                  subtitle: "ABC group · \(group.count) letters", listsItems: true,
                                  itemIDs: group.map(String.init))

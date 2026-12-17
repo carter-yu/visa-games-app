@@ -24,7 +24,17 @@ public enum LetterWordArtCatalog {
         "word.helicopter":"🚁", "word.hen":"🐔", "word.hippo":"🦛",
         "word.insect":"🪲", "word.iguana":"🦎",
         "word.jet":"✈️", "word.juice":"🧃", "word.jellyfish":"🪼",
-        "word.jigsaw":"🧩"
+        "word.jigsaw":"🧩",
+        "word.kite":"🪁", "word.key":"🔑", "word.kangaroo":"🦘", "word.koala":"🐨",
+        "word.kiwi":"🥝",
+        "word.lion":"🦁", "word.lorry":"🚛", "word.leaf":"🍁", "word.lemon":"🍋",
+        "word.lollipop":"🍭", "word.ladybird":"🐞",
+        "word.moon":"🌙", "word.monkey":"🐒", "word.mango":"🥭", "word.milk":"🥛",
+        "word.mouse":"🐭", "word.motorbike":"🏍️",
+        "word.nest":"🪺", "word.nose":"👃", "word.nut":"🌰", "word.noodles":"🍜",
+        "word.newspaper":"📰",
+        "word.octopus":"🐙", "word.orange":"🍊", "word.otter":"🦦", "word.ox":"🐂",
+        "word.olive":"🫒"
     ]
     public static func contains(_ id: String) -> Bool { pictures[id] != nil }
 }
