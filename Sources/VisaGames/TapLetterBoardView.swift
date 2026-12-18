@@ -210,10 +210,13 @@ private struct TapLetterStageContent: View {
                     VStack(spacing: metrics.u(5)) {
                         LetterWordArt(imageID: word.imageID)
                             .frame(width: metrics.u(110), height: metrics.u(105))
+                        // G5: the glyph sits where the word's highlight is (x at the end of box).
+                        let text = word.cardText
                         HStack(spacing: 0) {
+                            if !text.before.isEmpty { CanvasText(text.before, size: 29, weight: 900) }
                             LatinLetterGlyph(letter: board.deal.target, ink: Color(hex: 0x168F96), lineWidth: 31)
                                 .frame(width: metrics.u(28), height: metrics.u(55))
-                            CanvasText(String(word.word.dropFirst()), size: 29, weight: 900)
+                            if !text.after.isEmpty { CanvasText(text.after, size: 29, weight: 900) }
                         }
                     }
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
@@ -294,7 +297,7 @@ private extension Collection {
     subscript(safe index: Index) -> Element? { indices.contains(index) ? self[index] : nil }
 }
 
-/// Each approved a–j word has its own image ID; unknown IDs show a safe picture placeholder.
+/// Each approved a–z word has its own image ID; unknown IDs show a safe picture placeholder.
 struct LetterWordArt: View {
     let imageID: String
 

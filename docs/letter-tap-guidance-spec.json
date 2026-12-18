@@ -200,6 +200,55 @@
       "hopArcSide": "right",
       "lastStroke": {"zh": "", "zhSub": "", "en": "Last one: in and out!", "enSub": "jump across first"}
     },
+    "l": {
+      "beats": [
+        {"stroke": 0, "until": 1.0, "seconds": 1.2,
+         "zh": "", "zhSub": "", "en": "Straight down from the top!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "m": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [26, 270], "pass": 1}, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Down, stop!"},
+        {"stroke": 0, "until": {"point": [96, 270], "pass": 1}, "seconds": 1.9,
+         "zh": "", "zhSub": "", "en": "Back up, over the hill..."},
+        {"stroke": 0, "until": 1.0, "seconds": 1.9,
+         "zh": "", "zhSub": "", "en": "Back up, over again!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 0, "point": [26, 270], "pass": 1, "sign": "stop", "signAt": [-38, 262],
+         "zh": "", "zhSub": "", "en": "Stop! Back up!"},
+        {"stroke": 0, "point": [96, 270], "pass": 1, "sign": "stop", "signAt": [96, 334],
+         "zh": "", "zhSub": "", "en": "Stop! Back up!"}
+      ],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "n": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [44, 270], "pass": 1}, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Down, stop!"},
+        {"stroke": 0, "until": {"point": [44, 186], "pass": 2}, "seconds": 0.7,
+         "zh": "", "zhSub": "", "en": "Back up a bit..."},
+        {"stroke": 0, "until": 1.0, "seconds": 1.5,
+         "zh": "", "zhSub": "", "en": "Over the hill and down!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 0, "point": [44, 270], "pass": 1, "sign": "stop", "signAt": [-20, 262],
+         "zh": "", "zhSub": "", "en": "Stop! Back up!"}
+      ],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
     "o": {
       "beats": [
         {"stroke": 0, "until": {"point": [152, 200], "pass": 1}, "seconds": 1.5,
@@ -212,6 +261,88 @@
       "hop": null,
       "hopArcSide": null,
       "lastStroke": null
+    },
+    "p": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [44, 350], "pass": 1}, "seconds": 1.2,
+         "zh": "", "zhSub": "", "en": "Down low, stop!"},
+        {"stroke": 0, "until": {"point": [44, 186], "pass": 2}, "seconds": 1.2,
+         "zh": "", "zhSub": "", "en": "Back up a bit..."},
+        {"stroke": 0, "until": 1.0, "seconds": 1.7,
+         "zh": "", "zhSub": "", "en": "Round the tummy!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 0, "point": [44, 350], "pass": 1, "sign": "stop", "signAt": [-20, 342],
+         "zh": "", "zhSub": "", "en": "Stop! Back up!"}
+      ],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "q": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [146, 226], "pass": 1}, "seconds": 1.6,
+         "zh": "", "zhSub": "", "en": "Round like a c..."},
+        {"stroke": 0, "until": {"point": [148, 130], "pass": 1}, "seconds": 0.8,
+         "zh": "", "zhSub": "", "en": "Up the side, stop!"},
+        {"stroke": 0, "until": 1.0, "seconds": 1.2,
+         "zh": "", "zhSub": "", "en": "Down low, and flick!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 0, "point": [148, 130], "pass": 1, "sign": "stop", "signAt": [212, 126],
+         "zh": "", "zhSub": "", "en": "Stop! Now straight down!"}
+      ],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "r": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [54, 270], "pass": 1}, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Down, stop!"},
+        {"stroke": 0, "until": {"point": [54, 186], "pass": 2}, "seconds": 0.7,
+         "zh": "", "zhSub": "", "en": "Back up a bit..."},
+        {"stroke": 0, "until": 1.0, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Over a little hill!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 0, "point": [54, 270], "pass": 1, "sign": "stop", "signAt": [-10, 262],
+         "zh": "", "zhSub": "", "en": "Stop! Back up!"}
+      ],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "s": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [52, 166], "pass": 1}, "seconds": 0.8,
+         "zh": "", "zhSub": "", "en": "Round like a c..."},
+        {"stroke": 0, "until": {"point": [140, 234], "pass": 1}, "seconds": 0.8,
+         "zh": "", "zhSub": "", "en": "Slide across..."},
+        {"stroke": 0, "until": 1.0, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Round the other way!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "t": {
+      "beats": [
+        {"stroke": 0, "until": 1.0, "seconds": 1.1,
+         "zh": "", "zhSub": "", "en": "Straight down!"},
+        {"stroke": 1, "until": 1.0, "seconds": 0.8,
+         "zh": "", "zhSub": "", "en": "Across!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [],
+      "hop": {"zh": "", "zhSub": "", "en": "Now cross it!"},
+      "hopArcSide": "left",
+      "lastStroke": {"zh": "", "zhSub": "", "en": "Last one: across!", "enSub": "jump across first"}
     },
     "u": {
       "beats": [
@@ -226,6 +357,100 @@
       "cues": [
         {"stroke": 0, "point": [148, 130], "pass": 1, "sign": "stop", "signAt": [212, 126],
          "zh": "", "zhSub": "", "en": "Stop! Now straight down!"}
+      ],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "v": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [96, 270], "pass": 1}, "seconds": 1.0,
+         "zh": "", "zhSub": "", "en": "Slide down, stop!"},
+        {"stroke": 0, "until": 1.0, "seconds": 1.0,
+         "zh": "", "zhSub": "", "en": "Then slide up!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 0, "point": [96, 270], "pass": 1, "sign": "stop", "signAt": [96, 334],
+         "zh": "", "zhSub": "", "en": "Stop! Now slide up!"}
+      ],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "w": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [61, 270], "pass": 1}, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Slide down, stop!"},
+        {"stroke": 0, "until": {"point": [96, 130], "pass": 1}, "seconds": 0.8,
+         "zh": "", "zhSub": "", "en": "Slide up..."},
+        {"stroke": 0, "until": {"point": [131, 270], "pass": 1}, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Down again, stop!"},
+        {"stroke": 0, "until": 1.0, "seconds": 0.9,
+         "zh": "", "zhSub": "", "en": "Then up again!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 0, "point": [61, 270], "pass": 1, "sign": "stop", "signAt": [61, 334],
+         "zh": "", "zhSub": "", "en": "Stop! Now slide up!"},
+        {"stroke": 0, "point": [131, 270], "pass": 1, "sign": "stop", "signAt": [131, 334],
+         "zh": "", "zhSub": "", "en": "Stop! Now up again!"}
+      ],
+      "hop": null,
+      "hopArcSide": null,
+      "lastStroke": null
+    },
+    "x": {
+      "beats": [
+        {"stroke": 0, "until": 1.0, "seconds": 1.1,
+         "zh": "", "zhSub": "", "en": "Slide down!"},
+        {"stroke": 1, "until": {"point": [96, 200], "pass": 1}, "seconds": 0.8,
+         "zh": "", "zhSub": "", "en": "Down to the middle..."},
+        {"stroke": 1, "until": 1.0, "seconds": 0.8,
+         "zh": "", "zhSub": "", "en": "Then all the way down!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 1, "point": [96, 200], "pass": 1, "sign": "ahead", "signAt": [16, 200],
+         "zh": "", "zhSub": "", "en": "Keep going, cross over!"}
+      ],
+      "hop": {"zh": "", "zhSub": "", "en": "Now the other way!"},
+      "hopArcSide": "right",
+      "lastStroke": {"zh": "", "zhSub": "", "en": "Last one: slide down!", "enSub": "jump up first"}
+    },
+    "y": {
+      "beats": [
+        {"stroke": 0, "until": 1.0, "seconds": 1.0,
+         "zh": "", "zhSub": "", "en": "Little slide down!"},
+        {"stroke": 1, "until": {"point": [96, 270], "pass": 1}, "seconds": 1.0,
+         "zh": "", "zhSub": "", "en": "Big slide down..."},
+        {"stroke": 1, "until": 1.0, "seconds": 0.7,
+         "zh": "", "zhSub": "", "en": "Then down low!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 1, "point": [96, 270], "pass": 1, "sign": "ahead", "signAt": [10, 310],
+         "zh": "", "zhSub": "", "en": "Keep going, down low!"}
+      ],
+      "hop": {"zh": "", "zhSub": "", "en": "Now a big slide!"},
+      "hopArcSide": "right",
+      "lastStroke": {"zh": "", "zhSub": "", "en": "Last one: big slide!", "enSub": "jump up first"}
+    },
+    "z": {
+      "beats": [
+        {"stroke": 0, "until": {"point": [148, 130], "pass": 1}, "seconds": 0.8,
+         "zh": "", "zhSub": "", "en": "Across, stop!"},
+        {"stroke": 0, "until": {"point": [44, 270], "pass": 1}, "seconds": 1.1,
+         "zh": "", "zhSub": "", "en": "Slide down, stop!"},
+        {"stroke": 0, "until": 1.0, "seconds": 0.8,
+         "zh": "", "zhSub": "", "en": "Then across!"}
+      ],
+      "merge": {"zh": "", "zhSub": "", "en": "Your turn!"},
+      "cues": [
+        {"stroke": 0, "point": [148, 130], "pass": 1, "sign": "stop", "signAt": [212, 126],
+         "zh": "", "zhSub": "", "en": "Stop! Now slide down!"},
+        {"stroke": 0, "point": [44, 270], "pass": 1, "sign": "stop", "signAt": [-20, 262],
+         "zh": "", "zhSub": "", "en": "Stop! Now across!"}
       ],
       "hop": null,
       "hopArcSide": null,

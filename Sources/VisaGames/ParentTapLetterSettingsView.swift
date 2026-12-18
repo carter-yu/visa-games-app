@@ -336,7 +336,8 @@ struct ParentTapLetterSettingsView: View {
                         Self.badge(for: availability)
                     }, capabilityLegend: [Self.findAndWriteBadge, Self.findOnlyBadge],
                     columns: Self.columns,
-                    primaryPresetCount: 3, secondaryPresetTitle: "按學校次序", secondaryPresetEnglish: "School sequence",
+                    primaryPresetCount: 6, secondaryPresetTitle: "按學校次序", secondaryPresetEnglish: "School sequence",
+                    primaryRowSlots: 5,
                     placeholderAction: ParentPickerPlaceholderAction(
                         title: "睇吓練習建議", subtitle: "Review suggestions", note: "呢個版本未有 · Not in this build",
                         help: "呢個版本未有練習建議。/ Review suggestions aren't available in this build."),
@@ -346,8 +347,9 @@ struct ParentTapLetterSettingsView: View {
                 belowGrid(sections, interactive: true)
             } else if state.isLoading {
                 // Build 80 (UX n2): the whole loaded card structure, drawn from the saved settings
-                // the draft will start from, so loading → loaded keeps one height.
-                ParentPracticeItemPickerPlaceholder(itemCount: Self.letterCount, columns: Self.columns, presetCount: 4,
+                // the draft will start from, so loading → loaded keeps one height (G5: the same two preset rows).
+                ParentPracticeItemPickerPlaceholder(itemCount: Self.letterCount, columns: Self.columns, presetCount: 7,
+                                                    rowSlots: 5,
                                                     message: LetterPickerStatus.loadingLetters,
                                                     english: LetterPickerStatus.loadingLettersEnglish)
                 belowGrid(provisionalSections, interactive: false)
@@ -657,8 +659,8 @@ struct ParentTapLetterSettingsView: View {
 }
 
 /// Parent-only letter symbol (build 80). Letters with authored centre lines use the same
-/// `LatinLetterGlyph` as before. The 13 letters without paths (l m n p q r s t v w x y z)
-/// would draw nothing, so parent tiles and chips show them in the app's rounded font instead.
+/// `LatinLetterGlyph` as before. Since G5 all 26 letters have paths; anything without them
+/// would draw nothing, so parent tiles and chips would show it in the app's rounded font instead.
 /// Child boards keep `LatinLetterGlyph`; readiness never looks at this view.
 struct ParentLetterSymbol: View {
     let letter: String

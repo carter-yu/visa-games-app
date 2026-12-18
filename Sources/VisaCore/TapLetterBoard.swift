@@ -48,7 +48,9 @@ public enum TapLetterCopy {
     public static func idle(_ x: String) -> String { "Find the letter \(x)!" }
     public static func remaining(_ count: Int) -> String { count == 0 ? "All found!" : "\(count) more to find" }
     public static func wrong(_ y: String) -> String { "That's \(y)." }
-    public static func hint(_ x: String) -> String { "Here's \("aeiou".contains(x) ? "an" : "a") \(x)!" }
+    /// "an" before a letter whose name starts with a vowel sound (letter-tap appendix A; the bank's `article`):
+    /// "Here's an l!", "Here's a u!" (G3; it was "an" for the vowels only).
+    public static func hint(_ x: String) -> String { "Here's \("aefhilmnorsx".contains(x) ? "an" : "a") \(x)!" }
     public static func allFound(_ x: String, _ first: String, _ second: String) -> String {
         "\(x) is for \(first) and \(second)!"
     }

@@ -15,6 +15,19 @@ public struct LetterWord: Codable, Equatable, Sendable {
     }
 }
 
+extension LetterWord {
+    /// The flipped card's text either side of the teal target glyph, from `highlight` (design §7.1): dog is ("", "og");
+    /// an x word has its x at the end or in the middle, so box is ("bo", "") and taxi ("ta", "i") (Letters G5).
+    public var cardText: (before: String, after: String) {
+        let letters = Array(word)
+        guard highlight.count == 2, highlight[0] >= 0, highlight[0] < letters.count else {
+            return ("", String(word.dropFirst()))
+        }
+        let end = min(letters.count, highlight[0] + max(1, highlight[1]))
+        return (String(letters[..<highlight[0]]), String(letters[end...]))
+    }
+}
+
 public struct LetterWordEntry: Codable, Sendable {
     public let status: String
     public let anchor: String

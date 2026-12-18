@@ -194,16 +194,27 @@ struct ParentPracticeItemPicker<Symbol: View>: View {
     let primaryPresetCount: Int
     let secondaryPresetTitle: String
     let secondaryPresetEnglish: String
+    /// Equal-width slots per primary row (letters G5: five ABC groups fill the first row, so 近 90 日練過 and the
+    /// placeholder start a second one); nil keeps every primary preset in one row.
+    var primaryRowSlots: Int? = nil
     var placeholderAction: ParentPickerPlaceholderAction? = nil
     var onReplace: (PracticePickerPresetPreview, String) -> Void
     @State private var previewID: String? = nil
     @State private var showSecondaryPresets = false
 
     var body: some View {
+        let primary = Array(model.presets.prefix(primaryPresetCount))
+        let primarySlots = primary.count + (placeholderAction == nil ? 0 : 1)
+        let rowSlots = max(1, primaryRowSlots ?? primarySlots)
+        let primaryRows = max(1, (primarySlots + rowSlots - 1) / rowSlots)
         VStack(alignment: .leading, spacing: ParentPickerMetrics.sectionSpacing) {
-            presetRow(Array(model.presets.prefix(primaryPresetCount)),
-                      slots: primaryPresetCount + (placeholderAction == nil ? 0 : 1),
-                      placeholder: placeholderAction)
+            // The placeholder closes the last primary row; empty slots keep its buttons as wide as the row above.
+            VStack(alignment: .leading, spacing: ParentPickerMetrics.presetSpacing) {
+                ForEach(0..<primaryRows, id: \.self) { row in
+                    presetRow(Array(primary.dropFirst(row * rowSlots).prefix(rowSlots)), slots: rowSlots,
+                              placeholder: row == primaryRows - 1 ? placeholderAction : nil)
+                }
+            }
             if model.presets.count > primaryPresetCount {
                 ParentDisclosureButton(title: secondaryPresetTitle, english: secondaryPresetEnglish,
                                        isOpen: showSecondaryPresets) {
@@ -238,7 +249,8 @@ struct ParentPracticeItemPicker<Symbol: View>: View {
 
     // MARK: Presets
 
-    /// Equal-width chunky buttons; empty slots keep a short last row aligned with the row above.
+    /// Equal-width chunky buttons; empty slots keep a short last row aligned with the row above, at the buttons' fixed
+    /// height (0.43.9: an open-ended empty slot took spare height and left blank space around the letters' second row).
     private func presetRow(_ presets: [PracticePickerPreset], slots: Int,
                            placeholder: ParentPickerPlaceholderAction?) -> some View {
         let used = presets.count + (placeholder == nil ? 0 : 1)
@@ -250,7 +262,7 @@ struct ParentPracticeItemPicker<Symbol: View>: View {
                 placeholderButton(placeholder)
             }
             ForEach(0..<max(0, slots - used), id: \.self) { _ in
-                Color.clear.frame(maxWidth: .infinity, minHeight: 1)
+                Color.clear.frame(maxWidth: .infinity).frame(height: ParentPickerMetrics.presetHeight)
             }
         }
     }
@@ -500,19 +512,31 @@ struct ParentPracticeItemPickerPlaceholder: View {
     let itemCount: Int
     let columns: Int
     let presetCount: Int
+    /// The loaded picker's `primaryRowSlots` (letters G5: two rows of five); nil keeps one row of `presetCount`.
+    var rowSlots: Int? = nil
     let message: String
     let english: String
 
     var body: some View {
         let columns = max(1, self.columns)
         let dashed = StrokeStyle(lineWidth: 2, dash: [5, 4])
+        let presets = max(1, presetCount)
+        let perRow = max(1, rowSlots ?? presets)
         VStack(alignment: .leading, spacing: ParentPickerMetrics.sectionSpacing) {
-            HStack(spacing: ParentPickerMetrics.presetSpacing) {
-                ForEach(0..<max(1, presetCount), id: \.self) { _ in
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(Color.inkSoft.opacity(0.5), style: dashed)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: ParentPickerMetrics.presetHeight)
+            VStack(alignment: .leading, spacing: ParentPickerMetrics.presetSpacing) {
+                ForEach(0..<((presets + perRow - 1) / perRow), id: \.self) { row in
+                    HStack(spacing: ParentPickerMetrics.presetSpacing) {
+                        ForEach(0..<perRow, id: \.self) { slot in
+                            if row * perRow + slot < presets {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .strokeBorder(Color.inkSoft.opacity(0.5), style: dashed)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: ParentPickerMetrics.presetHeight)
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity).frame(height: ParentPickerMetrics.presetHeight)
+                            }
+                        }
+                    }
                 }
             }
             Color.clear.frame(height: ParentPickerMetrics.disclosureHeight)

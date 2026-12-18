@@ -120,7 +120,56 @@ extension TapLetterBoardTests {
         expectEqual(TapLetterCopy.mnemonic("h"), ["Down from the top…", "Back up, stop!", "Over the hill and down!"])
         expectEqual(TapLetterCopy.mnemonic("i"), ["Straight down!", "Now the dot!"])
         expectEqual(TapLetterCopy.mnemonic("j"), ["Straight down…", "Down low, and curl back!", "Now the dot!"])
-        expectTrue(TapLetterCopy.mnemonic("l").isEmpty, "no letter after j")
+        // G3: k, n and o are the design's rhymes (letter-tap §8.4); l and m are their guide lines (guide §9).
+        expectEqual(TapLetterCopy.mnemonic("k"), ["Down from the top!", "Kick in, kick out!"])
+        expectEqual(TapLetterCopy.mnemonic("l"), ["Straight down from the top!"])
+        expectEqual(TapLetterCopy.mnemonic("m"), ["Down, stop!", "Back up, over the hill…", "Back up, over again!"])
+        expectEqual(TapLetterCopy.mnemonic("n"), ["Down…", "Back up, stop!", "Over the hill and down!"])
+        expectEqual(TapLetterCopy.mnemonic("o"), ["Start at the top…", "Round and close it!"])
+        // G4: p, s and t are the design's rhymes (letter-tap §8.4); q is g's rhyme with q's flick and r is n's with a
+        // little hill (guide §9).
+        expectEqual(TapLetterCopy.mnemonic("p"), ["Dive down to the bottom…", "Back up, stop!", "Round the tummy!"])
+        expectEqual(TapLetterCopy.mnemonic("q"), ["Round like a c…", "Up, stop!", "Down, and flick!"])
+        expectEqual(TapLetterCopy.mnemonic("r"), ["Down…", "Back up, stop!", "Over a little hill!"])
+        expectEqual(TapLetterCopy.mnemonic("s"), ["Round like a c…", "Slide across…", "Round the other way!"])
+        expectEqual(TapLetterCopy.mnemonic("t"), ["Straight down!", "Cross it!"])
+        // G5: u is the design's rhyme (letter-tap §8.4); v, w and z are their guide lines (guide §9) and x and y one line
+        // per stroke, as k and t.
+        expectEqual(TapLetterCopy.mnemonic("u"), ["Down and round…", "Up, stop!", "And down!"])
+        expectEqual(TapLetterCopy.mnemonic("v"), ["Slide down, stop!", "Then slide up!"])
+        expectEqual(TapLetterCopy.mnemonic("w"), ["Slide down, stop!", "Slide up…", "Down again, stop!", "Then up again!"])
+        expectEqual(TapLetterCopy.mnemonic("x"), ["Slide down!", "Now the other way!"])
+        expectEqual(TapLetterCopy.mnemonic("y"), ["Little slide down!", "Big slide, down low!"])
+        expectEqual(TapLetterCopy.mnemonic("z"), ["Across, stop!", "Slide down, stop!", "Then across!"])
+        expectTrue(TapLetterCopy.mnemonic("A").isEmpty, "lowercase letters only")
+        expectEqual(Array("abcdefghijklmnopqrstuvwxyz").filter { TapLetterCopy.mnemonic(String($0)).isEmpty }, [], "every letter has a rhyme")
+        // v, w and z say each guide beat, with "…" for the guide's "...".
+        for letter in ["v", "w", "z"] {
+            expectEqual(TapLetterCopy.mnemonic(letter), LetterGuideData.letter(Character(letter))?.beats
+                .map { $0.line.en.replacingOccurrences(of: "...", with: "…") }, "\(letter) says its beats")
+        }
+        for letter in "pqrstuvwxyz" {
+            let lines = TapLetterCopy.mnemonic(String(letter))
+            expectTrue(lines.allSatisfy { !$0.isEmpty && !$0.contains("...") && $0.count <= 28 }, "\(letter): short lines, one … character")
+        }
+        // The hint's article is the bank's (letter-tap appendix A: "an" for a e f h i l m n o r s x): "Here's an l!",
+        // "Here's a u!" (you).
+        let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "Resources/LetterTap/starter-bank.json"))) as! [String: Any]
+        let entries = raw["letters"] as! [String: [String: Any]]
+        expectEqual(entries.count, 26)
+        for (letter, entry) in entries {
+            let article = entry["article"] as! String
+            expectEqual(TapLetterCopy.hint(letter), "Here's \(article) \(letter)!")
+        }
+        expectEqual(entries.filter { $0.value["article"] as? String == "an" }.keys.sorted().joined(), "aefhilmnorsx")
+        for letter in ["l", "m", "n"] { expectEqual(TapLetterCopy.hint(letter), "Here's an \(letter)!") }
+        expectEqual(TapLetterCopy.hint("u"), "Here's a u!")
+        // G4 leaves the article alone: "Here's an r!" (ar), "Here's an s!" (ess); p, q and t take "a".
+        for letter in ["r", "s"] { expectEqual(TapLetterCopy.hint(letter), "Here's an \(letter)!") }
+        for letter in ["p", "q", "t"] { expectEqual(TapLetterCopy.hint(letter), "Here's a \(letter)!") }
+        // G5 leaves it alone too: "Here's an x!" (ex); v, w, y and z take "a" (vee, double-you, why, zed).
+        expectEqual(TapLetterCopy.hint("x"), "Here's an x!")
+        for letter in ["v", "w", "y", "z"] { expectEqual(TapLetterCopy.hint(letter), "Here's a \(letter)!") }
         var writing = LetterWriteProgress()
         writing.record("d", clean: true)
         expectTrue(!writing.isLearned("d"))
