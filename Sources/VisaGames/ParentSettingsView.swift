@@ -21,7 +21,7 @@ struct ParentSettingsView: View {
     @State private var narrationVolume = NarrationVolumeStore.defaultLevel
 
     /// Parent footer version (Info.plist `CFBundleShortVersionString` must match).
-    static let versionLabel = "Visa Games v0.43.8"
+    static let versionLabel = "Visa Games v0.43.9"
 
     /// v0.21.0: 表現 (Review) is the third parent segment (layout L5).
     private enum ParentLibrary { case videos, games, review }
@@ -1112,17 +1112,22 @@ private struct AllowlistVideoCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button(action: onPlay) {
-                ZStack(alignment: .bottomTrailing) {
-                    AllowlistThumbnail(videoID: video.id)
-                        .aspectRatio(16 / 9, contentMode: .fit)
-                        .contentShape(Rectangle())
-                        .overlay(
-                            Image(systemName: isPlaying ? "speaker.wave.2.fill" : "play.circle.fill")
-                                .font(.system(size: 38, weight: .bold))
-                                .foregroundStyle(Color.white.opacity(0.92))
-                                .shadow(color: .black.opacity(0.4), radius: 4)
-                        )
+            // 0.43.9, as the game card's well: a clear 16:9 box of the card's width, its height fixed from that width, is
+            // the thumbnail's size, so the loading spinner, the failure icon or YouTube's 4:3 image cannot resize it.
+            Color.clear
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
+                .overlay { AllowlistThumbnail(videoID: video.id) }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.ink, lineWidth: 2))
+                .overlay(
+                    Image(systemName: isPlaying ? "speaker.wave.2.fill" : "play.circle.fill")
+                        .font(.system(size: 38, weight: .bold))
+                        .foregroundStyle(Color.white.opacity(0.92))
+                        .shadow(color: .black.opacity(0.4), radius: 4)
+                )
+                .overlay(alignment: .bottomTrailing) {
                     Text(video.parentDurationLabel)
                         .font(.system(size: 12, weight: .heavy, design: .rounded).monospacedDigit())
                         .foregroundStyle(Color.white)
@@ -1134,9 +1139,12 @@ private struct AllowlistVideoCard: View {
                               ? "片長 / Length"
                               : "未知真實片長（觀看預算 \(Int(video.durationSeconds)) 秒） / Real length unknown (budget \(Int(video.durationSeconds)) s)")
                 }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("試播 \(video.parentListTitle) / Preview")
+                .contentShape(Rectangle())
+                .onTapGesture { onPlay() }
+                .accessibilityElement()
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel("試播 \(video.parentListTitle) / Preview")
+                .accessibilityAction { onPlay() }
 
             Text(video.parentListTitle)
                 .font(CanvasFont.font(size: 15, weight: 800))

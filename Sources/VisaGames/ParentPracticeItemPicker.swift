@@ -249,7 +249,8 @@ struct ParentPracticeItemPicker<Symbol: View>: View {
 
     // MARK: Presets
 
-    /// Equal-width chunky buttons; empty slots keep a short last row aligned with the row above.
+    /// Equal-width chunky buttons; empty slots keep a short last row aligned with the row above, at the buttons' fixed
+    /// height (0.43.9: an open-ended empty slot took spare height and left blank space around the letters' second row).
     private func presetRow(_ presets: [PracticePickerPreset], slots: Int,
                            placeholder: ParentPickerPlaceholderAction?) -> some View {
         let used = presets.count + (placeholder == nil ? 0 : 1)
@@ -261,7 +262,7 @@ struct ParentPracticeItemPicker<Symbol: View>: View {
                 placeholderButton(placeholder)
             }
             ForEach(0..<max(0, slots - used), id: \.self) { _ in
-                Color.clear.frame(maxWidth: .infinity, minHeight: 1)
+                Color.clear.frame(maxWidth: .infinity).frame(height: ParentPickerMetrics.presetHeight)
             }
         }
     }
@@ -532,7 +533,7 @@ struct ParentPracticeItemPickerPlaceholder: View {
                                     .frame(maxWidth: .infinity)
                                     .frame(height: ParentPickerMetrics.presetHeight)
                             } else {
-                                Color.clear.frame(maxWidth: .infinity, minHeight: 1)
+                                Color.clear.frame(maxWidth: .infinity).frame(height: ParentPickerMetrics.presetHeight)
                             }
                         }
                     }

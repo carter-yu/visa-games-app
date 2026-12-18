@@ -197,18 +197,24 @@ struct ParentGameCard: View {
 }
 
 /// 16:9 static hero. Play glyph only while the pointer is over the well.
+/// 0.43.9: the sky fill is the well's size, 16:9 of the card's width with its height fixed from that width; the art,
+/// label pill and play glyph are drawn over it, so neither the art (Canvas art has no size of its own) nor a squeezed
+/// card can shrink the well (v0.43.8 on the TV: empty pills, ABC wells only as wide as their art). It takes the tap.
 private struct ParentGameArtWell: View {
     let kind: ActivityKind
     let onPlay: () -> Void
     @State private var hovering = false
 
     var body: some View {
-        Button(action: onPlay) {
-            ZStack(alignment: .topLeading) {
-                Color(hex: DesignTokens.Palette.sky).opacity(0.45)
+        Color(hex: DesignTokens.Palette.sky).opacity(0.45)
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .fixedSize(horizontal: false, vertical: true)
+            .overlay {
                 art
                     .padding(8)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .overlay(alignment: .topLeading) {
                 Text(kind.parentShortLabel)
                     .font(.system(size: 11, weight: .heavy, design: .rounded))
                     .foregroundStyle(Color.ink)
@@ -217,24 +223,27 @@ private struct ParentGameArtWell: View {
                     .background(Capsule().fill(Color(hex: DesignTokens.Palette.paper)))
                     .overlay(Capsule().strokeBorder(Color.ink, lineWidth: 1.5))
                     .padding(8)
+            }
+            .overlay {
                 if hovering {
                     Image(systemName: "play.circle.fill")
                         .font(.system(size: 36, weight: .bold))
                         .foregroundStyle(Color.white.opacity(0.92))
                         .shadow(color: .black.opacity(0.35), radius: 3)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .aspectRatio(16 / 9, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(Color.ink, lineWidth: 2)
             )
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .accessibilityLabel("試玩 \(kind.parentCardTitle) / Playtest")
+            .contentShape(Rectangle())
+            .onTapGesture { onPlay() }
+            .onHover { hovering = $0 }
+            .accessibilityElement()
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("試玩 \(kind.parentCardTitle) / Playtest")
+            .accessibilityAction { onPlay() }
     }
 
     @ViewBuilder
