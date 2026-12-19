@@ -12,11 +12,13 @@ final class CatBalanceCoreTests {
     // MARK: Registration (D1, D2, §7)
 
     func testSixKindsAreRegisteredOffGatedAndPractice() {
-        // Raw IDs are persisted (records, settings, star assignment): appended after traceOrientedLines, never moved.
-        expectEqual(Array(ActivityKind.allCases.suffix(7).map(\.rawValue)),
+        // Raw IDs are persisted (records, settings, star assignment): appended after traceOrientedLines, never moved;
+        // 椰子糖車車迷宮 (ADR 0027) is the one kind after them.
+        expectEqual(Array(ActivityKind.allCases.dropLast().suffix(7).map(\.rawValue)),
                     ["traceOrientedLines", "catBalanceCats", "catBalanceNumber", "catBalanceAdd", "catBalanceCatsEnglish",
                      "catBalanceNumberEnglish", "catBalanceAddEnglish"])
-        expectEqual(ActivityKind.allCases.count, 38)
+        expectEqual(ActivityKind.allCases.last, .gardenMaze)
+        expectEqual(ActivityKind.allCases.count, 39)
         // The family: base game, language, twin and the pinned level (the star only sets the visa minutes).
         for (cantonese, english) in zip(Self.cantonese, Self.english) {
             for kind in [cantonese, english] {
@@ -44,7 +46,9 @@ final class CatBalanceCoreTests {
         let playable = ActivityCatalog.playableKinds
         guard let after = playable.firstIndex(of: .tapCountPickEnglish) else { preconditionFailure("tapCountPickEnglish") }
         expectEqual(Array(playable[(after + 1)...(after + 6)]), Self.all)
-        expectEqual(Array(ActivityCatalog.defaultOffKinds.suffix(6)), Self.all)
+        // 椰子糖車車迷宮 (ADR 0027) is the one default-off kind after them.
+        expectEqual(Array(ActivityCatalog.defaultOffKinds.dropLast().suffix(6)), Self.all)
+        expectEqual(ActivityCatalog.defaultOffKinds.last, .gardenMaze)
         let fresh = MissionGameAssignment.defaults
         for kind in Self.all {
             expectFalse(ActivityCatalog.defaultOnKinds.contains(kind), kind.rawValue)

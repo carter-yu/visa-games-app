@@ -146,6 +146,17 @@ public enum GardenMazeCopy {
         }
     }
 
+    /// The arrival line for any sub-mode (where the car got to).
+    public static func arrive(_ board: GardenMazeBoard) -> SpokenPrompt {
+        switch board.question.submode {
+        case .carWalk: return walkArrive(board.goalProp ?? .garage)
+        case .fixRoad:
+            let destination = board.fixRoadPuzzle.flatMap { puzzle in puzzle.intactBranch.map { puzzle.branches[$0].destination } }
+            return fixArrive(destination ?? .carWash)
+        case .countDelivery: return countArrive(board.question.countRange)
+        }
+    }
+
     // MARK: Screen
 
     /// The header capsule's top line, over the sub-mode's name.
@@ -178,6 +189,14 @@ public enum GardenMazeCopy {
     public static let englishEnglish = "Say each number in English too (after the Cantonese)"
     public static let playtestCarWalk = "試玩 車車搵路"
     public static let playtestCarWalkEnglish = "Playtest Find the way"
+    /// 迷宮設定's line under each car game.
+    public static func submodeDetail(_ submode: GardenMazeSubmode) -> String {
+        switch submode {
+        case .carWalk: return "闊闊嘅綠籬迷宮，揸車車去花園車房或者魚仔小食。 / A wide hedge maze: drive to the garage or the fish treats."
+        case .fixRoad: return "揀啱一塊路補返條馬路，再揸車過去。 / Pick the one road piece that fixes the road, then drive on."
+        case .countDelivery: return "沿住花花路數石仔，順手派禮物俾朋友。 / Count the flower stones and deliver gifts on the way."
+        }
+    }
     public static let practiceNote = "練習：撞牆、行錯路都唔扣分鐘。 / Practice: bumps and wrong turns never cost minutes."
     public static let on = ParentToggleCopy.on
     public static let off = ParentToggleCopy.off
@@ -192,7 +211,7 @@ public enum GardenMazeCopy {
                      recommendedStar, parentDefaultOff, parentDefaultOffEnglish, settingsTitle, submodesTitle, comingSoon,
                      atLeastOne, countRangeTitle, countRangeDetail, englishTitle, playtestCarWalk, practiceNote, on, off,
                      appliesNext, minutesLeft(5)]
-        for submode in GardenMazeSubmode.allCases { lines += [title(submode), ladder(submode)] }
+        for submode in GardenMazeSubmode.allCases { lines += [title(submode), ladder(submode), submodeDetail(submode)] }
         for goal in GardenMazeGoalProp.allCases {
             lines += [goalName(goal), walkIntro(goal).traditionalChinese, walkArrive(goal).traditionalChinese,
                       hearAgain(walkIntro(goal))]

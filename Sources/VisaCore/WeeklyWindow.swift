@@ -147,6 +147,9 @@ public enum WeeklyArea: String, Sendable, Equatable, Hashable, CaseIterable {
         // 畫直線・四方 (C5): the same 手眼・畫線 area, on its own row.
         case .traceOrientedLines:
             return .pen
+        // 椰子糖車車迷宮 (ADR 0027): 手眼・畫線 too; no practice family or smooth rule in v1, so no golden changes.
+        case .gardenMaze:
+            return .pen
         case .tapLetterAll, .tapLetterWrite:
             return .letters
         case .tapHanziAll, .tapHanziWrite:

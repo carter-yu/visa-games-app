@@ -67,6 +67,9 @@ public enum GardenMazeLayout {
     public static let badgeRadius = 38.0
     /// Gap between the outer hedge and a badge.
     public static let badgeGap = 10.0
+    /// 車車搵路's goal prop (花園車房 / 魚仔小食): beyond the coral arrow, the way the car leaves through the goal gate.
+    public static let goalPropSize = (width: 104.0, height: 92.0)
+    public static let goalPropGap = 6.0
     /// 補條馬路's road map stays left of the tile tray; its mirror turns about the map's centre line.
     public static let fixRoadMap = LineMatchRect(x: 40, y: 130, width: 820, height: 572)
     public static var fixRoadAxis: Double { fixRoadMap.midX }
@@ -184,11 +187,30 @@ public struct GardenMazeWalkPuzzle: Sendable, Equatable {
         }
     }
 
-    /// Everything drawn: walls, hedge blocks, floors and both badges (the layout checks' domain).
+    /// The garage or the fish treats: beyond the coral arrow, the way the car leaves through the goal gate (where it
+    /// drives at the finish).
+    public func goalPropRect(mirrored: Bool) -> LineMatchRect {
+        let grid = grid(mirrored: mirrored)
+        let badge = goalBadge(mirrored: mirrored)
+        let size = GardenMazeLayout.goalPropSize
+        let away = GardenMazeLayout.badgeRadius + GardenMazeLayout.goalPropGap
+        let centre: LineMatchPoint
+        switch grid.goalGate {
+        case .left: centre = LineMatchPoint(x: badge.x - away - size.width / 2, y: badge.y)
+        case .right: centre = LineMatchPoint(x: badge.x + away + size.width / 2, y: badge.y)
+        case .top: centre = LineMatchPoint(x: badge.x, y: badge.y - away - size.height / 2)
+        case .bottom: centre = LineMatchPoint(x: badge.x, y: badge.y + away + size.height / 2)
+        }
+        return LineMatchRect(x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width,
+                             height: size.height)
+    }
+
+    /// Everything drawn: walls, hedge blocks, floors, both badges and the goal prop (the layout checks' domain).
     public func footprint(mirrored: Bool) -> [LineMatchRect] {
         let grid = grid(mirrored: mirrored)
         return grid.walls + grid.hedgeCells.map(grid.frame.blockRect) + grid.cells.map(grid.frame.floorRect)
-            + [GardenMazeLayout.badgeRect(startBadge(mirrored: mirrored)), GardenMazeLayout.badgeRect(goalBadge(mirrored: mirrored))]
+            + [GardenMazeLayout.badgeRect(startBadge(mirrored: mirrored)), GardenMazeLayout.badgeRect(goalBadge(mirrored: mirrored)),
+               goalPropRect(mirrored: mirrored)]
     }
 }
 

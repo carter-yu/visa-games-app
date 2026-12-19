@@ -34,6 +34,8 @@ public enum PerfChoiceCatalog {
         case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
              .catBalanceAddEnglish:
             return CatBalanceGenerator.reference(kind: kind).itemID
+        // 椰子糖車車迷宮: generated; the dealt round carries its own item (the reference is 車車搵路 w01).
+        case .gardenMaze: return GardenMazeGenerator.reference.itemID
         }
     }
 
@@ -73,6 +75,8 @@ public enum PerfChoiceCatalog {
         case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
              .catBalanceAddEnglish:
             return 1.0
+        // 椰子糖車車迷宮: practice only, one way to go, nothing to guess.
+        case .gardenMaze: return 1.0
         }
     }
 
@@ -111,6 +115,7 @@ public enum PerfChoiceCatalog {
         case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
              .catBalanceAddEnglish:
             return CatBalanceFacts.slots
+        case .gardenMaze: return GardenMazeFacts.slots
         }
     }
 
@@ -139,6 +144,7 @@ public enum PerfChoiceCatalog {
         case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
              .catBalanceAddEnglish:
             return CatBalanceFacts.slots
+        case .gardenMaze: return GardenMazeFacts.slots
         }
     }
 
@@ -167,6 +173,7 @@ public enum PerfChoiceCatalog {
         case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
              .catBalanceAddEnglish:
             return nil
+        case .gardenMaze: return nil
         }
     }
 
@@ -200,6 +207,7 @@ public enum PerfChoiceCatalog {
         case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
              .catBalanceAddEnglish:
             return nil
+        case .gardenMaze: return nil
         }
     }
 

@@ -114,6 +114,8 @@ struct CanvasActivityHost: View {
             case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
                  .catBalanceAddEnglish:
                 catBalance
+            case .gardenMaze:
+                gardenMaze
             case .none:
                 EmptyView()
             }
@@ -440,6 +442,26 @@ struct CanvasActivityHost: View {
                 onEndDrag: { model.catBalanceEndDrag(at: $0) },
                 onCancelDrag: { model.catBalanceCancelDrag() },
                 onConfirm: { model.catBalanceConfirm() }
+            )
+        }
+    }
+
+    /// 椰子糖車車迷宮 (garden maze Batch 1, ADR 0027): its own board, `GardenMazeBoardView`. The view drives the lane's board
+    /// on a local copy and hands it over; the model says the lines and finishes the round. No hint button, no Think Pause
+    /// (practice only).
+    @ViewBuilder
+    private var gardenMaze: some View {
+        if let board = model.currentGardenMazeBoard {
+            GardenMazeBoardView(
+                board: board,
+                ticketStars: usingPlaytest ? 1 : (model.selectedStars ?? 1),
+                pendingMinutes: pendingMinutes,
+                roundStart: model.gardenMazeRoundStart,
+                locked: justCompleted || board.isComplete || !model.gardenMazeInputOpen,
+                now: model.now.timeIntervalSinceReferenceDate,
+                onSpeak: { speakPrompt() },
+                onCommit: { model.gardenMazeCommit($0) },
+                onWait: { model.gardenMazeWaitHint(on: $0) }
             )
         }
     }

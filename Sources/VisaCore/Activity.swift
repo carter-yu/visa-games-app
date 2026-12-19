@@ -107,6 +107,10 @@ public enum ActivityKind: String, CaseIterable, Sendable, Codable, Equatable, Ha
     case catBalanceCatsEnglish
     case catBalanceNumberEnglish
     case catBalanceAddEnglish
+    /// 椰子糖車車迷宮 / Coconut Candy's Car Maze (garden maze Batch 1, ADR 0027): one card, three car sub-modes (車車搵路,
+    /// 補條馬路, 數住兜風＋派禮物) sharing 迷宮設定; a round deals one sub-mode this build has a board for (Batch 1: 車車搵路
+    /// only). Practice only (no miss, no fuel lost). Listed last so no older kind moves.
+    case gardenMaze
 }
 
 extension ActivityKind {
@@ -215,6 +219,9 @@ extension ActivityKind {
         }
     }
 
+    /// 椰子糖車車迷宮 (ADR 0027): one card with its own 迷宮設定 panel; its three car sub-modes are rounds, not cards.
+    public var isGardenMazeFamily: Bool { self == .gardenMaze }
+
     /// D11: a parent plays the card through once in 試玩 before a star can be turned on.
     public var isTapLetterFamily: Bool { self == .tapLetterAll || self == .tapLetterWrite }
     public var tapLetterLevel: ActivityLevel? { self == .tapLetterAll ? .l1 : self == .tapLetterWrite ? .l2 : nil }
@@ -229,7 +236,7 @@ extension ActivityKind {
     /// each 貓貓天平 card (each its own record; a twin's 試玩 does not unlock it).
     public var requiresPlaytestBeforeStars: Bool {
         isShapeTraceFamily || isTapCountFamily || isTapLetterFamily || isTapHanziFamily || isPatternFamily || isSortFamily
-            || self == .traceOrientedLines || isCatBalanceFamily
+            || self == .traceOrientedLines || isCatBalanceFamily || isGardenMazeFamily
     }
 
     /// 「唔好連住同一款」 (0.43.2): the game family a child ticket never deals twice in a row while another family is
@@ -241,6 +248,8 @@ extension ActivityKind {
         if isShapeTraceFamily { return "shapeTraceFamily" }
         if isTapCountFamily { return "tapCountFamily" }
         if isCatBalanceFamily { return "catBalanceFamily" }
+        // 椰子糖車車迷宮 (Carter, 2026-12-19): one card, one family, one slot in a ticket's draw.
+        if isGardenMazeFamily { return "garden-maze" }
         if isTapLetterFamily { return "tapLetterFamily" }
         if isTapHanziFamily { return "tapHanziFamily" }
         if isPatternFamily { return "patternFamily" }
@@ -912,6 +921,8 @@ public enum ActivityCatalog {
         // 貓貓天平 (0.43.0): after the six 一架一架數 cards (design §6.1); default-off until its own 試玩 and a star.
         .catBalanceCats, .catBalanceNumber, .catBalanceAdd,
         .catBalanceCatsEnglish, .catBalanceNumberEnglish, .catBalanceAddEnglish,
+        // 椰子糖車車迷宮 (garden maze Batch 1): after 貓貓天平, its garden neighbour; default-off until its own 試玩 and a star.
+        .gardenMaze,
         .tapLetterAll, .tapLetterWrite,
         .tapHanziAll, .tapHanziWrite,
         // patterns-sorting P1 (0.41.0 / 91): 分類 · 邊個唔同類 joins with its board, default-off. 接落去 (P2),
@@ -932,7 +943,9 @@ public enum ActivityCatalog {
         .traceOrientedLines,
         // 貓貓天平 (0.43.0): the six cards start OFF on every ticket (design §6.1).
         .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
-        .catBalanceAddEnglish
+        .catBalanceAddEnglish,
+        // 椰子糖車車迷宮 (garden maze Batch 1): starts OFF on every ticket.
+        .gardenMaze
     ]
 
     /// Kinds every ticket deals before a parent changes anything (the v0.22 rotation).
@@ -940,7 +953,7 @@ public enum ActivityCatalog {
         playableKinds.filter { !defaultOffKinds.contains($0) }
     }
 
-    /// Reserved for future genres (path-trace, maze-lite, inside/outside, …).
+    /// Reserved for future genres (path-trace, inside/outside, …). The maze is a card since 椰子糖車車迷宮.
     public static let stubKinds: [ActivityKind] = []
 
     /// Named in ADR 0005 but not built. Parent catalog shows these as a muted row — never as cards.
@@ -954,8 +967,8 @@ public enum ActivityCatalog {
         }
     }
 
+    /// 迷宮 left this list when 椰子糖車車迷宮 became a card (ADR 0027).
     public static let unbuiltParentActivities: [UnbuiltParentActivity] = [
-        UnbuiltParentActivity(traditionalChinese: "迷宮", english: "Maze"),
         UnbuiltParentActivity(traditionalChinese: "形狀分類", english: "Shape sort"),
         UnbuiltParentActivity(traditionalChinese: "連點", english: "Connect the dots")
     ]

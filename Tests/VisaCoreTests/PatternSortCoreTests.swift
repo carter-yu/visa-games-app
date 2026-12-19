@@ -27,8 +27,8 @@ final class PatternSortCoreTests {
     /// the board after-pause step for the three quiz kinds only; the unbuilt 形狀分類 row stays until P4.
     func testCatalogueKindsAreOffGatedAndBoardTwo() {
         let new: [ActivityKind] = [.patternNext, .patternMake, .oddOneOut, .sortGarages]
-        // 畫直線・四方 (0.42.0) is listed after them, then the six 貓貓天平 cards (0.43.0).
-        expectEqual(Array(ActivityKind.allCases.dropLast(7).suffix(4)), new)
+        // 畫直線・四方 (0.42.0) is listed after them, then the six 貓貓天平 cards (0.43.0) and 椰子糖車車迷宮.
+        expectEqual(Array(ActivityKind.allCases.dropLast(8).suffix(4)), new)
         expectEqual(ActivityCatalog.playableKinds.filter(new.contains), [.oddOneOut])
         for kind in new {
             expectTrue(ActivityCatalog.defaultOffKinds.contains(kind), kind.rawValue)
@@ -52,7 +52,8 @@ final class PatternSortCoreTests {
         expectEqual([PerfChoiceCatalog.chance(for: .patternNext), PerfChoiceCatalog.chance(for: .oddOneOut),
                      PerfChoiceCatalog.chance(for: .sortGarages), PerfChoiceCatalog.chance(for: .patternMake)],
                     [1.0 / 3, 1.0 / 4, 1.0 / 16, 1])
-        expectEqual(ActivityCatalog.unbuiltParentActivities.map(\.traditionalChinese), ["迷宮", "形狀分類", "連點"])
+        // 迷宮 became a card (椰子糖車車迷宮, ADR 0027).
+        expectEqual(ActivityCatalog.unbuiltParentActivities.map(\.traditionalChinese), ["形狀分類", "連點"])
         print("  pattern sort: 4 kinds default OFF, playtest-gated, board 2, area 其他; only 邊個唔同類 playable")
     }
 

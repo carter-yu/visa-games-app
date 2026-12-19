@@ -101,8 +101,18 @@ lavender flowers and the `#3A2718` ink outline, a cream road with a glowing dott
 vector toy car and is the photo sticker already in the app, `Resources/CatBalance/cat-centre-butterfly-clean-sticker.png`
 (read from the CatBalance folder, never copied; a vector cat is drawn if it is missing). States are puppeteered without
 distorting the photo: a wave before the first move, a wiggle while driving, a curious tilt and 6% squash on a bump or a
-dead end, a shimmer at junctions, a hop with petals at the goal. Stampy reads the lines in the header (撳一下再聽);
-narration goes through `SystemSpeechPrompt`, so it follows the parent's 旁白音量 like every other line.
+dead end, a shimmer at junctions, and at the goal the car drives out past the coral arrow to the garage or the fish
+treats, then a hop with petals. Stampy reads the lines in the header (撳一下再聽); narration goes through
+`SystemSpeechPrompt` (queued, so a recorded `Resources/Voice/gardenMaze.*.m4a` clip wins once there is one), so it follows
+the parent's 旁白音量 like every other line.
+
+### Gentle hints (`GardenMazeCoach`, pure functions of the walker on the model clock)
+
+The car resting 0.4 s at a junction makes its untried ways shimmer; 8 s without a move shows ghost dots along the next
+280u of the one way to the goal (from inside a dead end they lead back out, never deeper in); 20 s without a move says
+the round's line again, once per quiet stretch; the pen away from the car for 2 s during a stroke shows a glow ring and
+says 「椰子糖等緊你」. A start on the goal, a dead end found and the arrival each have a line; any one line is said at most
+once in 8 s. The stamp follows the arrival by 2.2 s, after the finish drive and the cheer. None of it is ever a miss.
 
 ### Phased delivery
 

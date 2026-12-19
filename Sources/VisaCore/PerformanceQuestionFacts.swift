@@ -260,11 +260,12 @@ public enum PerfQuestionGeneration {
     /// Guided 連一連 rounds are practice exposure: never mastery evidence, never misses
     /// (design "Guided level" → Stats). Review counts them on their own line.
     public static func isPracticeOnly(_ dealt: PerfEvent) -> Bool {
-        // 跟住排 · 自己排 (patterns-sorting §6.2) is practice: nothing to guess, never a first-try rate. So are 畫直線・四方
-        // and the six 貓貓天平 cards (D2).
+        // 跟住排 · 自己排 (patterns-sorting §6.2) is practice: nothing to guess, never a first-try rate. So are 畫直線・四方,
+        // the six 貓貓天平 cards (D2) and 椰子糖車車迷宮 (ADR 0027).
         if let kind = dealt.string("kind").flatMap(ActivityKind.init(rawValue:)),
            kind.isShapeTraceFamily || kind.tapCountBase == .tapCountAll || kind.tapCountBase == .tapCountTrace
-            || kind == .patternMake || kind == .traceOrientedLines || kind.isCatBalanceFamily { return true }
+            || kind == .patternMake || kind == .traceOrientedLines || kind.isCatBalanceFamily
+            || kind.isGardenMazeFamily { return true }
         return matchMode(of: dealt) == .guided
     }
 

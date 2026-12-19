@@ -273,6 +273,15 @@ struct ParentSettingsView: View {
                     onEnglish: { model.setCatBalanceEnglish($0) },
                     onRandomSides: { model.setCatBalanceRandomSides($0) }
                 )
+                // 椰子糖車車迷宮 (garden maze Batch 1, ADR 0027): 迷宮設定, beside its garden neighbour's 天平設定.
+                ParentGardenMazeSettingsView(
+                    settings: model.gardenMazeSettings,
+                    banner: model.gardenMazeSettingsBanner,
+                    onToggle: { model.toggleGardenMazeSubmode($0) },
+                    onCountRange: { model.setGardenMazeCountRange($0) },
+                    onEnglish: { model.setGardenMazeEnglishCounting($0) },
+                    onPlaytest: { model.startGardenMazePlaytest($0) }
+                )
                 ParentTapLetterSettingsView(model: model, state: letterState,
                     onShowWriteAssignment: {
                         scrollTrace.event("SCROLL_TO reason=writeAssignment anchor=center")

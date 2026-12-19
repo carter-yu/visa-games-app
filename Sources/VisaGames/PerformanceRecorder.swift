@@ -341,6 +341,14 @@ final class PerformanceRecorder {
         ], actorOverride: .parent)
     }
 
+    /// 迷宮設定 (椰子糖車車迷宮, ADR 0027): its own `gardenMaze_` keys (no weekly row reads them in v1, like 貓貓天平's).
+    func gardenMazeSettingChanged(what: String, value: String) {
+        emit(.configChange, [
+            "what": .string("gardenMaze_\(what)"), "kind": .string(ActivityKind.gardenMaze.rawValue),
+            "value": .string(value)
+        ], actorOverride: .parent)
+    }
+
     /// v0.28.0 數字設定 (shared by the 3 一架一架數 cards).
     func tapCountSettingChanged(what: String, value: String) {
         emit(.configChange, [

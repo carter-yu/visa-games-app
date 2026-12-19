@@ -62,7 +62,9 @@ final class TicketFamilyTests {
             ("lineMatchFamily", { $0.isLineMatchFamily }), ("shapeTraceFamily", { $0.isShapeTraceFamily }),
             ("tapCountFamily", { $0.isTapCountFamily }), ("catBalanceFamily", { $0.isCatBalanceFamily }),
             ("tapLetterFamily", { $0.isTapLetterFamily }), ("tapHanziFamily", { $0.isTapHanziFamily }),
-            ("patternFamily", { $0.isPatternFamily }), ("sortFamily", { $0.isSortFamily })
+            ("patternFamily", { $0.isPatternFamily }), ("sortFamily", { $0.isSortFamily }),
+            // 椰子糖車車迷宮 (Carter, 2026-12-19): one card, its own family id.
+            ("garden-maze", { $0.isGardenMazeFamily })
         ]
         for kind in ActivityKind.allCases {
             let homes = families.filter { $0.member(kind) }
@@ -76,7 +78,8 @@ final class TicketFamilyTests {
                 expectEqual(a.ticketGameFamily == b.ticketGameFamily, together, "\(a.rawValue) / \(b.rawValue)")
             }
         }
-        expectEqual(Set(ActivityKind.allCases.map(\.ticketGameFamily)).count, 19, "8 parent-card families + 11 single kinds")
+        expectEqual(Set(ActivityKind.allCases.map(\.ticketGameFamily)).count, 20, "9 parent-card families + 11 single kinds")
+        expectEqual(ActivityKind.gardenMaze.ticketGameFamily, "garden-maze")
         // The six 貓貓天平 cards, English twins included, are one family; so are the six 一架一架數 cards, which the weekly
         // charts split (`WeeklyPracticeFamily` is for the charts only).
         expectEqual(Set(Self.catBalance.map(\.ticketGameFamily)), ["catBalanceFamily"])
@@ -86,7 +89,7 @@ final class TicketFamilyTests {
         expectEqual(ActivityKind.traceOrientedLines.ticketGameFamily, "traceOrientedLines")
         expectTrue(ActivityKind.traceOrientedLines.ticketGameFamily != ActivityKind.traceLines.ticketGameFamily)
         expectEqual(Set(ActivityCatalog.defaultOnKinds.map(\.ticketGameFamily)).count, ActivityCatalog.defaultOnKinds.count)
-        print("  ticket family: 8 parent-card families (6 貓貓天平 cards = 1) + 11 single kinds, 38 × 38 pairs; not the weekly families")
+        print("  ticket family: 9 parent-card families (6 貓貓天平 cards = 1, 椰子糖車車迷宮 = 1) + 11 single kinds, 39 × 39 pairs; not the weekly families")
     }
 
     // MARK: The deal
@@ -171,7 +174,7 @@ final class TicketFamilyTests {
     func testFamiliesOutsideThePoolChangeNothing() {
         let pool = ActivityCatalog.defaultOnKinds
         let absent = Set(ActivityKind.allCases.filter { !pool.contains($0) }.map(\.ticketGameFamily))
-        expectEqual(absent.count, 9, "8 parent-card families + 畫直線・四方")
+        expectEqual(absent.count, 10, "8 parent-card families + 畫直線・四方 + 椰子糖車車迷宮")
         for i in 0..<200 {
             let seed = "ticket-\(i)"
             let today = ActivityCatalog.kind(forRoundSeed: seed, pool: pool)

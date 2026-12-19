@@ -142,7 +142,7 @@ public struct GardenMazeWalker: Sendable, Equatable {
     /// The glow ring and the waiting line: the pen away from the car for 2 s during a stroke.
     public func showsHint(now: Double) -> Bool {
         guard dragging, let since = awaySince else { return false }
-        return now - since >= Self.hintAfterSeconds
+        return now >= since + Self.hintAfterSeconds
     }
 
     /// 0…1 squash of the bump rebound at `now` (0 when none is playing).
@@ -156,7 +156,8 @@ public struct GardenMazeWalker: Sendable, Equatable {
     /// The junction the car has been resting at for `shimmerAfterSeconds` (its open ways shimmer), if any.
     public func restingJunction(now: Double) -> Int? {
         guard !isComplete, let node = carNode, graph.nodes[node].role == .junction else { return nil }
-        if let moved = lastMovedAt, now - moved < Self.shimmerAfterSeconds { return nil }
+        // Against the deadline itself (now − moved drifts below the span in floating point).
+        if let moved = lastMovedAt, now < moved + Self.shimmerAfterSeconds { return nil }
         return node
     }
 
@@ -340,7 +341,7 @@ public struct GardenMazeWalker: Sendable, Equatable {
 
     private mutating func bump(now: Double) {
         lastBumpAt = now
-        if let counted = lastCountedBumpAt, now - counted < Self.bumpCooldown { return }
+        if let counted = lastCountedBumpAt, now < counted + Self.bumpCooldown { return }
         lastCountedBumpAt = now
         wallBumps += 1
     }

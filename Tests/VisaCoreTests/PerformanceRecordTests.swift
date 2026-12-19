@@ -239,9 +239,10 @@ final class PerformanceRecordTests {
                 expectEqual(Set(slots), Set(all))
             }
             // 畫線畫形 and 一架一架數 ★ / ★★ are practice only: nothing to guess (chance 1, never mastery evidence).
-            // 跟住排 · 自己排 (patterns-sorting), 畫直線・四方 and 貓貓天平 (0.43.0) are practice too.
+            // 跟住排 · 自己排 (patterns-sorting), 畫直線・四方, 貓貓天平 (0.43.0) and 椰子糖車車迷宮 are practice too.
             let ceiling = kind.isShapeTraceFamily || kind.tapCountBase == .tapCountAll || kind.tapCountBase == .tapCountTrace
-                || kind == .patternMake || kind == .traceOrientedLines || kind.isCatBalanceFamily ? 1.0 : 0.5
+                || kind == .patternMake || kind == .traceOrientedLines || kind.isCatBalanceFamily
+                || kind.isGardenMazeFamily ? 1.0 : 0.5
             expectTrue(PerfChoiceCatalog.chance(for: kind) > 0 && PerfChoiceCatalog.chance(for: kind) <= ceiling)
             expectFalse(PerfChoiceCatalog.item(for: kind).isEmpty)
         }
@@ -254,7 +255,8 @@ final class PerformanceRecordTests {
         // Multi-step kinds have no single right choice (line match tags come per 完成).
         for kind in ActivityKind.allCases where kind != .sequenceShortToLong && !kind.isLineMatchFamily
             && !kind.isShapeTraceFamily && !kind.isTapCountFamily && !kind.isTapLetterFamily && !kind.isTapHanziFamily
-            && !kind.isPatternFamily && !kind.isSortFamily && kind != .traceOrientedLines && !kind.isCatBalanceFamily {
+            && !kind.isPatternFamily && !kind.isSortFamily && kind != .traceOrientedLines && !kind.isCatBalanceFamily
+            && !kind.isGardenMazeFamily {
             guard let correct = PerfChoiceCatalog.correctChoice(for: kind) else {
                 preconditionFailure("no correct choice for \(kind)")
             }

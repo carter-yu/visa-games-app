@@ -705,6 +705,7 @@ public enum WeeklyTextCatalog {
         case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
              .catBalanceAddEnglish:
             return WeeklyWords("個天平", "the balance")
+        case .gardenMaze: return WeeklyWords("個迷宮", "the maze")
         }
     }
 

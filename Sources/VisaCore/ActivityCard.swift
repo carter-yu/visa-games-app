@@ -286,6 +286,13 @@ extension ActivityKind {
                 helpEnglish: CatBalanceEnglishCopy.parentHelpEnglish,
                 heroAssetIDs: ["catBalance.icon.add"],
                 hint: CatBalanceEnglishCopy.hint)
+        // 椰子糖車車迷宮 (ADR 0027): one card for the three car sub-modes; the parent card draws its own little maze.
+        case .gardenMaze:
+            return ActivityCard(
+                title: GardenMazeCopy.familyTitle, english: GardenMazeCopy.familyEnglish, shortLabel: GardenMazeCopy.shortLabel,
+                helpTraditionalChinese: GardenMazeCopy.helpTraditionalChinese, helpEnglish: GardenMazeCopy.helpEnglish,
+                heroAssetIDs: ["gardenMaze.icon.carWalk"],
+                hint: GardenMazeCopy.hint)
         }
     }
 }

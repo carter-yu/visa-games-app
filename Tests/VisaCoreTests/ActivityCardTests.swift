@@ -64,7 +64,7 @@ final class ActivityCardTests {
         }
     }
 
-    /// The frozen legacy values: 38 kinds × 7 fields, in enum order, keyed by raw ID. Literal, never derived: values the
+    /// The frozen legacy values: 39 kinds × 7 fields, in enum order, keyed by raw ID. Literal, never derived: values the
     /// legacy switches took from shared copy (TapCountEnglishCopy, OrientedLineCopy, LineMatchGuidedCopy, ShapeTraceCopy,
     /// TapCountCopy) are written out as they were returned. Middle dots and the em dash are escaped so the separator is
     /// visible: U+00B7 ` · `, U+30FB `・` (the C1 title), U+2014 `—`.
@@ -249,7 +249,13 @@ final class ActivityCardTests {
                 helpTraditionalChinese: "同廣東話卡一樣嘅玩法，小朋友見到同聽到嘅全部係英文。",
                 helpEnglish: "The same game as its Cantonese card; everything your child sees and hears is in English.",
                 heroAssetIDs: ["catBalance.icon.add"],
-                hint: "Hint: add one cat at a time and watch which side goes down.")
+                hint: "Hint: add one cat at a time and watch which side goes down."),
+        // 椰子糖車車迷宮 (garden maze Batch 1, ADR 0027): one card for three car sub-modes.
+        CardRow("gardenMaze", title: "椰子糖車車迷宮", english: "Coconut Candy's Car Maze", shortLabel: "車車迷宮",
+                helpTraditionalChinese: "幫椰子糖揸車車，由綠色箭嘴去紅色箭嘴！",
+                helpEnglish: "Help Coconut Candy drive from the green arrow to the red arrow!",
+                heroAssetIDs: ["gardenMaze.icon.carWalk"],
+                hint: "提示：由綠色箭嘴開始，跟住條路慢慢揸。 / Hint: start at the green arrow and drive slowly along the road.")
     ]
 
     /// `ActivityKind.allCases`, `ActivityCatalog.playableKinds` and `defaultOffKinds` as frozen (raw IDs, in order). The
@@ -261,20 +267,21 @@ final class ActivityCardTests {
         "tapCountTrace", "tapCountPick", "tapCountAllEnglish", "tapCountTraceEnglish", "tapCountPickEnglish", "tapLetterAll",
         "tapLetterWrite", "tapHanziAll", "tapHanziWrite", "patternNext", "patternMake", "oddOneOut", "sortGarages",
         "traceOrientedLines", "catBalanceCats", "catBalanceNumber", "catBalanceAdd", "catBalanceCatsEnglish",
-        "catBalanceNumberEnglish", "catBalanceAddEnglish"]
+        "catBalanceNumberEnglish", "catBalanceAddEnglish", "gardenMaze"]
     private static let playableOrder = [
         "twoPictureChoose", "findTheSame", "countVehicles", "sequenceShortToLong", "halfMatch", "shapeCousin",
         "capacityCompare", "moreFewer", "shadowMatch", "emptyBay", "lineMatchGuidedStraight", "lineMatchGuidedBridge",
         "lineMatch", "traceLines", "traceOrientedLines", "traceShapesDotted", "traceShapesArrows", "traceShapesFree",
         "tapCountAll", "tapCountTrace", "tapCountPick", "tapCountAllEnglish", "tapCountTraceEnglish", "tapCountPickEnglish",
         "catBalanceCats", "catBalanceNumber", "catBalanceAdd", "catBalanceCatsEnglish", "catBalanceNumberEnglish",
-        "catBalanceAddEnglish", "tapLetterAll", "tapLetterWrite", "tapHanziAll", "tapHanziWrite", "oddOneOut"]
+        "catBalanceAddEnglish", "gardenMaze", "tapLetterAll", "tapLetterWrite", "tapHanziAll", "tapHanziWrite", "oddOneOut"]
     private static let defaultOffOrder = [
         "lineMatchGuidedStraight", "lineMatchGuidedBridge", "lineMatch", "traceLines", "traceShapesDotted",
         "traceShapesArrows", "traceShapesFree", "tapCountAll", "tapCountTrace", "tapCountPick", "tapCountAllEnglish",
         "tapCountTraceEnglish", "tapCountPickEnglish", "tapLetterAll", "tapLetterWrite", "tapHanziAll", "tapHanziWrite",
         "patternNext", "patternMake", "oddOneOut", "sortGarages", "traceOrientedLines", "catBalanceCats",
-        "catBalanceNumber", "catBalanceAdd", "catBalanceCatsEnglish", "catBalanceNumberEnglish", "catBalanceAddEnglish"]
+        "catBalanceNumber", "catBalanceAdd", "catBalanceCatsEnglish", "catBalanceNumberEnglish", "catBalanceAddEnglish",
+        "gardenMaze"]
 
     /// Values the legacy switches deliberately share between kinds (grouped arms, shared copy constants and repeated
     /// literals). Each kind's row pins its own copy. They are not negative controls: exchanging equal values changes
@@ -334,7 +341,7 @@ final class ActivityCardTests {
 
     // MARK: Checks
 
-    /// The fixture covers exactly the 38 kinds, once each, in enum order; the enum and both catalogue lists keep their
+    /// The fixture covers exactly the 39 kinds, once each, in enum order; the enum and both catalogue lists keep their
     /// frozen orders; `Codable` stays the raw ID. Each domain control edits one list in memory and must break the
     /// assertion it names.
     func testFixtureDomainAndFrozenOrders() throws {
@@ -348,8 +355,8 @@ final class ActivityCardTests {
 
         let lines = Self.index("traceLines"), oriented = Self.index("traceOrientedLines")
         let controls: [(String, String, (inout DomainInput) -> Void)] = [
-            ("a fixture row dropped", "38 fixture rows, each raw ID once", { _ = $0.rows.removeLast() }),
-            ("traceLines listed twice, traceOrientedLines missing", "38 fixture rows, each raw ID once",
+            ("a fixture row dropped", "39 fixture rows, each raw ID once", { _ = $0.rows.removeLast() }),
+            ("traceLines listed twice, traceOrientedLines missing", "39 fixture rows, each raw ID once",
              { $0.rows[oriented] = $0.rows[lines] }),
             ("a raw ID misspelled", "every fixture raw ID decodes to its own kind",
              { $0.rows[oriented] = "traceOrientedLine" }),
@@ -381,7 +388,7 @@ final class ActivityCardTests {
 
     /// `ActivityKind.card` against the same literal oracle. The cells the legacy switches took from shared copy still
     /// come from that copy (aliases kept, so the parent card and the child's lines cannot drift apart), and `==` tells
-    /// the 38 records apart.
+    /// the 39 records apart.
     func testCardMatchesTheFrozenValues() {
         let rows = Self.cardRows()
         expectEqual(Self.differences(rows), [])
@@ -628,7 +635,7 @@ final class ActivityCardTests {
     private static func domainContract(_ input: DomainInput) -> [(String, Bool)] {
         let listed = input.playable + input.defaultOff
         return [
-            ("38 fixture rows, each raw ID once", input.rows.count == 38 && Set(input.rows).count == 38),
+            ("39 fixture rows, each raw ID once", input.rows.count == 39 && Set(input.rows).count == 39),
             ("fixture rows in the frozen enum order", bytes(input.rows) == bytes(allCasesOrder)),
             ("every fixture raw ID decodes to its own kind", input.rows.allSatisfy { ActivityKind(rawValue: $0)?.rawValue == $0 }),
             ("ActivityKind.allCases in the frozen enum order", bytes(input.allCases) == bytes(allCasesOrder)),

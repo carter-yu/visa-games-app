@@ -41,7 +41,7 @@ final class PromptDispatchTests {
 
     /// Independent 32 × 2 oracle, read from BOTH original switches, not derived from either lane or
     /// the merged helper, plus the two cells of each later kind (0.43.0: the six 貓貓天平 cards, one
-    /// lane-aware special route). Each lane now has 17 generic, 18 special and 3 silent kinds. A future
+    /// lane-aware special route; 椰子糖車車迷宮, one more). Each lane now has 17 generic, 19 special and 3 silent kinds. A future
     /// kind adds its two cells here; the domain and totals below are checked from these explicit rows.
     private static let legacy: [Expected] = [
         Expected("twoPictureChoose", .generic("twoPictureQuestion", #"activity.\(kind.rawValue)"#),
@@ -105,7 +105,10 @@ final class PromptDispatchTests {
         Expected("catBalanceNumberEnglish", .special("speakCatBalancePrompt(playtest: false)"),
                  .special("speakCatBalancePrompt(playtest: true)")),
         Expected("catBalanceAddEnglish", .special("speakCatBalancePrompt(playtest: false)"),
-                 .special("speakCatBalancePrompt(playtest: true)"))
+                 .special("speakCatBalancePrompt(playtest: true)")),
+        // 椰子糖車車迷宮 (garden maze Batch 1, ADR 0027): one lane-aware special route.
+        Expected("gardenMaze", .special("speakGardenMazePrompt(playtest: false)"),
+                 .special("speakGardenMazePrompt(playtest: true)"))
     ]
 
     func testFrozenRoutingMatrix() throws {

@@ -5,9 +5,10 @@ final class MissionGameAssignmentTests {
     func testDefaultsAllStarsOn() {
         let assignment = MissionGameAssignment.defaults
         // Build 91 (patterns-sorting P1): 邊個唔同類 is the 28th playable kind, default-off; build 92: 畫直線・四方 the 29th;
-        // build 93: the six 貓貓天平 cards, the 30th–35th.
-        expectEqual(ActivityCatalog.playableKinds.count, 35)
+        // build 93: the six 貓貓天平 cards, the 30th–35th; 椰子糖車車迷宮 (garden maze Batch 1) the 36th.
+        expectEqual(ActivityCatalog.playableKinds.count, 36)
         expectTrue(assignment.isHiddenFromMissions(.traceOrientedLines))
+        expectTrue(assignment.isHiddenFromMissions(.gardenMaze))
         for kind in [ActivityKind.catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish,
                      .catBalanceNumberEnglish, .catBalanceAddEnglish] {
             expectTrue(assignment.isHiddenFromMissions(kind))
@@ -143,8 +144,8 @@ final class MissionGameAssignmentTests {
     func testParentCardNamesAreTraditionalAndUnbuiltAreNotKinds() {
         // 32 kinds: 中文字 · 翻字卡 joined with its find UI (H2), 搵完寫 with its write round (H3); patterns-sorting
         // adds four (P0), and only 邊個唔同類 has a board so far (P1); 畫直線・四方 is the 32nd and playable (0.42.0); the six
-        // 貓貓天平 cards (0.43.0) make 38, all playable.
-        expectEqual(ActivityKind.allCases.count, 38)
+        // 貓貓天平 cards (0.43.0) make 38, all playable; 椰子糖車車迷宮 (ADR 0027) makes 39, playable.
+        expectEqual(ActivityKind.allCases.count, 39)
         expectEqual(ActivityKind.allCases.filter { !ActivityCatalog.playableKinds.contains($0) },
                     [.patternNext, .patternMake, .sortGarages])
         expectEqual(ActivityKind.twoPictureChoose.parentCardTitle, "邊架消防車")
@@ -161,9 +162,9 @@ final class MissionGameAssignmentTests {
             expectFalse(kind.parentCardTitle.isEmpty)
             expectFalse(kind.parentHeroAssetIDs.isEmpty)
         }
-        // v0.25.0: 描線 is built (畫線畫形), so it leaves the muted row.
-        expectEqual(ActivityCatalog.unbuiltParentActivities.count, 3)
-        expectEqual(ActivityCatalog.unbuiltParentActivities.map(\.traditionalChinese), ["迷宮", "形狀分類", "連點"])
+        // v0.25.0: 描線 is built (畫線畫形), so it leaves the muted row; so does 迷宮 (椰子糖車車迷宮, ADR 0027).
+        expectEqual(ActivityCatalog.unbuiltParentActivities.count, 2)
+        expectEqual(ActivityCatalog.unbuiltParentActivities.map(\.traditionalChinese), ["形狀分類", "連點"])
         expectEqual(ActivityCatalog.stubKinds, [])
         expectTrue(MissionGameAssignment.emptyTierBanner.contains("每個星級至少要有一個遊戲"))
         expectTrue(MissionGameAssignment.emptyTierBanner.contains("Each star needs at least one game"))
