@@ -252,6 +252,36 @@ struct TestRunner {
     /// `@MainActor`: the macOS weekly-report PDF checks drive WebKit on the main thread (ADR 0025).
     @MainActor
     static func main() throws {
+        // 椰子糖車車迷宮 (garden maze Batch 1, ADR 0027): the new family's pure core first, so a regression fails fast.
+        let mazeGraph = GardenMazeGraphTests()
+        mazeGraph.testGridBecomesTheCentreLineGraph()
+        mazeGraph.testNearestCentreLineSwitchesOnTheHedgeCentreLine()
+        mazeGraph.testRoutesAndPositionsFollowTheGraph()
+        mazeGraph.testCurvesSampleWithinTheSpacingAndMirrorBack()
+        mazeGraph.testFixRoadGraphKeepsItsIdsWhenTheTileGoesIn()
+        let mazeWalker = GardenMazeWalkerTests()
+        mazeWalker.testGrabSlideOnWrongStartAndNotNear()
+        mazeWalker.testEveryMazeDrivesThroughAndArrivesOnce()
+        mazeWalker.testFourHundredUnitJumpMovesSixtyAndNeverTeleports()
+        mazeWalker.testBruteForceScanAcrossEveryHedgeNeverTunnels()
+        mazeWalker.testJunctionPauseWaitsForAClearChoice()
+        mazeWalker.testBackingUpHasADeadBandAndShortensTheTrail()
+        mazeWalker.testDeadEndsAreFoundOnceAndOnlyBumpSoftly()
+        mazeWalker.testPenLiftKeepsTheCarAndAStrokeResumes()
+        mazeWalker.testSuccessorRuleAndRecords()
+        mazeWalker.testCountRoadNeverShortcutsAcrossTheLawn()
+        let mazePack = GardenMazePackTests()
+        mazePack.testEveryWalkMazeIsATreeWithOneWayThrough()
+        mazePack.testExactlyOneTileCompletesEachBrokenRoad()
+        mazePack.testCountRoadsCountInOrderAndDeliverBeforeTheArch()
+        mazePack.testRecentThreeNeverRepeatAndDealsAreDeterministic()
+        let mazeCore = GardenMazeCoreTests()
+        mazeCore.testSettingsDefaultsAndSubmodeToggleRules()
+        mazeCore.testSettingsStoreDefaultsCorruptAndPartialData()
+        mazeCore.testBatchOneDealsOnlySubmodesWithABoard()
+        mazeCore.testBoardTileAndMailboxRules()
+        try mazeCore.testCopyIsTraditionalAndNewFilesHaveNoSimplified()
+
         // 畫直線・四方 (0.42.0): T17 first — the original card 畫直線 · 熱身 must stay byte-identical.
         let originalLines = OrientedLineRegressionTests()
         try originalLines.testOriginalCardIsByteIdentical()
@@ -1002,6 +1032,6 @@ struct TestRunner {
         let macPDF = ""
         #endif
 
-        print("PASS: 7 prompt-dispatch + 7 cat-balance-core + 10 cat-balance-board + 4 cat-balance-layout + 4 cat-balance-wiring + 1 oriented-line-regression + 6 oriented-line-core + 14 oriented-line-engine + 3 oriented-line-weekly + 4 oriented-line-wiring + 11 pattern-sort + 9 pattern-sort-round + 6 odd-one-out + 11 session + 10 reward-ledger + 8 reward-persistence + 6 theme-preference + 18 scoped-playback + 19 activity + 4 activity-card + 10 mission-game-assignment + 8 ticket-family + 9 canvas + 4 voice + 7 narration-volume + 4 pen-spark + 13 ux-p2-p3 + 8 wrong-answer-policy + 20 performance-log + 19 performance-review + 6 weekly-metrics + 9 weekly-ranking + 8 weekly-text + 9 weekly-report-html + 12 weekly-report-pdf + 8 provider-blocked + 2 save-failure + 21 question-generator + 5 actor-isolation + 3 kiosk-presentation + 17 line-match + 12 guided-line-match + 20 shape-trace + 25 tap-count + 8 tap-count-guide + 7 stroke-order + 10 latin-glyph + 10 hanzi-glyph + 11 hanzi-tap + 6 hanzi-find + 11 hanzi-write + 18 hanzi-parent + 10 letter-deal + 35 letter-picker + 26 parent-scroll + 3 parent-layout + 3 tap-letter-board + 12 parent-youtube + 9 status-clock + 8 status-chip + 3 status-watch" + macPDF + " checks")
+        print("PASS: 5 garden-maze-graph + 10 garden-maze-walker + 4 garden-maze-pack + 5 garden-maze-core + 7 prompt-dispatch + 7 cat-balance-core + 10 cat-balance-board + 4 cat-balance-layout + 4 cat-balance-wiring + 1 oriented-line-regression + 6 oriented-line-core + 14 oriented-line-engine + 3 oriented-line-weekly + 4 oriented-line-wiring + 11 pattern-sort + 9 pattern-sort-round + 6 odd-one-out + 11 session + 10 reward-ledger + 8 reward-persistence + 6 theme-preference + 18 scoped-playback + 19 activity + 4 activity-card + 10 mission-game-assignment + 8 ticket-family + 9 canvas + 4 voice + 7 narration-volume + 4 pen-spark + 13 ux-p2-p3 + 8 wrong-answer-policy + 20 performance-log + 19 performance-review + 6 weekly-metrics + 9 weekly-ranking + 8 weekly-text + 9 weekly-report-html + 12 weekly-report-pdf + 8 provider-blocked + 2 save-failure + 21 question-generator + 5 actor-isolation + 3 kiosk-presentation + 17 line-match + 12 guided-line-match + 20 shape-trace + 25 tap-count + 8 tap-count-guide + 7 stroke-order + 10 latin-glyph + 10 hanzi-glyph + 11 hanzi-tap + 6 hanzi-find + 11 hanzi-write + 18 hanzi-parent + 10 letter-deal + 35 letter-picker + 26 parent-scroll + 3 parent-layout + 3 tap-letter-board + 12 parent-youtube + 9 status-clock + 8 status-chip + 3 status-watch" + macPDF + " checks")
     }
 }
