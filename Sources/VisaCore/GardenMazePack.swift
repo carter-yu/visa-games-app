@@ -112,7 +112,7 @@ public enum GardenMazePack {
     public static let fixRoad: [GardenMazeFixRoadPuzzle] = [
         // f01: the road comes down into the slot; only the middle road (魚仔小食檔) is whole.
         GardenMazeFixRoadPuzzle(
-            id: "f01", slot: box(360, 300, 130, 130), entry: .north, approach: [p(130, 190), p(425, 190), p(425, 300)],
+            id: "f01", slot: box(360, 300, 130, 130), entry: .north, approach: [p(130, 212), p(425, 212), p(425, 300)],
             branches: [
                 GardenMazeBranch(exit: .west, corners: [p(360, 365), p(200, 365), p(200, 580)], destination: .carWash,
                                  prop: box(140, 600, 120, 96), blockedFraction: 0.55),
@@ -124,7 +124,7 @@ public enum GardenMazePack {
             correctTile: 1),
         // f02: only the left road (魚仔小食檔) is whole; two tiles never meet the road from the car.
         GardenMazeFixRoadPuzzle(
-            id: "f02", slot: box(420, 280, 130, 130), entry: .north, approach: [p(130, 190), p(485, 190), p(485, 280)],
+            id: "f02", slot: box(420, 280, 130, 130), entry: .north, approach: [p(130, 212), p(485, 212), p(485, 280)],
             branches: [
                 GardenMazeBranch(exit: .west, corners: [p(420, 345), p(230, 345), p(230, 580)], destination: .fishStand,
                                  prop: box(170, 600, 120, 96)),
@@ -148,7 +148,7 @@ public enum GardenMazePack {
             correctTile: 0),
         // f04: only the right road (魚仔小食檔) is whole.
         GardenMazeFixRoadPuzzle(
-            id: "f04", slot: box(400, 290, 130, 130), entry: .north, approach: [p(140, 190), p(465, 190), p(465, 290)],
+            id: "f04", slot: box(400, 290, 130, 130), entry: .north, approach: [p(140, 212), p(465, 212), p(465, 290)],
             branches: [
                 GardenMazeBranch(exit: .west, corners: [p(400, 355), p(220, 355), p(220, 580)], destination: .parkBench,
                                  prop: box(160, 600, 120, 96), blockedFraction: 0.5),
@@ -162,7 +162,7 @@ public enum GardenMazePack {
         GardenMazeFixRoadPuzzle(
             id: "f05", slot: box(360, 300, 130, 130), entry: .west, approach: [p(130, 365), p(360, 365)],
             branches: [
-                GardenMazeBranch(exit: .north, corners: [p(425, 300), p(425, 196), p(720, 196)], destination: .fishStand,
+                GardenMazeBranch(exit: .north, corners: [p(425, 300), p(425, 212), p(720, 212)], destination: .fishStand,
                                  prop: box(740, 148, 100, 96), blockedFraction: 0.6),
                 GardenMazeBranch(exit: .east, corners: [p(490, 365), p(680, 365), p(680, 580)], destination: .parkBench,
                                  prop: box(620, 600, 120, 96), blockedFraction: 0.55),

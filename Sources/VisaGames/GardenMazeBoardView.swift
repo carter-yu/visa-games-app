@@ -10,10 +10,13 @@ import VisaCore
 /// miss and no minute is lost.
 ///
 /// The shell (backdrop, header, pen, the idle re-prompt and the waiting line) is the same for every sub-mode; each
-/// sub-mode only draws its scene in `scene`'s switch. Batch 2 plugs 補條馬路 and 數住兜風＋派禮物 in there; this build never
-/// deals them (`GardenMazeSubmode.isImplementedInUI`). Every rule lives in VisaCore (`GardenMazeBoard`, `GardenMazeCoach`):
-/// this view runs the board on a local copy per pen event and hands it to the model on pen-up and whenever a line is due.
-/// Nothing is drawn or touchable in the parent corner (x ≥ 1060, y ≥ 560). No text input, no menus.
+/// sub-mode draws its scene in `scene`'s switch: 車車搵路 here, 補條馬路 and 數住兜風＋派禮物 in `GardenMazeRoadScenes`
+/// (Batch 2). A press is routed by where it lands: a 補條馬路 tray tile (tap first, drag second, magnetic snap), a
+/// friend's house on 數住兜風＋派禮物 (a tap delivers the gift near the car), otherwise the car. A pen or pointer hovering
+/// over a tray tile (no press) lights up the roads it would join; it never places anything. Every rule lives in VisaCore
+/// (`GardenMazeBoard`, `GardenMazeCoach`): this view runs the board on a local copy per pen event and hands it to the model
+/// on pen-up and whenever a line is due. Nothing is drawn or touchable in the parent corner (x ≥ 1060, y ≥ 560). No text
+/// input, no menus.
 struct GardenMazeBoardView: View {
     let board: GardenMazeBoard
     let ticketStars: Int
@@ -54,6 +57,15 @@ private struct GardenMazeStageContent: View {
     @State private var lastPromptAt: Double?
     /// The stroke whose waiting line was already asked for (once a stroke; the model also cools it down).
     @State private var waitStroke = -1
+    /// What the press that started this gesture landed on, where and when (tap first, drag second).
+    @State private var press: GardenMazePress?
+    @State private var pressPoint: LineMatchPoint?
+    @State private var pressedAt = 0.0
+    /// 補條馬路: the tile on the pen, and a tapped or dropped tile on its way into the slot.
+    @State private var heldTile: GardenMazeHeldTile?
+    @State private var tileFlight: GardenMazeTileFlight?
+    /// 補條馬路: the tray tile a hovering pen or pointer is over (no press yet).
+    @State private var hoverTile: Int?
     @GestureState private var gestureActive = false
 
     /// The model's board, or this view's copy while it is ahead of it.
@@ -86,6 +98,10 @@ private struct GardenMazeStageContent: View {
             dragSeen = false
             lastPromptAt = nil
             waitStroke = -1
+            press = nil
+            heldTile = nil
+            tileFlight = nil
+            hoverTile = nil
         }
         .onChange(of: view.locked) { isLocked in
             if isLocked { cancelStroke() }
@@ -94,7 +110,7 @@ private struct GardenMazeStageContent: View {
             // Cancelled by the system (no onEnded): one main-queue turn later, so a real onEnded always runs first.
             guard !active else { return }
             DispatchQueue.main.async {
-                if dragSeen { cancelStroke() }
+                if dragSeen || press != nil { cancelStroke() }
             }
         }
         .onChange(of: idleDue) { due in
@@ -116,11 +132,11 @@ private struct GardenMazeStageContent: View {
         switch board.question.submode {
         case .carWalk:
             GardenMazeWalkScene(board: board, roundStart: view.roundStart, tick: view.now, reduceMotion: reduceMotion)
-        case .fixRoad, .countDelivery:
-            // Batch 2 plugs 補條馬路's and 數住兜風＋派禮物's scenes in here (the pen, header and lines above stay as they
-            // are). This build never deals them: `GardenMazeGenerator` deals only `GardenMazeSubmode.availableInCurrentBuild`
-            // (GardenMazeCoreTests: every 迷宮設定 and every 試玩 request deals 車車搵路).
-            EmptyView()
+        case .fixRoad:
+            GardenMazeFixRoadScene(board: board, roundStart: view.roundStart, tick: view.now, held: heldTile, flight: tileFlight,
+                                   hover: hoverTile, reduceMotion: reduceMotion)
+        case .countDelivery:
+            GardenMazeCountScene(board: board, roundStart: view.roundStart, tick: view.now, reduceMotion: reduceMotion)
         }
     }
 
@@ -139,58 +155,163 @@ private struct GardenMazeStageContent: View {
                 DragGesture(minimumDistance: 0, coordinateSpace: .local)
                     .updating($gestureActive) { _, active, _ in active = true }
                     .onChanged { value in dragChanged(value) }
-                    .onEnded { _ in dragEnded() }
+                    .onEnded { value in dragEnded(value) }
             )
+            .onContinuousHover(coordinateSpace: .local) { phase in hover(phase) }
             .allowsHitTesting(!view.locked && !board.isComplete)
             .accessibilityElement()
             .accessibilityLabel("\(GardenMazeCopy.familyTitle) \(GardenMazeCopy.title(board.question.submode))")
     }
 
+    /// Where a press lands: a tray tile still in the tray (補條馬路, until the road is fixed), a friend's house whose gift is
+    /// still to go (數住兜風＋派禮物), else the car.
+    private func pressKind(at point: LineMatchPoint, clock: Double) -> GardenMazePress {
+        let board = self.board
+        if let road = board.fixRoadPuzzle, board.placedTile == nil, let tile = GardenMazeLayout.trayTile(at: point),
+           road.tiles.indices.contains(tile), board.wobblingTile(now: clock) != tile {
+            return .tile(tile)
+        }
+        if let road = board.countPuzzle, let index = road.mailbox(at: point), !board.delivered.contains(index) {
+            return .mailbox(index)
+        }
+        return .car
+    }
+
+    /// 補條馬路: which tray tile a hovering pen or pointer is over (only while the slot is empty and nothing is pressed);
+    /// the scene lights up the roads that tile would join. Hover never places a tile.
+    private func hover(_ phase: HoverPhase) {
+        var tile: Int?
+        if case .active(let location) = phase, press == nil, board.fixRoadPuzzle != nil, board.placedTile == nil {
+            tile = GardenMazeLayout.trayTile(at: stagePoint(location))
+        }
+        if hoverTile != tile { hoverTile = tile }
+    }
+
     private func dragChanged(_ value: DragGesture.Value) {
         guard !view.locked else { return }
         let clock = Date().timeIntervalSinceReferenceDate
-        var next = board
-        if !dragSeen {
-            dragSeen = true
-            let down = next.penDown(at: stagePoint(value.startLocation), now: clock)
-            local = next
-            switch down {
-            case .wrongStart:
-                // 「要由椰子糖架車度開始揸呀！」 now; the stroke still takes hold if it slides onto the car.
-                view.onCommit(next)
-            case .ignored:
-                return
-            case .grabbed, .slidOn, .notNear:
-                break
-            }
+        let point = stagePoint(value.location), start = stagePoint(value.startLocation)
+        if press == nil {
+            let kind = pressKind(at: start, clock: clock)
+            press = kind
+            hoverTile = nil
+            pressPoint = start
+            pressedAt = clock
+            if kind == .car { penDown(at: start, clock: clock) }
         }
-        let events = next.penMove(to: stagePoint(value.location), now: clock)
+        switch press {
+        case .car?:
+            penMove(to: point, clock: clock)
+        case .tile(let index)?:
+            // Tap first, drag second: once the press moves more than 12u the tile rides on the pen.
+            if heldTile != nil || start.distance(to: point) > GardenMazeLayout.dragThreshold {
+                heldTile = GardenMazeHeldTile(tile: index, at: point)
+            }
+        case .mailbox?, nil:
+            break
+        }
+    }
+
+    /// The car's stroke starts: the pen down on the local copy.
+    private func penDown(at point: LineMatchPoint, clock: Double) {
+        var next = board
+        dragSeen = true
+        let down = next.penDown(at: point, now: clock)
+        local = next
+        switch down {
+        case .wrongStart:
+            // 「要由椰子糖架車度開始揸呀！」 now; the stroke still takes hold if it slides onto the car.
+            view.onCommit(next)
+        case .grabbed, .slidOn, .notNear, .ignored:
+            break
+        }
+    }
+
+    private func penMove(to point: LineMatchPoint, clock: Double) {
+        guard dragSeen else { return }
+        var next = board
+        let events = next.penMove(to: point, now: clock)
         local = next
         if events.contains(where: Self.saysSomething) { view.onCommit(next) }
     }
 
-    /// A dead end found for the first time, or the arrival: the model says its line now, not at pen-up.
+    /// A dead end found for the first time, a stone bloomed, a gift delivered, or the arrival: the model says its line now,
+    /// not at pen-up (the counting road's numbers come as the car reaches each stone).
     private static func saysSomething(_ event: GardenMazeEvent) -> Bool {
-        guard case .walker(let move) = event else { return false }
-        switch move {
-        case .deadEnd(_, let firstTime): return firstTime
-        case .arrived: return true
-        default: return false
+        switch event {
+        case .bloomed, .delivered: return true
+        case .walker(let move):
+            switch move {
+            case .deadEnd(_, let firstTime): return firstTime
+            case .arrived: return true
+            default: return false
+            }
         }
     }
 
-    private func dragEnded() {
-        guard dragSeen else { return }
-        defer { dragSeen = false }
+    private func dragEnded(_ value: DragGesture.Value) {
+        let clock = Date().timeIntervalSinceReferenceDate
+        let point = stagePoint(value.location)
+        let kind = press
+        let held = heldTile
+        let tapped = (pressPoint ?? point).distance(to: point) <= GardenMazeLayout.dragThreshold
+            && clock - pressedAt < GardenMazeLayout.tapSeconds
+        press = nil
+        heldTile = nil
+        switch kind {
+        case .car?:
+            guard dragSeen else { return }
+            dragSeen = false
+            var next = board
+            next.penUp()
+            local = next
+            view.onCommit(next)
+        case .tile(let index)?:
+            if let held {
+                // A drag: the tile snaps in when let go close to the slot, else floats back to its card (no try).
+                if let slot = board.fixRoadPuzzle?.slot, GardenMazeLayout.snaps(held.at, into: slot) {
+                    place(index, from: held.at, clock: clock)
+                }
+            } else if tapped {
+                // A tap: the tile flies from its card into the slot.
+                place(index, from: GardenMazeLayout.traySlots[index].gardenMazeCentre, clock: clock)
+            }
+        case .mailbox(let index)?:
+            if tapped { deliver(index, clock: clock) }
+        case nil:
+            break
+        }
+    }
+
+    /// 補條馬路: the tile goes into the slot on the local copy (the right one stays, any other wobbles and floats back; never
+    /// a miss) and the board goes to the model, which says 「駁好喇！」 or 「試吓第二塊？」.
+    private func place(_ index: Int, from origin: LineMatchPoint, clock: Double) {
         var next = board
-        next.penUp()
+        switch next.placeTile(index, now: clock) {
+        case .fixed, .wrong:
+            local = next
+            tileFlight = GardenMazeTileFlight(tile: index, from: origin, start: clock)
+            view.onCommit(next)
+        case .alreadyFixed, .ignored:
+            break
+        }
+    }
+
+    /// 數住兜風＋派禮物: a tap on a friend's house delivers the gift when the car is near it (else nothing happens).
+    private func deliver(_ index: Int, clock: Double) {
+        var next = board
+        guard next.tapMailbox(index, now: clock) else { return }
         local = next
         view.onCommit(next)
     }
 
+    /// The gesture was lost (the board locked, the system cancelled it): a car stroke ends without a lift; a tile on the pen
+    /// floats back; a press on a house does nothing.
     private func cancelStroke() {
+        press = nil
+        heldTile = nil
         guard dragSeen else { return }
-        defer { dragSeen = false }
+        dragSeen = false
         var next = board
         next.cancelStroke()
         local = next
@@ -349,6 +470,13 @@ private struct GardenMazeWalkBackdrop: View, Equatable {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+}
+
+/// What a press landed on: the car (the pen drives it), a 補條馬路 tray tile, or a 數住兜風＋派禮物 friend's house.
+private enum GardenMazePress: Equatable {
+    case car
+    case tile(Int)
+    case mailbox(Int)
 }
 
 /// Only the play area takes a touch (`GardenMazeLayout.touchAreas`): never the header band (Stampy has its own button)
@@ -697,7 +825,8 @@ enum GardenMazeDrawing {
         var heading = walker.heading
         var travelled = walker.distance
         var hop = 0.0
-        if walker.isComplete {
+        if walker.isComplete, walker.carPoint.distance(to: finishTarget) > 1 {
+            // The finish drive (車車搵路: out past the coral arrow); a road that ends at its place stays put.
             let out = GardenMazeCoach.driveOut(walker, now: now, reduceMotion: reduceMotion)
             let from = walker.carPoint
             point = CGPoint(x: from.x + (finishTarget.x - from.x) * out, y: from.y + (finishTarget.y - from.y) * out)
@@ -705,6 +834,8 @@ enum GardenMazeDrawing {
             heading = LineMatchPoint(x: d.x, y: d.y)
             if abs(d.x) > 0.3 { facingLeft = d.x < 0 }
             travelled += from.distance(to: finishTarget) * out
+        }
+        if walker.isComplete {
             if let finished = walker.finishedAt, !reduceMotion {
                 let t = now - finished - GardenMazeCoach.driveOutSeconds
                 if t >= 0, t < 0.9 { hop = 18 * abs(sin(Double.pi * t / 0.45)) }

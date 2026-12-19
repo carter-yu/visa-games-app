@@ -6259,17 +6259,18 @@ extension AppModel {
     }
 
     /// Says `line` unless the same line was said within `GardenMazeCoach.lineCooldownSeconds` (a child pushing at a hedge or
-    /// a dead end is not talked at).
-    private func gardenMazeSay(_ line: SpokenPrompt) {
+    /// a dead end is not talked at); `interrupt` false queues it after what is playing (the counting road's numbers).
+    private func gardenMazeSay(_ line: SpokenPrompt, interrupt: Bool = true) {
         let clock = gardenMazeClock
         if let said = gardenMazeLinesSaid[line.key], clock < said + GardenMazeCoach.lineCooldownSeconds { return }
         gardenMazeLinesSaid[line.key] = clock
-        guideVoice.speakQueued(line, interrupt: true)
+        guideVoice.speakQueued(line, interrupt: interrupt)
     }
 
     /// The view drives the board on a local copy and hands it over on pen-up and when a line is due (a start on the goal,
-    /// a dead end found, the arrival). Only a board that grew from the lane's own is taken, so the round finishes once.
-    /// Practice only: nothing here is a miss and nothing touches the minutes; the celebration plays, then the stamp.
+    /// a dead end found, a tile tried, a stone bloomed, a gift delivered, the arrival). Only a board that grew from the
+    /// lane's own is taken, so the round finishes once. Practice only: nothing here is a miss (a wrong tile only bounces
+    /// back) and nothing touches the minutes; the celebration plays, then the stamp.
     func gardenMazeCommit(_ next: GardenMazeBoard) {
         guard gardenMazeInputOpen, let current = currentGardenMazeBoard else { return }
         guard next.isSuccessor(of: current) else {
@@ -6281,14 +6282,35 @@ extension AppModel {
         if playtest { playtestGardenMazeBoard = next } else { gardenMazeBoard = next }
         let before = current.walker, after = next.walker
         if after.wrongStarts > before.wrongStarts { gardenMazeSay(GardenMazeCopy.wrongStart) }
-        if !after.deadEndsFound.isSubset(of: before.deadEndsFound) {
-            gardenMazeSay(GardenMazeCopy.deadEnd)
+        let found = after.deadEndsFound.subtracting(before.deadEndsFound)
+        if !found.isEmpty {
+            // 補條馬路's broken edge has its own line (the tray glows); a hedge dead end or a fenced road the usual one.
+            let broken = found.contains { after.graph.nodes[$0].role == .socket }
+            gardenMazeSay(broken ? GardenMazeCopy.fixBroken : GardenMazeCopy.deadEnd)
             VisaGamesLog.append(
                 "gardenMaze dead end — 冇路 found=\(after.deadEndsFound.count)/\(after.graph.deadEnds.count) item=\(next.question.itemID) (practice, no miss)")
         }
+        if next.tileTries.count > current.tileTries.count {
+            let fixed = next.placedTile != nil && current.placedTile == nil
+            gardenMazeSay(fixed ? GardenMazeCopy.fixFixed : GardenMazeCopy.fixNotYet)
+            VisaGamesLog.append(
+                "gardenMaze tile — \(fixed ? "駁好" : "未駁通") tries=\(next.tileTries.count) item=\(next.question.itemID) (practice, no miss)")
+        }
+        // 數住兜風＋派禮物: each stone's number as it blooms, queued so a fast car never cuts one off (the English word after it
+        // with 英文數數); then a gift's thank-you.
+        for number in next.bloomed.dropFirst(current.bloomed.count) {
+            guideVoice.speakQueued(GardenMazeCopy.stone(number),
+                                   english: next.question.englishCounting ? GardenMazeCopy.stoneEnglish(number) : nil)
+        }
+        if let road = next.countPuzzle {
+            for index in next.delivered.dropFirst(current.delivered.count) where road.mailboxes.indices.contains(index) {
+                gardenMazeSay(GardenMazeCopy.delivered(road.mailboxes[index].friend), interrupt: false)
+            }
+        }
         if playtest { perf.playtestResultExtra(next.resultFields) } else { perf.roundResultExtra(next.resultFields) }
         guard next.isComplete, !current.isComplete else { return }
-        gardenMazeSay(GardenMazeCopy.arrive(next))
+        // The counting road's last numbers finish first; elsewhere the arrival cuts in.
+        gardenMazeSay(GardenMazeCopy.arrive(next), interrupt: next.question.submode != .countDelivery)
         VisaGamesLog.append(
             "gardenMaze arrived — 到咗 item=\(next.question.itemID) distance=\(Int(after.distance.rounded())) bumps=\(after.wallBumps) deadEnds=\(after.deadEndEntries) (practice)")
         let token = playtest ? playtestChoiceDealSeed : choiceDealSeed

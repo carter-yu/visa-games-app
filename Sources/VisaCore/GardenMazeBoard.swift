@@ -36,9 +36,14 @@ public struct GardenMazeBoard: Sendable, Equatable {
     public private(set) var tileTries: [Int] = []
     public private(set) var lastWrongTile: Int?
     public private(set) var lastWrongAt: Double?
-    /// 數住兜風＋派禮物: the stones bloomed (1, 2, 3 … in order) and the mailboxes delivered.
+    /// When the right tile went in (the board's clock): the tile's snap and the road lighting up.
+    public private(set) var placedAt: Double?
+    /// 數住兜風＋派禮物: the stones bloomed (1, 2, 3 … in order) and the mailboxes delivered, each with when it happened
+    /// (the bloom's pop, the flag going up).
     public private(set) var bloomed: [Int] = []
+    public private(set) var bloomTimes: [Double] = []
     public private(set) var delivered: [Int] = []
+    public private(set) var deliveryTimes: [Double] = []
 
     public init(question: GardenMazeQuestion) {
         self.question = question
@@ -92,7 +97,7 @@ public struct GardenMazeBoard: Sendable, Equatable {
     public mutating func penMove(to point: LineMatchPoint, now: Double) -> [GardenMazeEvent] {
         let moves = walker.penMove(to: point, now: now)
         var events = moves.filter { if case .arrived = $0 { return false } else { return true } }.map(GardenMazeEvent.walker)
-        if question.submode == .countDelivery { events += collectRoadside() }
+        if question.submode == .countDelivery { events += collectRoadside(now: now) }
         events += moves.filter { if case .arrived = $0 { return true } else { return false } }.map(GardenMazeEvent.walker)
         return events
     }
@@ -101,30 +106,33 @@ public struct GardenMazeBoard: Sendable, Equatable {
     public mutating func cancelStroke() { walker.cancelStroke() }
 
     /// 數住兜風＋派禮物: stones reached bloom in order; mailboxes reached get their gift.
-    private mutating func collectRoadside() -> [GardenMazeEvent] {
+    private mutating func collectRoadside(now: Double) -> [GardenMazeEvent] {
         guard let puzzle = countPuzzle else { return [] }
         let s = walker.position.s
         var events: [GardenMazeEvent] = []
         let stones = puzzle.stoneArcLengths(question.countRange)
         while bloomed.count < stones.count, s >= stones[bloomed.count] - Self.bloomReach {
             bloomed.append(bloomed.count + 1)
+            bloomTimes.append(now)
             events.append(.bloomed(number: bloomed.count))
         }
         for index in puzzle.mailboxes.indices where !delivered.contains(index)
             && s >= puzzle.mailboxArcLength(index) - GardenMazeCountDeliveryPuzzle.pullUpReach {
             delivered.append(index)
+            deliveryTimes.append(now)
             events.append(.delivered(mailbox: index))
         }
         return events
     }
 
     /// 數住兜風＋派禮物: a tap on a friend's mailbox delivers the gift when the car is near it.
-    public mutating func tapMailbox(_ index: Int) -> Bool {
+    public mutating func tapMailbox(_ index: Int, now: Double) -> Bool {
         guard let puzzle = countPuzzle, puzzle.mailboxes.indices.contains(index), !delivered.contains(index),
               abs(walker.position.s - puzzle.mailboxArcLength(index)) <= GardenMazeCountDeliveryPuzzle.tapReach else {
             return false
         }
         delivered.append(index)
+        deliveryTimes.append(now)
         return true
     }
 
@@ -136,6 +144,7 @@ public struct GardenMazeBoard: Sendable, Equatable {
         let tile = puzzle.tiles[index]
         if let destination = puzzle.destination(with: tile) {
             placedTile = index
+            placedAt = now
             walker.adopt(graph: puzzle.graph(tile: tile))
             return .fixed(destination)
         }
@@ -144,10 +153,12 @@ public struct GardenMazeBoard: Sendable, Equatable {
         return .wrong(tile: index)
     }
 
-    /// The wrong tile still wobbling at `now`, if any.
+    /// The wrong tile still wobbling at `now`, if any. None once the right tile is in (it takes the slot; the wrong one is
+    /// back in the tray at once).
     public func wobblingTile(now: Double) -> Int? {
         // Against the deadline itself (now − at drifts below the span in floating point).
-        guard let tile = lastWrongTile, let at = lastWrongAt, now >= at, now < at + Self.wrongTileSeconds else { return nil }
+        guard placedTile == nil, let tile = lastWrongTile, let at = lastWrongAt, now >= at,
+              now < at + Self.wrongTileSeconds else { return nil }
         return tile
     }
 
@@ -158,6 +169,7 @@ public struct GardenMazeBoard: Sendable, Equatable {
     public func isSuccessor(of older: GardenMazeBoard) -> Bool {
         question == older.question && walker.isSuccessor(of: older.walker) && tileTries.starts(with: older.tileTries)
             && (older.placedTile == nil || placedTile == older.placedTile) && bloomed.starts(with: older.bloomed)
+            && bloomTimes.starts(with: older.bloomTimes) && deliveryTimes.starts(with: older.deliveryTimes)
             && delivered.starts(with: older.delivered)
     }
 

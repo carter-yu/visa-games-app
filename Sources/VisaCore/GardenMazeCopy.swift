@@ -136,6 +136,7 @@ public enum GardenMazeCopy {
 
     /// A stone's number, in Cantonese (`number.N.yue`, shared with 一架一架數); the English word follows with 英文數數.
     public static func stone(_ number: Int) -> SpokenPrompt { TapCountCopy.number(number) }
+    public static func stoneEnglish(_ number: Int) -> String { TapCountNumber.en(number) }
 
     /// The round's line for any sub-mode.
     public static func intro(_ board: GardenMazeBoard) -> SpokenPrompt {
@@ -180,15 +181,16 @@ public enum GardenMazeCopy {
     public static let submodesEnglish = "Car games"
     public static let comingSoon = "即將推出（Batch 2）"
     public static let comingSoonEnglish = "Coming soon (Batch 2)"
-    public static let atLeastOne = "最少要開一款玩法；呢個版本只有車車搵路玩得。"
-    public static let atLeastOneEnglish = "At least one car game stays on; this version plays Find the way only."
+    public static let atLeastOne = "最少要開一款玩法。"
+    public static let atLeastOneEnglish = "At least one car game stays on."
     public static let countRangeTitle = "數數範圍"
     public static let countRangeEnglish = "Counting range"
     public static let countRangeDetail = "數住兜風＋派禮物用；四歲建議 1–5。 / For Count and deliver; 1–5 suits a 4-year-old."
     public static let englishTitle = "英文數數"
     public static let englishEnglish = "Say each number in English too (after the Cantonese)"
-    public static let playtestCarWalk = "試玩 車車搵路"
-    public static let playtestCarWalkEnglish = "Playtest Find the way"
+    /// 迷宮設定's 試玩 button on each car game's row.
+    public static func playtest(_ submode: GardenMazeSubmode) -> String { "試玩 \(title(submode))" }
+    public static func playtestEnglish(_ submode: GardenMazeSubmode) -> String { "Playtest \(english(submode))" }
     /// 迷宮設定's line under each car game.
     public static func submodeDetail(_ submode: GardenMazeSubmode) -> String {
         switch submode {
@@ -209,9 +211,11 @@ public enum GardenMazeCopy {
                      fixIntro.traditionalChinese, fixBroken.traditionalChinese, fixNotYet.traditionalChinese,
                      fixFixed.traditionalChinese, countIntro.traditionalChinese, capsuleTop, minutesWord,
                      recommendedStar, parentDefaultOff, parentDefaultOffEnglish, settingsTitle, submodesTitle, comingSoon,
-                     atLeastOne, countRangeTitle, countRangeDetail, englishTitle, playtestCarWalk, practiceNote, on, off,
+                     atLeastOne, countRangeTitle, countRangeDetail, englishTitle, practiceNote, on, off,
                      appliesNext, minutesLeft(5)]
-        for submode in GardenMazeSubmode.allCases { lines += [title(submode), ladder(submode), submodeDetail(submode)] }
+        for submode in GardenMazeSubmode.allCases {
+            lines += [title(submode), ladder(submode), submodeDetail(submode), playtest(submode)]
+        }
         for goal in GardenMazeGoalProp.allCases {
             lines += [goalName(goal), walkIntro(goal).traditionalChinese, walkArrive(goal).traditionalChinese,
                       hearAgain(walkIntro(goal))]

@@ -1,11 +1,11 @@
 import SwiftUI
 import VisaCore
 
-/// 迷宮設定: 椰子糖車車迷宮's one panel (garden maze Batch 1, ADR 0027), beside 天平設定. UserDefaults only
-/// (`VisaGames.gardenMazeSettings.v1`), never the reward snapshot; each change applies at once and is read at the next
-/// deal. The three car games are listed with their ladder; this build plays 車車搵路 only, so 補條馬路 and
-/// 數住兜風＋派禮物 show 「即將推出（Batch 2）」 with their switches greyed (their settings are kept, so they join as soon as
-/// their boards ship). The 試玩 button plays 車車搵路. No text input.
+/// 迷宮設定: 椰子糖車車迷宮's one panel (ADR 0027), beside 天平設定. UserDefaults only (`VisaGames.gardenMazeSettings.v1`),
+/// never the reward snapshot; each change applies at once and is read at the next deal. The three car games are listed
+/// with their ladder, each with its own switch and 試玩 (the card's 試玩 deals what 迷宮設定 deals). A car game this build
+/// has no board for would show 「即將推出」 with its switch greyed and no 試玩 (Batch 1 did so for two of them). No text
+/// input.
 struct ParentGardenMazeSettingsView: View {
     let settings: GardenMazeSettings
     /// A refused change (the last car game on, the last playable one), until the next change.
@@ -53,7 +53,6 @@ struct ParentGardenMazeSettingsView: View {
             }
             toggleRow(title: GardenMazeCopy.englishTitle, detail: GardenMazeCopy.englishEnglish,
                       on: settings.englishCounting, enabled: true, action: onEnglish)
-            playtestButton
             ParentLabel(GardenMazeCopy.appliesNext, size: 12, weight: 600, color: .inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -62,32 +61,36 @@ struct ParentGardenMazeSettingsView: View {
                               shadowDepth: 4, lineWidth: 3))
     }
 
-    /// One car game: its switch (greyed while this build has no board for it), name, ladder and line.
+    /// One car game: its switch (greyed while this build has no board for it), name, ladder and line, and its own 試玩.
     private func submodeRow(_ submode: GardenMazeSubmode) -> some View {
         let built = submode.isImplementedInUI
         let detail = built
             ? "\(GardenMazeCopy.ladder(submode)) · \(GardenMazeCopy.english(submode)) · \(GardenMazeCopy.submodeDetail(submode))"
             : "\(GardenMazeCopy.ladder(submode)) · \(GardenMazeCopy.comingSoon) / \(GardenMazeCopy.comingSoonEnglish) · \(GardenMazeCopy.submodeDetail(submode))"
-        return toggleRow(title: GardenMazeCopy.title(submode), detail: detail, on: settings.isEnabled(submode), enabled: built) {
-            _ in onToggle(submode)
+        return HStack(spacing: 10) {
+            toggleRow(title: GardenMazeCopy.title(submode), detail: detail, on: settings.isEnabled(submode), enabled: built) {
+                _ in onToggle(submode)
+            }
+            if built { playtestButton(submode) }
         }
     }
 
-    private var playtestButton: some View {
-        Button(action: { onPlaytest(.carWalk) }) {
-            HStack(spacing: 8) {
-                GardenMazeCarView()
-                    .frame(width: 44, height: 40)
+    /// 試玩 of one car game (its own car on the button).
+    private func playtestButton(_ submode: GardenMazeSubmode) -> some View {
+        Button(action: { onPlaytest(submode) }) {
+            HStack(spacing: 6) {
+                GardenMazeCarView(style: GardenMazeCarStyle.of(submode))
+                    .frame(width: 40, height: 36)
                     .accessibilityHidden(true)
                 Image(systemName: "play.fill")
-                ParentLabel("\(GardenMazeCopy.playtestCarWalk) / \(GardenMazeCopy.playtestCarWalkEnglish)", size: 14, weight: 900)
+                ParentLabel(GardenMazeCopy.playtest(submode), size: 13, weight: 900)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
         }
         .buttonStyle(ChunkyButtonStyle(fill: Color(hex: DesignTokens.Palette.sunny), cornerRadius: 12, shadowDepth: 3,
                                        lineWidth: 2))
-        .accessibilityLabel("\(GardenMazeCopy.playtestCarWalk) / \(GardenMazeCopy.playtestCarWalkEnglish)")
+        .accessibilityLabel("\(GardenMazeCopy.playtest(submode)) / \(GardenMazeCopy.playtestEnglish(submode))")
     }
 
     private func choiceButton(title: String, selected: Bool, action: @escaping () -> Void) -> some View {

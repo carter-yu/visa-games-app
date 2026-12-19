@@ -238,12 +238,13 @@ final class GardenMazePackTests {
                     "only the last three count")
         expectEqual(GardenMazePack.candidates(.countDelivery, recent: ["h01", "h02", "h03"]), ["h04"])
         expectEqual(GardenMazePack.candidates(.fixRoad, recent: []), ["f01", "f02", "f03", "f04", "f05"])
-        // A sitting of 200 child deals: never one of the sub-mode's last three puzzles.
+        // A sitting of 200 child deals with only 車車搵路 on: never one of its last three mazes, never the last item.
+        let walkOnly = GardenMazeSettings(enabledSubmodes: [.carWalk])
         var recent = GardenMazeRecentPuzzles()
         var last: String?
         var seen = Set<String>()
         for index in 0..<200 {
-            let question = GardenMazeGenerator.make(seed: "maze-\(index)", recent: recent, avoidingItem: last)
+            let question = GardenMazeGenerator.make(seed: "maze-\(index)", settings: walkOnly, recent: recent, avoidingItem: last)
             expectFalse(recent.recent(.carWalk).contains(question.puzzleID), "deal \(index) repeats a recent maze")
             expectTrue(question.itemID != last, "deal \(index) repeats the last item")
             recent.note(question)
@@ -252,15 +253,28 @@ final class GardenMazePackTests {
         }
         expectEqual(recent.recent(.carWalk).count, GardenMazeRecentPuzzles.window)
         expectEqual(seen.count, GardenMazePack.walk.count * 2, "every maze, both ways round, turns up")
+        // With all three on (the defaults): each sub-mode never repeats one of its own last three, and all three come up.
+        var mixed = GardenMazeRecentPuzzles()
+        var lastMixed: String?
+        var submodes = Set<GardenMazeSubmode>()
+        for index in 0..<300 {
+            let question = GardenMazeGenerator.make(seed: "mixed-\(index)", recent: mixed, avoidingItem: lastMixed)
+            expectFalse(mixed.recent(question.submode).contains(question.puzzleID), "mixed deal \(index) repeats a recent puzzle")
+            expectTrue(question.itemID != lastMixed)
+            mixed.note(question)
+            lastMixed = question.itemID
+            submodes.insert(question.submode)
+        }
+        expectEqual(submodes, Set(GardenMazeSubmode.allCases))
         // Same seed, settings and history: the same round.
-        let a = GardenMazeGenerator.make(seed: "same", recent: recent)
-        let b = GardenMazeGenerator.make(seed: "same", recent: recent)
+        let a = GardenMazeGenerator.make(seed: "same", settings: walkOnly, recent: recent)
+        let b = GardenMazeGenerator.make(seed: "same", settings: walkOnly, recent: recent)
         expectEqual(a, b)
         expectEqual(a.itemID, "gardenMaze.v1.walk.\(a.puzzleID).\(a.mirrored ? "m" : "n")")
         expectEqual(GardenMazeGenerator.reference.itemID, "gardenMaze.v1.walk.w01.n")
         let counting = GardenMazeQuestion(round: "x", submode: .countDelivery, puzzleID: "h02", mirrored: true, countRange: .upTo10)
         expectEqual(counting.itemID, "gardenMaze.v1.count.h02.m.r10")
         expectEqual(GardenMazeGenerator.allQuestions(.fixRoad).count, 10)
-        print("  garden maze pack: recent-3 per sub-mode (oldest back first on a short pack), 200 deals never repeat a recent maze or the last item and show all \(seen.count) maze faces; deals are deterministic; item ids gardenMaze.v1.<walk|fix|count>.<id>.<n|m>[.r10]")
+        print("  garden maze pack: recent-3 per sub-mode (oldest back first on a short pack), 200 車車搵路 deals never repeat a recent maze or the last item and show all \(seen.count) maze faces; 300 mixed deals never repeat a sub-mode's recent puzzle and reach all three; deals are deterministic; item ids gardenMaze.v1.<walk|fix|count>.<id>.<n|m>[.r10]")
     }
 }

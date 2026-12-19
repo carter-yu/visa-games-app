@@ -1,11 +1,11 @@
 import Foundation
 import VisaCore
 
-/// 椰子糖車車迷宮 (garden maze Batch 1, ADR 0027): the card's registration, and source guards over its app wiring (the
-/// SwiftUI / AppKit target is not built on this box): the route and both lanes, the Batch 1 playability guard (the one deal
-/// call never names a build, so only sub-modes with a board are dealt), the practice-only finish held under parent
-/// controls, the board shell with its Batch 2 hooks, the parent card's 16:9 well art and 迷宮設定. Each contract is broken
-/// by in-memory negative controls (nothing is written).
+/// 椰子糖車車迷宮 (ADR 0027): the card's registration, and source guards over its app wiring (the SwiftUI / AppKit target
+/// is not built on this box): the route and both lanes, the board guard (the one deal call never names a build, so only
+/// sub-modes with a board are dealt), the practice-only finish held under parent controls and every sub-mode's lines, the
+/// board shell with its three scenes and press routing (Batch 2), the parent card's 16:9 well art and 迷宮設定. Each contract
+/// is broken by in-memory negative controls (nothing is written).
 final class GardenMazeWiringTests {
     private let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 
@@ -101,7 +101,7 @@ final class GardenMazeWiringTests {
         expectEqual(facts.dealtFields[LineMatchMode.fieldKey], .string(LineMatchMode.guided.rawValue))
         expectEqual(facts.dealtFields["submode"], .string("carWalk"))
         let dealt = PerfEvent(type: .gameDealt, timestamp: Date(timeIntervalSince1970: 0), tz: "+08:00", mono: 1, launch: "L",
-                              seq: 1, app: "0.43.9", actor: .child, mode: "lock", session: "s",
+                              seq: 1, app: "0.44.0", actor: .child, mode: "lock", session: "s",
                               fields: ["kind": .string(kind.rawValue), "stars": .int(1)])
         expectTrue(PerfQuestionGeneration.isPracticeOnly(dealt), "never a first-try rate")
         expectEqual(WeeklyRoundType.of(dealt: dealt), .practice)
@@ -144,7 +144,7 @@ final class GardenMazeWiringTests {
             ("the child's deal, then its facts, then the puzzle remembered",
              select.contains("gardenMazeBoard = kind.isGardenMazeFamily ? makeGardenMazeBoard(seed: seed, avoidingItem: lastDealtItem[kind]) : nil")
                 && ordered("let facts = dealFacts(kind: kind, seed: seed", "noteGardenMazeDealt(gardenMazeBoard)", in: select)),
-            ("Batch 1 guard: the only deal call names no build (only sub-modes with a board are dealt)",
+            ("board guard: the only deal call names no build (only sub-modes with a board are dealt)",
              count("GardenMazeGenerator.make(", in: model) == 1 && make.contains("GardenMazeGenerator.make(seed: seed, settings: gardenMazeSettings")
                 && !make.contains("build:") && !model.contains("availableInCurrentBuild") && !model.contains("isImplementedInUI = ")),
             ("the facts arm reads the lane's board", body(of: "private func dealFacts(", in: model)
@@ -180,7 +180,7 @@ final class GardenMazeWiringTests {
         for (name, edits) in controls { expectRejected(name, file: model, edits: edits, contract: both) }
         expectRejected("the host routes elsewhere", file: host, edits: [("            case .gardenMaze:\n                gardenMaze\n", "            case .gardenMaze:\n                EmptyView()\n")],
                        contract: { self.laneContract(model: model, host: $0) })
-        print("  garden maze wiring: the host routes the card to GardenMazeBoardView with the lane's board, lock and callbacks; one lane-aware prompt arm; the child's and the 試玩's deals (facts first), reset, discard and Return; Batch 1 guard — the one deal call names no build; \(checks.count) checks, \(controls.count + 1) in-memory controls rejected")
+        print("  garden maze wiring: the host routes the card to GardenMazeBoardView with the lane's board, lock and callbacks; one lane-aware prompt arm; the child's and the 試玩's deals (facts first), reset, discard and Return; the board guard — the one deal call names no build; \(checks.count) checks, \(controls.count + 1) in-memory controls rejected")
     }
 
     // MARK: Commit and finish (practice only, held under parent controls)
@@ -200,6 +200,13 @@ final class GardenMazeWiringTests {
                 && commit.contains("DispatchQueue.main.asyncAfter(deadline: .now() + GardenMazeCoach.celebrationSeconds)")),
             ("lines on a start on the goal, a dead end found and the arrival",
              ["GardenMazeCopy.wrongStart", "GardenMazeCopy.deadEnd", "GardenMazeCopy.arrive(next)"].allSatisfy { commit.contains($0) }),
+            ("補條馬路's lines: the broken edge, a tile that joins or not",
+             commit.contains("gardenMazeSay(broken ? GardenMazeCopy.fixBroken : GardenMazeCopy.deadEnd)")
+                && commit.contains("gardenMazeSay(fixed ? GardenMazeCopy.fixFixed : GardenMazeCopy.fixNotYet)")),
+            ("數住兜風＋派禮物: each number queued (English with 英文數數), a gift's line queued, the arrival after the numbers",
+             commit.contains("guideVoice.speakQueued(GardenMazeCopy.stone(number),\n                                   english: next.question.englishCounting ? GardenMazeCopy.stoneEnglish(number) : nil)")
+                && commit.contains("gardenMazeSay(GardenMazeCopy.delivered(road.mailboxes[index].friend), interrupt: false)")
+                && commit.contains("gardenMazeSay(GardenMazeCopy.arrive(next), interrupt: next.question.submode != .countDelivery)")),
             ("the child's finish: the stamp, never assisted, held under parent controls",
              finish.contains("applyEntrySuccess(assisted: false)") && finish.contains("gardenMazeFinishHold.finishesNow(token, mode: session.mode)")
                 && held.contains("gardenMazeFinishHold.release(openRound: taskRoundOpen ? choiceDealSeed : nil,")),
@@ -229,7 +236,9 @@ final class GardenMazeWiringTests {
                                        "        guard true else {\n            VisaGamesLog.append(\"gardenMaze commit refused")]),
             ("an assisted stamp", [("            \"gardenMaze done — 到咗 item=\\(gardenMazeBoard?.question.itemID ?? \"\") earnedMin=\\(pendingAwardMinutes) (practice, no mastery)\")\n        applyEntrySuccess(assisted: false)",
                                     "            \"gardenMaze done — 到咗 item=\\(gardenMazeBoard?.question.itemID ?? \"\") earnedMin=\\(pendingAwardMinutes) (practice, no mastery)\")\n        applyEntrySuccess(assisted: true)")]),
-            ("a dead end as a miss", [("            gardenMazeSay(GardenMazeCopy.deadEnd)\n", "            gardenMazeSay(GardenMazeCopy.deadEnd)\n            handleEvaluation(.incorrect, selectionLabel: \"route\")\n")]),
+            ("a dead end as a miss", [("            gardenMazeSay(broken ? GardenMazeCopy.fixBroken : GardenMazeCopy.deadEnd)\n", "            gardenMazeSay(broken ? GardenMazeCopy.fixBroken : GardenMazeCopy.deadEnd)\n            handleEvaluation(.incorrect, selectionLabel: \"route\")\n")]),
+            ("a wrong tile as a miss", [("            gardenMazeSay(fixed ? GardenMazeCopy.fixFixed : GardenMazeCopy.fixNotYet)\n", "            gardenMazeSay(fixed ? GardenMazeCopy.fixFixed : GardenMazeCopy.fixNotYet)\n            if !fixed { playtestHandle(.incorrect, selectionLabel: \"tile\") }\n")]),
+            ("numbers cut each other off", [("            guideVoice.speakQueued(GardenMazeCopy.stone(number),\n", "            guideVoice.speakQueued(GardenMazeCopy.stone(number), interrupt: true,\n")]),
             ("no hold under parent controls", [("        guard gardenMazeFinishHold.finishesNow(token, mode: session.mode) else {", "        guard true else {")]),
             ("a 試玩 of Batch 2", [("        guard session.mode == .parent, submode.isImplementedInUI else { return }", "        guard session.mode == .parent else { return }")])
         ]
@@ -239,18 +248,35 @@ final class GardenMazeWiringTests {
 
     // MARK: The board view, its scene and Batch 2 hooks
 
-    private func boardContract(view: String, character: String, car: String) -> [(String, Bool)] {
+    private func boardContract(view: String, character: String, car: String, scenes: String) -> [(String, Bool)] {
         let scene = body(of: "private var scene: some View {", in: view)
-        let newFiles = view + character + car
+        let ended = body(of: "private func dragEnded(_ value: DragGesture.Value)", in: view)
+        let hover = body(of: "private func hover(_ phase: HoverPhase)", in: view)
+        let newFiles = view + character + car + scenes
         return [
-            ("the shell dispatches every sub-mode", scene.contains("switch board.question.submode {")
-                && scene.contains("case .carWalk:\n            GardenMazeWalkScene(") && scene.contains("case .fixRoad, .countDelivery:")),
+            ("the shell dispatches every sub-mode to its own scene", scene.contains("switch board.question.submode {")
+                && scene.contains("case .carWalk:\n            GardenMazeWalkScene(")
+                && scene.contains("case .fixRoad:\n            GardenMazeFixRoadScene(")
+                && scene.contains("case .countDelivery:\n            GardenMazeCountScene(")),
+            ("presses go to a tray tile, a friend's house or the car", view.contains("GardenMazeLayout.trayTile(at: point)")
+                && view.contains("road.mailbox(at: point)") && view.contains("return .car")),
+            ("tap first, drag second, magnetic snap; a gift only on a tap",
+             view.contains("start.distance(to: point) > GardenMazeLayout.dragThreshold")
+                && ended.contains("GardenMazeLayout.snaps(held.at, into: slot)") && ended.contains("} else if tapped {")
+                && ended.contains("if tapped { deliver(index, clock: clock) }")),
+            ("a tile and a gift go to the model on the local copy", view.contains("switch next.placeTile(index, now: clock) {")
+                && view.contains("guard next.tapMailbox(index, now: clock) else { return }")),
+            ("a hovering pen or pointer only previews a tray tile (never places one)",
+             view.contains(".onContinuousHover(coordinateSpace: .local) { phase in hover(phase) }")
+                && hover.contains("GardenMazeLayout.trayTile(at: stagePoint(location))") && !hover.contains("place(")
+                && !hover.contains("onCommit") && scenes.contains("hover: Int?")),
             ("the round's line when the board appears", view.contains(".onAppear(perform: onSpeak)")),
             ("only the play area takes a touch", view.contains(".contentShape(GardenMazeTouchShape())")
                 && view.contains("for area in GardenMazeLayout.touchAreas {")),
             ("the pen runs a local copy, committed on pen-up and whenever a line is due",
              view.contains("next.penUp()") && view.contains("next.cancelStroke()")
                 && view.contains("if events.contains(where: Self.saysSomething) { view.onCommit(next) }")
+                && view.contains("case .bloomed, .delivered: return true")
                 && view.contains("if let local, local.isSuccessor(of: view.board) { return local }")),
             ("the 20 s re-prompt and the waiting line come from the coach",
              view.contains("GardenMazeCoach.repromptDue(") && view.contains("board.walker.showsHint(now: view.now)")),
@@ -268,23 +294,31 @@ final class GardenMazeWiringTests {
         let view = try source("Sources/VisaGames/GardenMazeBoardView.swift")
         let character = try source("Sources/VisaGames/GardenMazeCharacterView.swift")
         let car = try source("Sources/VisaGames/GardenMazeCarView.swift")
-        let checks = boardContract(view: view, character: character, car: car)
+        let scenes = try source("Sources/VisaGames/GardenMazeRoadScenes.swift")
+        let checks = boardContract(view: view, character: character, car: car, scenes: scenes)
         for (name, holds) in checks { expectTrue(holds, name) }
-        // Batch 2 paints its cars already (the red and sky-blue convertibles of mockups 02 and 03).
+        // Each car game drives its own car (the red and sky-blue convertibles of mockups 02 and 03).
         expectTrue(car.contains("case .fixRoad: return .red") && car.contains("case .countDelivery: return .skyBlue"))
+        expectTrue(scenes.contains("style: .red") && scenes.contains("style: .skyBlue"))
         // The sticker stays in Resources/CatBalance: no new resource folder, and the bundle already copies that one.
         expectFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Resources/GardenMaze").path))
         expectTrue(try source("scripts/bundle.sh").contains("Resources/CatBalance"))
-        let contract: (String) -> [(String, Bool)] = { self.boardContract(view: $0, character: character, car: car) }
+        let contract: (String) -> [(String, Bool)] = { self.boardContract(view: $0, character: character, car: car, scenes: scenes) }
         let controls: [(String, [(String, String)])] = [
-            ("the Batch 2 hook gone", [("        case .fixRoad, .countDelivery:\n", "        default:\n")]),
+            ("the counting road drawn as a maze", [("            GardenMazeCountScene(board: board, roundStart: view.roundStart, tick: view.now, reduceMotion: reduceMotion)",
+                                                     "            GardenMazeWalkScene(board: board, roundStart: view.roundStart, tick: view.now, reduceMotion: reduceMotion)")]),
+            ("a dropped tile placed wherever it lands", [("if let slot = board.fixRoadPuzzle?.slot, GardenMazeLayout.snaps(held.at, into: slot) {",
+                                                          "if let slot = board.fixRoadPuzzle?.slot {")]),
+            ("no commit on a bloom or a gift", [("        case .bloomed, .delivered: return true\n", "        case .bloomed, .delivered: return false\n")]),
+            ("hover places the tile", [("        if hoverTile != tile { hoverTile = tile }\n",
+                                        "        if hoverTile != tile { hoverTile = tile }\n        if let tile { place(tile, from: board.walker.carPoint, clock: 0) }\n")]),
             ("touches in the header and the parent corner", [(".contentShape(GardenMazeTouchShape())", ".contentShape(Rectangle())")]),
             ("no commit on a dead end or the arrival", [("        if events.contains(where: Self.saysSomething) { view.onCommit(next) }\n", "")]),
             ("an older local copy drawn", [("        if let local, local.isSuccessor(of: view.board) { return local }", "        if let local { return local }")]),
             ("a text field", [("            touchLayer\n", "            touchLayer\n            TextField(\"\", text: .constant(\"\"))\n")])
         ]
         for (name, edits) in controls { expectRejected(name, file: view, edits: edits, contract: contract) }
-        print("  garden maze wiring: the board shell dispatches 車車搵路 to its scene with clean hooks for 補條馬路 and 數住兜風＋派禮物; touches only in the play area; the pen on a local copy committed on pen-up and when a line is due; the coach's re-prompt and waiting line; 椰子糖 from Resources/CatBalance with a vector fallback; no new escape path; \(checks.count) checks, \(controls.count) in-memory controls rejected")
+        print("  garden maze wiring: the board shell dispatches each car game to its own scene; presses go to a tray tile (tap first, drag second, magnetic snap), a friend's house (a tap) or the car; hover only previews a tile; touches only in the play area; the pen on a local copy committed on pen-up and when a line, a bloom or a gift is due; the coach's re-prompt and waiting line; 椰子糖 from Resources/CatBalance with a vector fallback; no new escape path; \(checks.count) checks, \(controls.count) in-memory controls rejected")
     }
 
     // MARK: Parent card and 迷宮設定
@@ -309,7 +343,8 @@ final class GardenMazeWiringTests {
                                                          "onPlaytest: { model.startGardenMazePlaytest($0) }"].allSatisfy { settings.contains($0) }),
             ("car games without a board are greyed with 即將推出", row.contains("let built = submode.isImplementedInUI")
                 && row.contains("GardenMazeCopy.comingSoon") && toggle.contains(".disabled(!enabled)")),
-            ("the 試玩 button plays 車車搵路", panel.contains("Button(action: { onPlaytest(.carWalk) }) {")),
+            ("each car game with a board has its own 試玩", panel.contains("Button(action: { onPlaytest(submode) }) {")
+                && panel.contains("if built { playtestButton(submode) }")),
             ("no open-ended height in the panel", !panel.contains("minHeight: 1") && !panel.contains("maxHeight: .infinity")
                 && !panel.contains("GeometryReader"))
         ]
@@ -324,7 +359,7 @@ final class GardenMazeWiringTests {
         let controls: [(String, [(String, String)])] = [
             ("the icon sized by itself", [("        .accessibilityHidden(true)\n    }\n}\n", "        .frame(height: 120)\n        .accessibilityHidden(true)\n    }\n}\n")]),
             ("Batch 2 switches live", [("            .disabled(!enabled)\n", "")]),
-            ("the 試玩 button plays Batch 2", [("Button(action: { onPlaytest(.carWalk) }) {", "Button(action: { onPlaytest(.fixRoad) }) {")])
+            ("a 試玩 for a car game without a board", [("            if built { playtestButton(submode) }", "            playtestButton(submode)")])
         ]
         for (name, edits) in controls {
             expectRejected(name, file: panel, edits: edits, contract: { self.parentContract(card: card, panel: $0, settings: settings) })
@@ -332,6 +367,6 @@ final class GardenMazeWiringTests {
         expectRejected("the well without the maze art", file: card,
                        edits: [("            GardenMazeIconView()\n", "            EmptyView()\n")],
                        contract: { self.parentContract(card: $0, panel: panel, settings: settings) })
-        print("  garden maze wiring: the parent card's 16:9 well draws the maze art in its overlay (no size of its own), suggests any star; 迷宮設定 beside 天平設定 with the model's setters, Batch 2 car games greyed with 即將推出, 試玩 plays 車車搵路; \(checks.count) checks, \(controls.count + 1) in-memory controls rejected")
+        print("  garden maze wiring: the parent card's 16:9 well draws the maze art in its overlay (no size of its own), suggests any star; 迷宮設定 beside 天平設定 with the model's setters, a 試玩 per car game with a board (one without would be greyed with 即將推出); \(checks.count) checks, \(controls.count + 1) in-memory controls rejected")
     }
 }

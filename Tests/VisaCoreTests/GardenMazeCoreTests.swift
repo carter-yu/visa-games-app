@@ -17,28 +17,29 @@ final class GardenMazeCoreTests {
         expectEqual(GardenMazeSettings(enabledSubmodes: []).enabledSubmodes, GardenMazeSubmode.allCases)
         expectEqual(GardenMazeSettings(enabledSubmodes: [.countDelivery, .carWalk, .countDelivery]).enabledSubmodes,
                     [.carWalk, .countDelivery])
-        // Batch 1: 車車搵路 is the only sub-mode with a board, so it is the last one that can be turned off.
-        expectEqual(GardenMazeSubmode.availableInCurrentBuild, [.carWalk])
-        expectEqual(GardenMazeSubmode.allCases.filter(\.isImplementedInUI), [.carWalk])
-        expectEqual(defaults.toggling(.carWalk), .rejectedLastPlayable)
+        // Batch 2 (0.44.0): all three sub-modes have their board, so each turns off until one is left on.
+        expectEqual(GardenMazeSubmode.availableInCurrentBuild, GardenMazeSubmode.allCases)
+        expectEqual(GardenMazeSubmode.allCases.filter(\.isImplementedInUI), GardenMazeSubmode.allCases)
         guard case .updated(let noFix) = defaults.toggling(.fixRoad) else { preconditionFailure("fixRoad toggles") }
         expectEqual(noFix.enabledSubmodes, [.carWalk, .countDelivery])
         guard case .updated(let fixBack) = noFix.toggling(.fixRoad) else { preconditionFailure("and back on") }
         expectEqual(fixBack, defaults)
-        // Storage works for all three sub-modes: with every board built (Batch 2), each turns off until one is left.
-        let batch2 = GardenMazeSubmode.allCases
         var settings = defaults
         for submode in [GardenMazeSubmode.carWalk, .fixRoad] {
-            guard case .updated(let next) = settings.toggling(submode, build: batch2) else { preconditionFailure("\(submode)") }
+            guard case .updated(let next) = settings.toggling(submode) else { preconditionFailure("\(submode)") }
             settings = next
         }
         expectEqual(settings.enabledSubmodes, [.countDelivery])
-        expectEqual(settings.toggling(.countDelivery, build: batch2), .rejectedLastEnabled, "at least one stays on")
-        expectEqual(settings.playableSubmodes(in: batch2), [.countDelivery])
-        // A parent who left only Batch 2 sub-modes on still gets 車車搵路 in this build (never an unfinished board).
-        expectEqual(settings.playableSubmodes(), [.carWalk])
-        expectEqual(GardenMazeSettings(enabledSubmodes: [.fixRoad]).playableSubmodes(), [.carWalk])
-        print("  garden maze core: 迷宮設定 defaults (all three sub-modes on, 1–5, English off); never empty; the last enabled one and the last playable one stay on; storage toggles all three; only Batch 2 sub-modes left on still deals 車車搵路")
+        expectEqual(settings.toggling(.countDelivery), .rejectedLastEnabled, "at least one stays on")
+        expectEqual(settings.playableSubmodes(), [.countDelivery])
+        expectEqual(GardenMazeSettings(enabledSubmodes: [.fixRoad]).playableSubmodes(), [.fixRoad])
+        // The guard itself, for a build with fewer boards (as Batch 1 had: 車車搵路 only): the last playable one stays on,
+        // and only unbuilt sub-modes left on still deal the built one (never an unfinished board).
+        let batch1: [GardenMazeSubmode] = [.carWalk]
+        expectEqual(defaults.toggling(.carWalk, build: batch1), .rejectedLastPlayable)
+        expectEqual(settings.playableSubmodes(in: batch1), [.carWalk])
+        expectEqual(GardenMazeSettings(enabledSubmodes: [.fixRoad]).playableSubmodes(in: batch1), [.carWalk])
+        print("  garden maze core: 迷宮設定 defaults (all three sub-modes on, 1–5, English off); never empty; all three boards built, so each turns off until the last enabled one; with fewer boards the last playable one stays on and unbuilt ones never deal")
     }
 
     func testSettingsStoreDefaultsCorruptAndPartialData() {
@@ -78,8 +79,9 @@ final class GardenMazeCoreTests {
         print("  garden maze core: 迷宮設定 in VisaGames.gardenMazeSettings.v1; missing / corrupt → defaults, partial / wrong type / unknown → that field's default, unknown sub-modes dropped, never empty")
     }
 
-    func testBatchOneDealsOnlySubmodesWithABoard() {
-        // Every non-empty set of enabled sub-modes, 300 seeds each, with and without a wanted sub-mode: always 車車搵路.
+    func testDealsOnlySubmodesWithABoard() {
+        // The guard, for a build with 車車搵路's board only (Batch 1): every non-empty set of enabled sub-modes, 300 seeds
+        // each, with and without a wanted sub-mode, deals 車車搵路.
         let all = GardenMazeSubmode.allCases
         var subsets: [[GardenMazeSubmode]] = []
         for mask in 1..<(1 << all.count) { subsets.append(all.indices.filter { mask & (1 << $0) != 0 }.map { all[$0] }) }
@@ -88,26 +90,33 @@ final class GardenMazeCoreTests {
             let settings = GardenMazeSettings(enabledSubmodes: subset, countRange: .upTo10, englishCounting: true)
             for index in 0..<300 {
                 for wanted in [nil] + all.map(Optional.some) {
-                    let question = GardenMazeGenerator.make(seed: "guard-\(index)", settings: settings, submode: wanted)
+                    let question = GardenMazeGenerator.make(seed: "guard-\(index)", settings: settings, submode: wanted,
+                                                            build: [.carWalk])
                     expectEqual(question.submode, .carWalk, "\(subset) seed \(index) wanted \(String(describing: wanted))")
-                    expectTrue(question.submode.isImplementedInUI)
                     deals += 1
                 }
             }
         }
-        // With every board built (Batch 2), the same deals reach all three sub-modes, and a wanted one is honoured.
+        // This build (Batch 2) has every board: the default deal reaches all three sub-modes, only enabled ones are dealt,
+        // and a wanted one (迷宮設定's 試玩) is honoured.
         var reached = Set<GardenMazeSubmode>()
         for index in 0..<300 {
-            reached.insert(GardenMazeGenerator.make(seed: "b2-\(index)", build: all).submode)
+            let question = GardenMazeGenerator.make(seed: "b2-\(index)")
+            expectTrue(question.submode.isImplementedInUI)
+            reached.insert(question.submode)
         }
         expectEqual(reached, Set(all))
-        expectEqual(GardenMazeGenerator.make(seed: "b2", submode: .fixRoad, build: all).submode, .fixRoad)
+        let onlyRoads = GardenMazeSettings(enabledSubmodes: [.fixRoad, .countDelivery])
+        for index in 0..<100 {
+            expectTrue(GardenMazeGenerator.make(seed: "roads-\(index)", settings: onlyRoads).submode != .carWalk, "off stays off")
+        }
+        for submode in all { expectEqual(GardenMazeGenerator.make(seed: "b2", submode: submode).submode, submode) }
         // The round keeps its settings snapshot.
         let snapshot = GardenMazeGenerator.make(seed: "snap", settings: GardenMazeSettings(countRange: .upTo10, englishCounting: true),
                                                 build: [.countDelivery])
         expectEqual(snapshot.countRange, .upTo10)
         expectTrue(snapshot.englishCounting)
-        print("  garden maze core: Batch 1 guard — \(deals) deals over all 7 sub-mode sets (and every wanted sub-mode) are 車車搵路; with every board built the same seeds reach all three; the round keeps its 迷宮設定 snapshot")
+        print("  garden maze core: the board guard — \(deals) deals over all 7 sub-mode sets (and every wanted sub-mode) in a 車車搵路-only build are 車車搵路; this build deals all three, only the enabled ones, and a wanted one; the round keeps its 迷宮設定 snapshot")
     }
 
     func testBoardTileAndMailboxRules() {
@@ -151,12 +160,12 @@ final class GardenMazeCoreTests {
         var road = GardenMazeBoard(question: GardenMazeQuestion(round: "gifts", submode: .countDelivery, puzzleID: "h01",
                                                               mirrored: false))
         let count = road.countPuzzle!
-        expectFalse(road.tapMailbox(2), "too far from the car")
+        expectFalse(road.tapMailbox(2, now: 1), "too far from the car")
         _ = road.penDown(at: count.road.points[0], now: 0)
         let near = count.mailboxArcLength(0) - 100
         for s in stride(from: 8.0, through: near, by: 8) { _ = road.penMove(to: count.road.point(at: s), now: s / 100) }
-        expectTrue(road.tapMailbox(0), "within reach of the car")
-        expectFalse(road.tapMailbox(0), "once")
+        expectTrue(road.tapMailbox(0, now: 40), "within reach of the car")
+        expectFalse(road.tapMailbox(0, now: 41), "once")
         expectEqual(road.delivered, [0])
         // Successor rule: a board that grew is taken, an older one is not.
         let older = road

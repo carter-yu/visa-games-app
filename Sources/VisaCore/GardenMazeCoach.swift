@@ -74,6 +74,15 @@ public enum GardenMazeCoach {
         return ways.isEmpty ? nil : (node, ways)
     }
 
+    /// 補條馬路: the tray glows (pick a piece) while the slot is empty and no wrong tile is wobbling: at once when the car
+    /// waits at the broken edge, otherwise after a quiet `wayAheadAfterSeconds`.
+    public static func trayGlows(_ board: GardenMazeBoard, roundStart: Double, now: Double) -> Bool {
+        guard board.question.submode == .fixRoad, board.placedTile == nil, !board.isComplete,
+              board.wobblingTile(now: now) == nil else { return false }
+        if let node = board.walker.carNode, board.walker.graph.nodes[node].role == .socket { return true }
+        return now >= (board.walker.lastMovedAt ?? roundStart) + wayAheadAfterSeconds
+    }
+
     /// The dotted trail from the start to the car (backing up pulls it in).
     public static func trail(_ walker: GardenMazeWalker) -> [LineMatchPoint] {
         guard let route = walker.trail else { return [] }

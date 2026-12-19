@@ -1,8 +1,8 @@
 import Foundation
 
 // 椰子糖車車迷宮 (ADR 0027): one card, three car sub-modes. Every sub-mode is modelled, packed and tested here; the build
-// says which ones have their interactive board yet (`GardenMazeSubmode.isImplementedInUI`), and a round is only ever
-// dealt from those (Batch 1: 車車搵路), so the child never meets an unfinished screen.
+// says which ones have their interactive board (`GardenMazeSubmode.isImplementedInUI`), and a round is only ever dealt
+// from those, so the child never meets an unfinished screen (Batch 1 dealt 車車搵路 only; Batch 2 has all three boards).
 
 // MARK: - Sub-modes
 
@@ -32,12 +32,12 @@ public enum GardenMazeSubmode: String, CaseIterable, Sendable, Codable, Hashable
         }
     }
 
-    /// Batch 1 playability guard: only sub-modes with their interactive board in this build are dealt (child tickets and
-    /// 試玩 alike). 補條馬路 and 數住兜風＋派禮物 are modelled and tested, and turn on with their boards in Batch 2.
+    /// The playability guard: only sub-modes with their interactive board in this build are dealt (child tickets and 試玩
+    /// alike). Batch 1 had 車車搵路 only; Batch 2 (0.44.0) adds the boards of 補條馬路 and 數住兜風＋派禮物. A sub-mode
+    /// added later stays false here until its board ships.
     public var isImplementedInUI: Bool {
         switch self {
-        case .carWalk: return true
-        case .fixRoad, .countDelivery: return false
+        case .carWalk, .fixRoad, .countDelivery: return true
         }
     }
 
@@ -55,6 +55,9 @@ public enum GardenMazeLayout {
     public static let playArea = LineMatchRect(x: 24, y: 126, width: 1232, height: 582)
     /// The header's lowest edge (as on 一架一架數 and 貓貓天平).
     public static let headerBottom = CatBalanceLayout.headerBottom
+    /// 椰子糖's antennae stand this far above the road at the board's car scale (0.8), so every drivable road stays at least
+    /// this far below the header: her head is never hidden behind it.
+    public static let carHeadroom = 90.0
     /// The parent's long-press corner (x ≥ 1060, y ≥ 560): nothing drawn or touchable there.
     public static let parentZone = ShapeTraceLayout.parentZone
     /// The clock chip's keep-out (hidden on pen boards, kept clear anyway).
@@ -80,6 +83,13 @@ public enum GardenMazeLayout {
                                    LineMatchRect(x: 924, y: 416, width: 280, height: 104)]
     /// A tile is picked up within this much of its card.
     public static let trayHitMargin = 24.0
+    /// Tap first, drag second (as on 貓貓天平): a press that moves more than 12u drags the tile; one that moves less and lifts
+    /// within 0.6 s is a tap (the tile flies into the slot, or a friend's mailbox takes its gift).
+    public static let dragThreshold = 12.0
+    public static let tapSeconds = 0.6
+    /// A tapped or dropped tile flies into the slot in this long (a wrong one wobbles there, then floats back by
+    /// `GardenMazeBoard.wrongTileSeconds`).
+    public static let tileFlightSeconds = 0.35
     /// A dragged tile snaps into the slot once its centre is this close (Batch 2).
     public static let snapRadius = 90.0
     /// Within this distance the slot glows and the tile's roads light up (the "hold it over first" preview).
@@ -93,6 +103,28 @@ public enum GardenMazeLayout {
     /// A badge's square, centred on `centre`.
     public static func badgeRect(_ centre: LineMatchPoint) -> LineMatchRect {
         LineMatchRect(x: centre.x - badgeRadius, y: centre.y - badgeRadius, width: 2 * badgeRadius, height: 2 * badgeRadius)
+    }
+
+    /// The tray card a press at `point` picks up: inside a card grown by `trayHitMargin`, the nearest card when two grown
+    /// cards overlap (they are 24u apart). Nil elsewhere.
+    public static func trayTile(at point: LineMatchPoint) -> Int? {
+        func gap(_ slot: LineMatchRect) -> Double {
+            let dx = max(slot.x - point.x, 0, point.x - slot.maxX), dy = max(slot.y - point.y, 0, point.y - slot.maxY)
+            return (dx * dx + dy * dy).squareRoot()
+        }
+        let near = traySlots.indices.filter { gap(traySlots[$0]) <= trayHitMargin }
+        return near.min { (gap(traySlots[$0]), traySlots[$0].gardenMazeCentre.distance(to: point))
+            < (gap(traySlots[$1]), traySlots[$1].gardenMazeCentre.distance(to: point)) }
+    }
+
+    /// A tile held with its centre at `centre` snaps into `slot` (magnetic) when dropped this close.
+    public static func snaps(_ centre: LineMatchPoint, into slot: LineMatchRect) -> Bool {
+        centre.distance(to: slot.gardenMazeCentre) <= snapRadius
+    }
+
+    /// Held this close, the slot glows and the tile's roads light up (the "hold it over first" preview).
+    public static func previews(_ centre: LineMatchPoint, over slot: LineMatchRect) -> Bool {
+        centre.distance(to: slot.gardenMazeCentre) <= previewRadius
     }
 
     /// Inside the play area, clear of the parent corner and the clock.
@@ -553,6 +585,14 @@ public struct GardenMazeCountDeliveryPuzzle: Sendable, Equatable {
         let p = road.points.first ?? LineMatchPoint(x: 0, y: 0), d = road.direction(at: 0)
         let away = GardenMazeLayout.badgeRadius + 24
         return LineMatchPoint(x: p.x - d.x * away, y: p.y - d.y * away)
+    }
+
+    /// The friend's house (with its mailbox) a tap at `point` lands on, within 16u of it; nil elsewhere.
+    public func mailbox(at point: LineMatchPoint) -> Int? {
+        mailboxes.indices.first { index in
+            let r = house(index)
+            return point.x >= r.x - 16 && point.x <= r.maxX + 16 && point.y >= r.y - 16 && point.y <= r.maxY + 16
+        }
     }
 
     /// The flower arch over the road's end.

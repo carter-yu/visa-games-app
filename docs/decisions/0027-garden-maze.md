@@ -1,7 +1,7 @@
 # ADR 0027: 椰子糖車車迷宮 / Coconut Candy's Car Maze (`gardenMaze`)
 
 Date: 2026-12-19
-Status: Batch 1 (Slice 0 + Slice 1) source implementation; Mac mini + TV + Wacom validation pending
+Status: Batch 1 (Slice 0 + Slice 1) and Batch 2 (all three car games playable, 0.44.0 / 103) source implementation; Mac mini + TV + Wacom validation pending
 
 Supersedes, for this one card, `docs/designs/parent-settings-games-catalog.md`'s line "Do not invent playable cards for
 these" about 迷宮 maze-lite: Carter asked for the maze on 2026-12-19. The other unbuilt genres (形狀分類, 連點) stay unbuilt.
@@ -86,13 +86,36 @@ Enabled sub-modes (default all three; at least one always stays on), 數數範�
 off). UserDefaults only, decoded field by field (a missing, wrongly typed or unknown value falls back on its own); each
 change has its own `config_change` (`gardenMaze_*`) and applies from the next round. The open round keeps its snapshot.
 
-### Batch 1 playability guard
+### The playability guard
 
-`GardenMazeSubmode.isImplementedInUI` is true only for 車車搵路 in Batch 1. Every deal, child ticket and 試玩 alike, comes
-from `GardenMazeSettings.playableSubmodes(in: GardenMazeSubmode.availableInCurrentBuild)`: the enabled sub-modes that have
-a board, or 車車搵路 when a parent left only Batch 2 sub-modes on. 補條馬路 and 數住兜風＋派禮物 are fully modelled, packed and
-tested now; Parent Settings shows them as 「即將推出（Batch 2）」 with their toggles disabled, and a direct 「試玩 車車搵路」
-button opens the playable sub-mode. A 車車搵路 toggle that would leave nothing playable is refused.
+Every deal, child ticket and 試玩 alike, comes from `GardenMazeSettings.playableSubmodes(in:
+GardenMazeSubmode.availableInCurrentBuild)`: the enabled sub-modes whose board this build has (`isImplementedInUI`). In
+Batch 1 that was 車車搵路 only: 補條馬路 and 數住兜風＋派禮物 were modelled, packed and tested, 迷宮設定 showed them as
+「即將推出（Batch 2）」 with their switches greyed, and a toggle that would leave nothing playable was refused. Batch 2
+(0.44.0 / 103) ships both boards and turns the flag on for all three; the guard stays for any future sub-mode, and 迷宮設定
+has a 試玩 button on each car game's row (the card's own 試玩 deals what 迷宮設定 deals).
+
+### Batch 2 boards
+
+- **補條馬路** (`GardenMazeFixRoadScene`): an overhead lawn map with sandy roads; the road from the green arrow reaches a
+  dashed empty slot; three roads go on to 泡泡洗車屋, 魚仔小食檔 and 花園長凳, two of them closed by a little white picket
+  fence. The tray on the right holds three tiles exactly as they would lie (no rotation). Tap first, drag second (12u, 0.6 s,
+  as on 貓貓天平): a tap flies the tile into the slot; a drag carries it on the pen at full size, and within 140u the slot glows
+  and the roads it would join light up ("hold it over first"); a pen or pointer hovering over a tray tile, before any press,
+  lights them up softly too (`onContinuousHover`; it never places a tile); let go within 90u and it snaps in, else it floats
+  back with no try counted. The right tile stays, the road lights up once and 「駁好喇！」; a wrong one wobbles in the slot and
+  floats back by 1.2 s with 「條路仲未駁得通，試吓第二塊？」 (never a miss), and the right tile placed meanwhile ends that wobble
+  at once (the slot is never shown with two tiles). Driving to the empty slot is a dead end with its own line
+  (「呢度斷咗，要搵塊路補返！」) and lights up the tray, which also glows after 8 s still. Once fixed, a coral flag marks the place
+  (never before, so it never gives the answer) and 椰子糖's red convertible drives on to it.
+- **數住兜風＋派禮物** (`GardenMazeCountScene`): a pastel rainbow road from the green arrow to a flower arch with the coral
+  arrow under it; round numbered stepping stones (1–5, or 1–10 in 迷宮設定) bloom with a pop and petals as the sky-blue
+  convertible reaches each one, and Stampy counts in Cantonese (`number.N.yue`, queued so a fast car never cuts one off; the
+  English word follows with 英文數數); paw prints trail behind the car; each friend's mailbox (兔仔, 鴨仔, 松鼠: a roof colour
+  and a door sign each, no words) takes its gift when the car pulls up or on a tap near the car, its flag popping up. The
+  arrival line is queued after the last number.
+- Every drivable road of every puzzle stays at least 90u below the header (`GardenMazeLayout.carHeadroom`), so 椰子糖's head
+  is never hidden behind it; three 補條馬路 approach roads and one branch moved down from y 190 / 196 to 212 for this.
 
 ### Visual direction
 
@@ -120,7 +143,7 @@ once in 8 s. The stamp follows the arrival by 2.2 s, after the finish drive and 
 | --- | --- | --- |
 | Batch 1 (Slice 0) | VisaCore: graph, walker, all three sub-modes' models, packs and board rules, settings and store, copy, tests. | unchanged |
 | Batch 1 (Slice 1) | `.gardenMaze` registered; 車車搵路 playable (`GardenMazeBoardView`, car and character drawing); the parent card's 16:9 well art; `ParentGardenMazeSettingsView`; AppModel lanes, finish hold, records. | unchanged (0.43.9 / 102, by Carter's batch plan) |
-| Batch 2 (Slices 2–3) | Interactive 補條馬路 (tray: tap first, drag second, magnetic snap, preview, wobble back) and 數住兜風＋派禮物 (counting voice, gifts, arch) boards plugged into `GardenMazeBoardView`'s sub-mode switch; flip `isImplementedInUI`; enable their toggles. | 0.44.0 / 103 |
+| Batch 2 (Slices 2–3) | Interactive 補條馬路 (tray: tap first, drag second, magnetic snap, preview, wobble back) and 數住兜風＋派禮物 (counting voice, gifts, arch) boards plugged into `GardenMazeBoardView`'s sub-mode switch; `isImplementedInUI` on for all three; a 試玩 per car game in 迷宮設定. Done (this branch). | 0.44.0 / 103 |
 
 ## Consequences
 
@@ -128,5 +151,5 @@ once in 8 s. The stamp follows the arrival by 2.2 s, after the finish drive and 
   the parent corner. App-level kiosk controls remain no substitute for macOS device policy (ADR 0001).
 - Oracles that list kinds change once (39 kinds, 36 playable, 20 ticket families); the frozen prompt matrix gains one
   special route per lane (`speakGardenMazePrompt(playtest:)`).
-- Batch 1 does not bump the version: a Batch 1 build on the Mac mini would still read 0.43.9 / 102. Install for UAT only
-  after Carter decides how to label it.
+- Batch 1 did not bump the version (it read 0.43.9 / 102); Batch 2 is 0.44.0 / 103 (MINOR: new capability). Install for
+  UAT only after Carter's OK.
