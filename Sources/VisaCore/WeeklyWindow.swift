@@ -128,6 +128,8 @@ public enum WeeklyArea: String, Sendable, Equatable, Hashable, CaseIterable {
     }
 
     public static func of(kind: String) -> WeeklyArea {
+        // The one 椰子糖車車迷宮 card of 0.43.9–0.44.0 (its records only): 手眼・畫線, as its three cards.
+        if kind == GardenMazeLegacy.kindRawValue { return .pen }
         guard let known = ActivityKind(rawValue: kind) else { return .other }
         switch known {
         case .countVehicles, .moreFewer, .tapCountPick, .tapCountPickEnglish, .tapCountAll, .tapCountTrace,
@@ -147,8 +149,9 @@ public enum WeeklyArea: String, Sendable, Equatable, Hashable, CaseIterable {
         // 畫直線・四方 (C5): the same 手眼・畫線 area, on its own row.
         case .traceOrientedLines:
             return .pen
-        // 椰子糖車車迷宮 (ADR 0027): 手眼・畫線 too; no practice family or smooth rule in v1, so no golden changes.
-        case .gardenMaze:
+        // 椰子糖車車迷宮 (ADR 0027): 手眼・畫線 too, all three cards; no practice family or smooth rule in v1, so no golden
+        // changes.
+        case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
             return .pen
         case .tapLetterAll, .tapLetterWrite:
             return .letters

@@ -679,6 +679,8 @@ public enum WeeklyTextCatalog {
 
     /// F8 {winObject}: what the child looked at in the game of the win.
     public static func winObject(kind: String) -> WeeklyWords {
+        // The one 椰子糖車車迷宮 card of 0.43.9–0.44.0 (records only): the maze, as its three cards.
+        if kind == GardenMazeLegacy.kindRawValue { return WeeklyWords("個迷宮", "the maze") }
         guard let known = ActivityKind(rawValue: kind) else { return winObjectQuestions }
         switch known {
         case .twoPictureChoose, .findTheSame, .countVehicles, .capacityCompare, .tapCountAll, .tapCountPick,
@@ -705,7 +707,7 @@ public enum WeeklyTextCatalog {
         case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
              .catBalanceAddEnglish:
             return WeeklyWords("個天平", "the balance")
-        case .gardenMaze: return WeeklyWords("個迷宮", "the maze")
+        case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery: return WeeklyWords("個迷宮", "the maze")
         }
     }
 

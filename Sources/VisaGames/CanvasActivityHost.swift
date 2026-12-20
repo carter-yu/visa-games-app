@@ -114,7 +114,7 @@ struct CanvasActivityHost: View {
             case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
                  .catBalanceAddEnglish:
                 catBalance
-            case .gardenMaze:
+            case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
                 gardenMaze
             case .none:
                 EmptyView()
@@ -446,7 +446,7 @@ struct CanvasActivityHost: View {
         }
     }
 
-    /// 椰子糖車車迷宮 (garden maze Batch 1, ADR 0027): its own board, `GardenMazeBoardView`. The view drives the lane's board
+    /// 椰子糖車車迷宮 (ADR 0027): the three cards' one board, `GardenMazeBoardView`. The view drives the lane's board
     /// on a local copy and hands it over; the model says the lines and finishes the round. No hint button, no Think Pause
     /// (practice only).
     @ViewBuilder

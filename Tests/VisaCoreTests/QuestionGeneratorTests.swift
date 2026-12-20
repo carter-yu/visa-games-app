@@ -40,8 +40,8 @@ final class QuestionGeneratorTests {
                      // 貓貓天平 (0.43.0): seeded practice rounds; the family avoids its last 3 targets and the last item.
                      .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
                      .catBalanceAddEnglish,
-                     // 椰子糖車車迷宮 (garden maze Batch 1): seeded rounds; each sub-mode avoids its last 3 puzzles.
-                     .gardenMaze])
+                     // 椰子糖車車迷宮 (UAT round 1): seeded rounds from each card's banks, never its last route or theme.
+                     .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery])
     }
 
     func testQuestionRNGIsDeterministicAndUniform() {

@@ -1,122 +1,73 @@
 import Foundation
 import VisaCore
 
-/// 椰子糖車車迷宮 (ADR 0027): the 迷宮設定 rules and store; the Batch 1 playability guard (only sub-modes with a board are
-/// ever dealt, whatever 迷宮設定 says), the 補條馬路 tile and 數住兜風＋派禮物 mailbox rules on the board, and Traditional-only
-/// copy. The card's registration and app wiring are `GardenMazeWiringTests`.
+/// 椰子糖車車迷宮 (ADR 0027; three cards since UAT round 1): the three cards and their car games, 迷宮設定 (英文數數 only now)
+/// and its store, which still reads the one card's old payload; the 補條馬路 tile and 數住兜風 mailbox rules on the board; and
+/// Traditional-only copy. The cards' registration and app wiring are `GardenMazeWiringTests`; route and theme rotation and
+/// the legacy carry-over are `GardenMazeVarietyTests`.
 final class GardenMazeCoreTests {
     private let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 
-    func testSettingsDefaultsAndSubmodeToggleRules() {
-        let defaults = GardenMazeSettings.defaults
-        expectEqual(defaults.enabledSubmodes, [.carWalk, .fixRoad, .countDelivery])
-        expectEqual(defaults.countRange, .upTo5, "1–5 for a 4-year-old")
-        expectFalse(defaults.englishCounting)
-        expectEqual(GardenMazeCountRange.allCases.map(\.label), ["1–5", "1–10"])
-        // Never empty, always in catalogue order, never a sub-mode twice.
-        expectEqual(GardenMazeSettings(enabledSubmodes: []).enabledSubmodes, GardenMazeSubmode.allCases)
-        expectEqual(GardenMazeSettings(enabledSubmodes: [.countDelivery, .carWalk, .countDelivery]).enabledSubmodes,
-                    [.carWalk, .countDelivery])
-        // Batch 2 (0.44.0): all three sub-modes have their board, so each turns off until one is left on.
-        expectEqual(GardenMazeSubmode.availableInCurrentBuild, GardenMazeSubmode.allCases)
-        expectEqual(GardenMazeSubmode.allCases.filter(\.isImplementedInUI), GardenMazeSubmode.allCases)
-        guard case .updated(let noFix) = defaults.toggling(.fixRoad) else { preconditionFailure("fixRoad toggles") }
-        expectEqual(noFix.enabledSubmodes, [.carWalk, .countDelivery])
-        guard case .updated(let fixBack) = noFix.toggling(.fixRoad) else { preconditionFailure("and back on") }
-        expectEqual(fixBack, defaults)
-        var settings = defaults
-        for submode in [GardenMazeSubmode.carWalk, .fixRoad] {
-            guard case .updated(let next) = settings.toggling(submode) else { preconditionFailure("\(submode)") }
-            settings = next
+    func testThreeCardsPlayTheirOwnCarGame() {
+        let cards: [(ActivityKind, GardenMazeSubmode)] = [(.gardenMazeCarWalk, .carWalk), (.gardenMazeFixRoad, .fixRoad),
+                                                          (.gardenMazeCountDelivery, .countDelivery)]
+        for (kind, submode) in cards {
+            expectEqual(kind.gardenMazeSubmode, submode)
+            expectEqual(submode.kind, kind)
+            expectTrue(kind.isGardenMazeFamily)
+            expectEqual(kind.parentCardTitle, GardenMazeCopy.cardTitle(submode))
+            expectEqual(kind.parentShortLabel, GardenMazeCopy.title(submode))
+            expectEqual(kind.parentHeroAssetIDs, ["gardenMaze.icon.\(submode.rawValue)"])
+            // Every deal of a card is its own car game, whatever the star.
+            for level in ActivityLevel.allCases {
+                expectEqual(GardenMazeGenerator.make(seed: "card", submode: submode, level: level).kind, kind)
+            }
         }
-        expectEqual(settings.enabledSubmodes, [.countDelivery])
-        expectEqual(settings.toggling(.countDelivery), .rejectedLastEnabled, "at least one stays on")
-        expectEqual(settings.playableSubmodes(), [.countDelivery])
-        expectEqual(GardenMazeSettings(enabledSubmodes: [.fixRoad]).playableSubmodes(), [.fixRoad])
-        // The guard itself, for a build with fewer boards (as Batch 1 had: 車車搵路 only): the last playable one stays on,
-        // and only unbuilt sub-modes left on still deal the built one (never an unfinished board).
-        let batch1: [GardenMazeSubmode] = [.carWalk]
-        expectEqual(defaults.toggling(.carWalk, build: batch1), .rejectedLastPlayable)
-        expectEqual(settings.playableSubmodes(in: batch1), [.carWalk])
-        expectEqual(GardenMazeSettings(enabledSubmodes: [.fixRoad]).playableSubmodes(in: batch1), [.carWalk])
-        print("  garden maze core: 迷宮設定 defaults (all three sub-modes on, 1–5, English off); never empty; all three boards built, so each turns off until the last enabled one; with fewer boards the last playable one stays on and unbuilt ones never deal")
+        expectEqual(ActivityKind.allCases.filter(\.isGardenMazeFamily), cards.map(\.0))
+        expectEqual(GardenMazeSubmode.allCases.map(\.kind), cards.map(\.0))
+        // Three different titles, labels, help lines and hints.
+        for field in [GardenMazeCopy.cardTitle, GardenMazeCopy.title, GardenMazeCopy.help, GardenMazeCopy.hint] {
+            expectEqual(Set(GardenMazeSubmode.allCases.map(field)).count, 3)
+        }
+        expectEqual(GardenMazeCopy.cardTitle(.carWalk), "椰子糖車車搵路")
+        expectEqual(GardenMazeCopy.cardTitle(.fixRoad), "椰子糖補條馬路")
+        expectEqual(GardenMazeCopy.cardTitle(.countDelivery), "椰子糖數住兜風")
+        print("  garden maze core: three cards (椰子糖車車搵路, 椰子糖補條馬路, 椰子糖數住兜風), each dealing only its own car game at every star, each with its own title, label, help and hint")
     }
 
-    func testSettingsStoreDefaultsCorruptAndPartialData() {
+    func testSettingsAndStoreReadTheOldPayload() {
+        expectEqual(GardenMazeSettings.defaults, GardenMazeSettings(englishCounting: false))
         expectEqual(GardenMazeSettingsStore.key, "VisaGames.gardenMazeSettings.v1")
         let suite = "VisaGames.gardenMaze.\(UUID().uuidString)"
         let store = UserDefaults(suiteName: suite)!
         defer { store.removePersistentDomain(forName: suite) }
         let subject = GardenMazeSettingsStore(defaults: store)
         expectEqual(subject.load(), .defaults, "missing → defaults")
-        let custom = GardenMazeSettings(enabledSubmodes: [.carWalk, .countDelivery], countRange: .upTo10, englishCounting: true)
-        subject.save(custom)
-        expectEqual(subject.load(), custom)
-        expectEqual(GardenMazeSettingsStore(defaults: store).load(), custom, "a fresh store reads it back")
+        subject.save(GardenMazeSettings(englishCounting: true))
+        expectEqual(subject.load(), GardenMazeSettings(englishCounting: true))
+        expectEqual(GardenMazeSettingsStore(defaults: store).load().englishCounting, true, "a fresh store reads it back")
         for corrupt in ["not json", "[]", "", "42"] {
             store.set(Data(corrupt.utf8), forKey: GardenMazeSettingsStore.key)
             expectEqual(subject.load(), .defaults, "corrupt → defaults: \(corrupt)")
         }
-        // Field by field: a missing, wrongly typed or unknown value falls back on its own.
-        let partial: [(String, GardenMazeSettings)] = [
-            ("{\"countRange\": 10}", GardenMazeSettings(countRange: .upTo10)),
-            ("{\"countRange\": 7, \"englishCounting\": true}", GardenMazeSettings(englishCounting: true)),
-            ("{\"countRange\": \"ten\", \"englishCounting\": \"yes\"}", .defaults),
-            ("{\"enabledSubmodes\": [\"fixRoad\", \"boat\"]}", GardenMazeSettings(enabledSubmodes: [.fixRoad])),
-            ("{\"enabledSubmodes\": []}", .defaults),
-            ("{\"enabledSubmodes\": [\"boat\"], \"countRange\": 10}", GardenMazeSettings(countRange: .upTo10)),
-            ("{\"enabledSubmodes\": \"carWalk\"}", .defaults)
+        // 0.43.9–0.44.0 payloads (the one card's car game switches and 數數範圍): 英文數數 is kept, the rest is read only by
+        // `GardenMazeLegacy` (the switches) or superseded by the stars (數數範圍); nothing fails to load.
+        let old: [(String, Bool)] = [
+            ("{\"countRange\":10,\"enabledSubmodes\":[\"carWalk\",\"countDelivery\"],\"englishCounting\":true}", true),
+            ("{\"countRange\":5,\"enabledSubmodes\":[\"carWalk\",\"fixRoad\",\"countDelivery\"],\"englishCounting\":false}", false),
+            ("{\"enabledSubmodes\":[\"boat\"],\"countRange\":\"ten\"}", false),
+            ("{\"englishCounting\":\"yes\"}", false)
         ]
-        for (json, expected) in partial {
+        for (json, english) in old {
             store.set(Data(json.utf8), forKey: GardenMazeSettingsStore.key)
-            expectEqual(subject.load(), expected, json)
-            expectFalse(subject.load().enabledSubmodes.isEmpty, "\(json): at least one sub-mode on")
+            expectEqual(subject.load(), GardenMazeSettings(englishCounting: english), json)
         }
-        // Its own key: never the reward snapshot, the star assignment or another family's settings.
-        for other in [CatBalanceSettingsStore.key, OrientedLineSettingsStore.key, MissionGameAssignmentStore.key] {
+        // Its own key: never the reward snapshot, the star assignment, the route history or another family's settings.
+        for other in [CatBalanceSettingsStore.key, OrientedLineSettingsStore.key, MissionGameAssignmentStore.key,
+                      GardenMazeHistoryStore.key, ParentPlaytestLogStore.key] {
             expectFalse(GardenMazeSettingsStore.key == other)
         }
-        print("  garden maze core: 迷宮設定 in VisaGames.gardenMazeSettings.v1; missing / corrupt → defaults, partial / wrong type / unknown → that field's default, unknown sub-modes dropped, never empty")
-    }
-
-    func testDealsOnlySubmodesWithABoard() {
-        // The guard, for a build with 車車搵路's board only (Batch 1): every non-empty set of enabled sub-modes, 300 seeds
-        // each, with and without a wanted sub-mode, deals 車車搵路.
-        let all = GardenMazeSubmode.allCases
-        var subsets: [[GardenMazeSubmode]] = []
-        for mask in 1..<(1 << all.count) { subsets.append(all.indices.filter { mask & (1 << $0) != 0 }.map { all[$0] }) }
-        var deals = 0
-        for subset in subsets {
-            let settings = GardenMazeSettings(enabledSubmodes: subset, countRange: .upTo10, englishCounting: true)
-            for index in 0..<300 {
-                for wanted in [nil] + all.map(Optional.some) {
-                    let question = GardenMazeGenerator.make(seed: "guard-\(index)", settings: settings, submode: wanted,
-                                                            build: [.carWalk])
-                    expectEqual(question.submode, .carWalk, "\(subset) seed \(index) wanted \(String(describing: wanted))")
-                    deals += 1
-                }
-            }
-        }
-        // This build (Batch 2) has every board: the default deal reaches all three sub-modes, only enabled ones are dealt,
-        // and a wanted one (迷宮設定's 試玩) is honoured.
-        var reached = Set<GardenMazeSubmode>()
-        for index in 0..<300 {
-            let question = GardenMazeGenerator.make(seed: "b2-\(index)")
-            expectTrue(question.submode.isImplementedInUI)
-            reached.insert(question.submode)
-        }
-        expectEqual(reached, Set(all))
-        let onlyRoads = GardenMazeSettings(enabledSubmodes: [.fixRoad, .countDelivery])
-        for index in 0..<100 {
-            expectTrue(GardenMazeGenerator.make(seed: "roads-\(index)", settings: onlyRoads).submode != .carWalk, "off stays off")
-        }
-        for submode in all { expectEqual(GardenMazeGenerator.make(seed: "b2", submode: submode).submode, submode) }
-        // The round keeps its settings snapshot.
-        let snapshot = GardenMazeGenerator.make(seed: "snap", settings: GardenMazeSettings(countRange: .upTo10, englishCounting: true),
-                                                build: [.countDelivery])
-        expectEqual(snapshot.countRange, .upTo10)
-        expectTrue(snapshot.englishCounting)
-        print("  garden maze core: the board guard — \(deals) deals over all 7 sub-mode sets (and every wanted sub-mode) in a 車車搵路-only build are 車車搵路; this build deals all three, only the enabled ones, and a wanted one; the round keeps its 迷宮設定 snapshot")
+        print("  garden maze core: 迷宮設定 holds 英文數數 (default off) in VisaGames.gardenMazeSettings.v1; missing / corrupt → defaults; every 0.43.9–0.44.0 payload loads, keeping 英文數數")
     }
 
     func testBoardTileAndMailboxRules() {
@@ -131,9 +82,8 @@ final class GardenMazeCoreTests {
         // Drive to the broken slot first: a socket dead end ("the road is broken here").
         _ = board.penDown(at: puzzle.start, now: 11)
         var events: [GardenMazeEvent] = []
-        let approach = puzzle.approachLine
         var now = 11.0
-        for point in approach {
+        for point in puzzle.approachLine {
             now += 1.0 / 60
             events += board.penMove(to: point, now: now)
         }
@@ -156,26 +106,35 @@ final class GardenMazeCoreTests {
         expectEqual(fields["tiles_tried"], .int(2))
         expectEqual(fields["tile_first_try"], .bool(false))
         expectEqual(fields["practice"], .string("garden_maze"))
-        // 數住兜風＋派禮物: a tap delivers only near the car; deliveries never repeat.
-        var road = GardenMazeBoard(question: GardenMazeQuestion(round: "gifts", submode: .countDelivery, puzzleID: "h01",
+        expectEqual(fields["theme"], .string(GardenMazeTheme.hydrangeaMeadow.rawValue))
+        // 數住兜風: a tap delivers only near the car along the main road; deliveries never repeat.
+        var road = GardenMazeBoard(question: GardenMazeQuestion(round: "gifts", submode: .countDelivery, puzzleID: "c01",
                                                               mirrored: false))
-        let count = road.countPuzzle!
-        expectFalse(road.tapMailbox(2, now: 1), "too far from the car")
-        _ = road.penDown(at: count.road.points[0], now: 0)
+        let count = road.countRoute!
+        expectFalse(road.tapMailbox(1, now: 1), "too far from the car")
+        _ = road.penDown(at: count.start, now: 0)
         let near = count.mailboxArcLength(0) - 100
-        for s in stride(from: 8.0, through: near, by: 8) { _ = road.penMove(to: count.road.point(at: s), now: s / 100) }
+        for s in stride(from: 8.0, through: near, by: 8) { _ = road.penMove(to: count.mainPoint(at: s).point, now: s / 100) }
         expectTrue(road.tapMailbox(0, now: 40), "within reach of the car")
         expectFalse(road.tapMailbox(0, now: 41), "once")
         expectEqual(road.delivered, [0])
         // Successor rule: a board that grew is taken, an older one is not.
         let older = road
-        _ = road.penMove(to: count.road.point(at: near + 8), now: 50)
+        _ = road.penMove(to: count.mainPoint(at: near + 8).point, now: 50)
         expectTrue(road.isSuccessor(of: older))
         expectFalse(older.isSuccessor(of: road))
-        print("  garden maze core: 補條馬路 — a wrong tile wobbles back for 1.2 s, the slot is a socket dead end, the right tile stays and the car keeps its place, then drives on to the place; 數住兜風＋派禮物 — a mailbox tap delivers near the car only, once")
+        // The round's facts: practice, the route, its bank, the theme and the count's size.
+        let facts = PerfChoiceCatalog.facts(gardenMaze: road.question)
+        expectEqual(facts.chance, 1)
+        expectNil(facts.correctChoice)
+        expectEqual(facts.dealtFields["theme"], .string("hydrangeaMeadow"))
+        expectEqual(facts.dealtFields["stones_total"], .int(5))
+        expectEqual(facts.dealtFields["forks_total"], .int(2))
+        expectEqual(facts.level, .l1)
+        print("  garden maze core: 補條馬路 — a wrong tile wobbles back for 1.2 s, the slot is a socket dead end, the right tile stays and the car keeps its place, then drives on to the place; 數住兜風 — a mailbox tap delivers near the car only, once; facts carry the route, bank, theme and the count's size")
     }
 
-    func testCopyIsTraditionalAndNewFilesHaveNoSimplified() throws {
+    func testCopyIsTraditionalAndTheFamilyFilesHaveNoSimplified() throws {
         let fixture = root.appendingPathComponent("Tests/VisaCoreTests/Fixtures/traditional-check/simplified-only.txt")
         let simplified = Set(try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
             .filter { !$0.hasPrefix("#") }.joined().filter { !$0.isWhitespace })
@@ -186,7 +145,7 @@ final class GardenMazeCoreTests {
             let found = line.filter { simplified.contains($0) }
             expectTrue(found.isEmpty, "Simplified \(found) in \(line)")
         }
-        // Every new file of the family, whole (code, comments and copy).
+        // Every file of the family, whole (code, comments and copy), and the ADR.
         var files = ["docs/decisions/0027-garden-maze.md"]
         for folder in ["Sources/VisaCore", "Sources/VisaGames", "Tests/VisaCoreTests"] {
             for name in try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent(folder).path).sorted()
@@ -194,15 +153,18 @@ final class GardenMazeCoreTests {
                 files.append("\(folder)/\(name)")
             }
         }
-        expectTrue(files.count >= 12, "the family's files are found (\(files.count))")
+        expectTrue(files.count >= 20, "the family's files are found (\(files.count))")
         for path in files {
             let text = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
             let found = text.filter { simplified.contains($0) }
             expectTrue(found.isEmpty, "\(path): Simplified \(String(found))")
         }
-        // The numbers are the shared Cantonese keys.
+        // The numbers are the shared Cantonese keys; the fork and wrong-lane lines name the numbers in words.
         expectEqual(GardenMazeCopy.stone(3).key, "number.3.yue")
         expectTrue(GardenMazeCopy.wait.key.hasPrefix("gardenMaze."))
-        print("  garden maze core: \(lines.count) Traditional lines and \(files.count) new files (code, comments, ADR) hold no Simplified-only character; numbers reuse number.N.yue")
+        expectEqual(GardenMazeCopy.fork(next: 4).traditionalChinese, "三之後係幾號呀？揀啱條路！")
+        expectEqual(GardenMazeCopy.wrongTurn(shown: 5, wanted: 4).traditionalChinese, "呢個係五號，我哋搵緊四號呀！揸返去路口睇吓！")
+        expectEqual(GardenMazeCopy.countArrive(7).traditionalChinese, "數到七喇！穿過花拱門，好叻呀！")
+        print("  garden maze core: \(lines.count) Traditional lines and \(files.count) family files (code, comments, ADR) hold no Simplified-only character; numbers reuse number.N.yue; the fork and wrong-lane lines say the numbers in words")
     }
 }

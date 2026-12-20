@@ -2,8 +2,9 @@ import SwiftUI
 import VisaCore
 
 /// 椰子糖車車迷宮's chunky toy cars (ADR 0027; mockups 01–03): a rounded convertible with a big ink outline, fat tyres, mint
-/// fenders and bumpers, a round headlight and a tall windscreen. Each sub-mode has its own paint (車車搵路's pastel yellow
-/// with a mint trim and a pink door; Batch 2's red and sky-blue convertibles). Vector only, so it stays sharp on the TV.
+/// fenders and bumpers, a round headlight and a tall windscreen. Each car game has its own paint (車車搵路's pastel yellow
+/// with a pink door; 補條馬路's red and 數住兜風's sky-blue convertibles); the round's theme tints the trim and the seat
+/// (UAT round 1). Vector only, so it stays sharp on the TV.
 struct GardenMazeCarStyle: Equatable {
     let body: Color
     let trim: Color
@@ -26,6 +27,13 @@ struct GardenMazeCarStyle: Equatable {
         case .fixRoad: return .red
         case .countDelivery: return .skyBlue
         }
+    }
+
+    /// The car game's car with the theme's trim and seat (its body and door stay the game's own).
+    static func of(_ submode: GardenMazeSubmode, theme: GardenMazeTheme) -> GardenMazeCarStyle {
+        let base = of(submode), palette = theme.palette
+        return GardenMazeCarStyle(body: base.body, trim: Color(hex: palette.carTrim), door: base.door,
+                                  seat: Color(hex: palette.carSeat))
     }
 }
 

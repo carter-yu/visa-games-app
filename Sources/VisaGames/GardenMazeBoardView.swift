@@ -2,21 +2,20 @@ import AppKit
 import SwiftUI
 import VisaCore
 
-/// 椰子糖車車迷宮 / Coconut Candy's Car Maze (garden maze Batch 1, ADR 0027; mockup yeyetong-maze-01-car-walk). 貓貓天平's
-/// hydrangea storybook garden behind a wide hedge maze: green hedges with lavender florets and the #3A2718 ink outline, a
-/// cream road, a glowing dotted trail from the green start arrow to 椰子糖's chunky yellow-and-mint toy car, and the coral
-/// arrow with the garage or the fish treats beyond it. The pen drives the car; `VisaCore.GardenMazeWalker` keeps it on the
-/// corridors, so a hedge only ever gives a soft 6% squash and the car never jumps across one. Practice only: nothing is a
-/// miss and no minute is lost.
+/// 椰子糖車車迷宮 / Coconut Candy's Car Maze (ADR 0027; mockup yeyetong-maze-01-car-walk): the one board of the three car
+/// game cards. The round's garden theme (UAT round 1: six, rotated) behind a wide hedge maze: hedges with florets and the
+/// #3A2718 ink outline, a cream road, a glowing dotted trail from the green start arrow to 椰子糖's chunky toy car, and the
+/// coral arrow with the garage, the fish treats, the ice-cream van or the picnic beyond it. The pen drives the car;
+/// `VisaCore.GardenMazeWalker` keeps it on the corridors, so a hedge only ever gives a soft 6% squash and the car never
+/// jumps across one. Practice only: nothing is a miss and no minute is lost.
 ///
-/// The shell (backdrop, header, pen, the idle re-prompt and the waiting line) is the same for every sub-mode; each
-/// sub-mode draws its scene in `scene`'s switch: 車車搵路 here, 補條馬路 and 數住兜風＋派禮物 in `GardenMazeRoadScenes`
-/// (Batch 2). A press is routed by where it lands: a 補條馬路 tray tile (tap first, drag second, magnetic snap), a
-/// friend's house on 數住兜風＋派禮物 (a tap delivers the gift near the car), otherwise the car. A pen or pointer hovering
-/// over a tray tile (no press) lights up the roads it would join; it never places anything. Every rule lives in VisaCore
-/// (`GardenMazeBoard`, `GardenMazeCoach`): this view runs the board on a local copy per pen event and hands it to the model
-/// on pen-up and whenever a line is due. Nothing is drawn or touchable in the parent corner (x ≥ 1060, y ≥ 560). No text
-/// input, no menus.
+/// The shell (backdrop, header, pen, the idle re-prompt and the waiting line) is the same for every car game; each draws
+/// its scene in `scene`'s switch: 車車搵路 here, 補條馬路 and 數住兜風 in `GardenMazeRoadScenes`. A press is routed by where
+/// it lands: a 補條馬路 tray tile (tap first, drag second, magnetic snap), a friend's house on 數住兜風 (a tap delivers the
+/// gift near the car), otherwise the car. A pen or pointer hovering over a tray tile (no press) lights up the roads it
+/// would join; it never places anything. Every rule lives in VisaCore (`GardenMazeBoard`, `GardenMazeCoach`): this view
+/// runs the board on a local copy per pen event and hands it to the model on pen-up and whenever a line is due. Nothing is
+/// drawn or touchable in the parent corner (x ≥ 1060, y ≥ 560). No text input, no menus.
 struct GardenMazeBoardView: View {
     let board: GardenMazeBoard
     let ticketStars: Int
@@ -37,7 +36,7 @@ struct GardenMazeBoardView: View {
 
     var body: some View {
         CanvasStage {
-            GardenMazeBleed()
+            GardenMazeBleed(theme: board.question.theme)
         } content: {
             GardenMazeStageContent(view: self)
         }
@@ -125,7 +124,7 @@ private struct GardenMazeStageContent: View {
         }
     }
 
-    // MARK: The sub-mode's scene
+    // MARK: The car game's scene
 
     @ViewBuilder
     private var scene: some View {
@@ -164,14 +163,14 @@ private struct GardenMazeStageContent: View {
     }
 
     /// Where a press lands: a tray tile still in the tray (補條馬路, until the road is fixed), a friend's house whose gift is
-    /// still to go (數住兜風＋派禮物), else the car.
+    /// still to go (數住兜風), else the car.
     private func pressKind(at point: LineMatchPoint, clock: Double) -> GardenMazePress {
         let board = self.board
         if let road = board.fixRoadPuzzle, board.placedTile == nil, let tile = GardenMazeLayout.trayTile(at: point),
            road.tiles.indices.contains(tile), board.wobblingTile(now: clock) != tile {
             return .tile(tile)
         }
-        if let road = board.countPuzzle, let index = road.mailbox(at: point), !board.delivered.contains(index) {
+        if let road = board.countRoute, let index = road.mailbox(at: point), !board.delivered.contains(index) {
             return .mailbox(index)
         }
         return .car
@@ -235,11 +234,11 @@ private struct GardenMazeStageContent: View {
         if events.contains(where: Self.saysSomething) { view.onCommit(next) }
     }
 
-    /// A dead end found for the first time, a stone bloomed, a gift delivered, or the arrival: the model says its line now,
-    /// not at pen-up (the counting road's numbers come as the car reaches each stone).
+    /// A dead end found for the first time, a stone bloomed, a gift delivered, a fork reached, a wrong lane's number, or the
+    /// arrival: the model says its line now, not at pen-up (the counting road's numbers come as the car reaches each stone).
     private static func saysSomething(_ event: GardenMazeEvent) -> Bool {
         switch event {
-        case .bloomed, .delivered: return true
+        case .bloomed, .delivered, .forkReached, .wrongTurn: return true
         case .walker(let move):
             switch move {
             case .deadEnd(_, let firstTime): return firstTime
@@ -297,7 +296,7 @@ private struct GardenMazeStageContent: View {
         }
     }
 
-    /// 數住兜風＋派禮物: a tap on a friend's house delivers the gift when the car is near it (else nothing happens).
+    /// 數住兜風: a tap on a friend's house delivers the gift when the car is near it (else nothing happens).
     private func deliver(_ index: Int, clock: Double) {
         var next = board
         guard next.tapMailbox(index, now: clock) else { return }
@@ -318,7 +317,7 @@ private struct GardenMazeStageContent: View {
         view.onCommit(next)
     }
 
-    // MARK: Header (Stampy + the line = hear it again; the family capsule; the visa ticket), as on 貓貓天平
+    // MARK: Header (Stampy + the line = hear it again; the capsule: the theme over the car game; the visa ticket)
 
     private func fitSize(_ text: String, base: CGFloat, width: CGFloat) -> CGFloat {
         let ems = text.unicodeScalars.reduce(0.0) { $0 + ($1.value >= 0x2E80 ? 1.0 : 0.56) }
@@ -365,7 +364,8 @@ private struct GardenMazeStageContent: View {
             .accessibilityLabel(GardenMazeCopy.hearAgain(prompt))
 
             VStack(spacing: 0) {
-                CanvasText(GardenMazeCopy.capsuleTop, size: 15, weight: 700, color: Color.ink.opacity(0.78))
+                let theme = GardenMazeCopy.capsuleTop(board.question.theme)
+                CanvasText(theme, size: fitSize(theme, base: 15, width: 140), weight: 700, color: Color.ink.opacity(0.78))
                 CanvasText(submode, size: fitSize(submode, base: 25, width: 140), weight: 800, color: .ink)
             }
             .frame(width: metrics.u(CGFloat(capsule.width)), height: metrics.u(CGFloat(capsule.height)))
@@ -402,7 +402,7 @@ private struct GardenMazeWalkScene: View {
         let mirrored = board.question.mirrored
         let trail = GardenMazeCoach.trail(walker)
         let found = walker.deadEndsFound.sorted().map { walker.graph.nodes[$0].point }
-        let style = GardenMazeCarStyle.of(board.question.submode)
+        let style = GardenMazeCarStyle.of(board.question.submode, theme: board.question.theme)
         let sticker = GardenMazeCharacterArt.sticker
         let roundStart = self.roundStart
         let reduce = reduceMotion
@@ -446,7 +446,7 @@ private struct GardenMazeWalkScene: View {
     }
 }
 
-/// The garden and the maze for one round: drawn only when the question (or the stage size) changes.
+/// The garden (the round's theme) and the maze: drawn only when the question (or the stage size) changes.
 private struct GardenMazeWalkBackdrop: View, Equatable {
     let question: GardenMazeQuestion
     @Environment(\.canvasMetrics) private var metrics
@@ -460,11 +460,12 @@ private struct GardenMazeWalkBackdrop: View, Equatable {
         let scale = metrics.scale
         let puzzle = GardenMazePack.walkPuzzle(question.puzzleID)
         let mirrored = question.mirrored
+        let theme = question.theme
         Canvas { canvas, _ in
             var g = canvas
             g.scaleBy(x: scale, y: scale)
-            CatBalanceDrawing.pictureBook(in: &g)
-            GardenMazeDrawing.walkMaze(puzzle, mirrored: mirrored, in: &g)
+            GardenMazeThemeDrawing.backdrop(theme, in: &g)
+            GardenMazeDrawing.walkMaze(puzzle, mirrored: mirrored, palette: theme.palette, in: &g)
         }
         .frame(width: scale * 1280, height: scale * 720)
         .allowsHitTesting(false)
@@ -492,17 +493,19 @@ private struct GardenMazeTouchShape: Shape {
     }
 }
 
-/// Beyond the stage (the TV's overscan margin): 貓貓天平's picture-book sky, and the meadow under stage y 600.
+/// Beyond the stage (the TV's overscan margin): the theme's sky, and its meadow under stage y 600.
 private struct GardenMazeBleed: View {
+    let theme: GardenMazeTheme
+
     var body: some View {
+        let palette = theme.palette
         GeometryReader { proxy in
             let layout = DesignTokens.stageLayout(screenWidth: Double(proxy.size.width),
                                                   screenHeight: Double(proxy.size.height))
             let meadowTop = CGFloat(layout.originY + 600 * layout.scale)
             ZStack(alignment: .topLeading) {
-                LinearGradient(colors: [Color(hex: 0xE6EEFA), Color(hex: 0xF3EFF8), Color(hex: 0xF1EEF4)],
-                               startPoint: .top, endPoint: .bottom)
-                Color(hex: 0xD3E3CD)
+                LinearGradient(colors: palette.sky.map { Color(hex: $0) }, startPoint: .top, endPoint: .bottom)
+                Color(hex: palette.meadow)
                     .frame(height: max(0, proxy.size.height - meadowTop))
                     .offset(y: meadowTop)
             }
@@ -516,12 +519,6 @@ private struct GardenMazeBleed: View {
 
 enum GardenMazeDrawing {
     static let ink = Color(hex: DesignTokens.Palette.ink)
-    static let ground = Color(hex: 0xEFE3C6)
-    static let floor = Color(hex: 0xFFF4DA)
-    static let floorSpeck = Color(hex: 0xEBD7A8)
-    static let hedgeTop = Color(hex: 0x9CCB86)
-    static let hedgeLight = Color(hex: 0xBFE0A8)
-    static let hedgeSide = Color(hex: 0x6E9F63)
     /// The app's start / finish colours (連一連, 畫直線・四方): green start, coral-red goal.
     static let go = Color(hex: 0x5DBB63)
     static let goal = Color(hex: 0xEE5A4C)
@@ -530,9 +527,6 @@ enum GardenMazeDrawing {
     static let sunny = Color(hex: DesignTokens.Palette.sunny)
     static let glowEdge = Color(hex: 0xB98500)
     static let bud = Color(hex: 0xC3B3E6)
-    static let florets: [UInt32] = [0xB09DDD, 0x93A8E2, 0xC3B3E6, 0xF49AB0, 0xFFFFFF]
-    static let blueHydrangea: [UInt32] = [0x7F95D6, 0x93A8E2, 0xA9BAEA, 0xC4D0F2]
-    static let purpleHydrangea: [UInt32] = [0x9C86D3, 0xB09DDD, 0xC3B3E6, 0xD7CBEF]
     /// The hedges' darker side shows this far below their tops (3/4 view).
     static let hedgeDepth = 8.0
 
@@ -546,10 +540,14 @@ enum GardenMazeDrawing {
 
     // MARK: The maze (static)
 
-    /// 車車搵路's maze as laid out: the sand panel, the cream corridors and the road out of each gate, the hedges (a darker
-    /// side `hedgeDepth` below, one ink outline round them, leaves, lavender florets, a hydrangea in every flowerbed), the
-    /// green and coral arrows and the goal prop.
-    static func walkMaze(_ puzzle: GardenMazeWalkPuzzle, mirrored: Bool, in g: inout GraphicsContext) {
+    /// 車車搵路's maze as laid out, in the round's theme: the sand panel, the cream corridors and the road out of each gate,
+    /// the hedges (a darker side `hedgeDepth` below, one ink outline round them, leaves, the theme's florets, its accent in
+    /// every flowerbed), the green and coral arrows and the goal prop.
+    static func walkMaze(_ puzzle: GardenMazeWalkPuzzle, mirrored: Bool, palette: GardenMazeThemePalette,
+                         in g: inout GraphicsContext) {
+        let ground = Color(hex: palette.ground), floor = Color(hex: palette.floor), floorSpeck = Color(hex: palette.floorSpeck)
+        let hedgeTop = Color(hex: palette.hedgeTop), hedgeLight = Color(hex: palette.hedgeLight)
+        let hedgeSide = Color(hex: palette.hedgeSide), florets = palette.florets
         let grid = puzzle.grid(mirrored: mirrored)
         let frame = grid.frame
         let start = puzzle.startBadge(mirrored: mirrored), goalPoint = puzzle.goalBadge(mirrored: mirrored)
@@ -599,7 +597,7 @@ enum GardenMazeDrawing {
                 leaves.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r * 0.7, width: 2 * r, height: 1.4 * r)),
                             with: .color(hedgeLight.opacity(0.85)))
             }
-            // Lavender florets along each band, a little below its middle (the mockup's flowers at the hedge foot).
+            // The theme's florets along each band, a little below its middle (the mockup's flowers at the hedge foot).
             let long = max(rect.width, rect.height)
             for index in 0..<max(1, Int(long / 24)) {
                 let t = (Double(index) + rng.uniform(0.25, 0.75)) * 24 / long
@@ -609,12 +607,12 @@ enum GardenMazeDrawing {
                        colour: florets[Int(rng.uniform(0, Double(florets.count) - 0.001))], in: &leaves)
             }
         }
-        // A hydrangea in every flowerbed (the blocks are 貓貓天平's garden too).
+        // The theme's accent in every flowerbed (a hydrangea in 繡球草地, as on 貓貓天平; a sunflower, a shell …).
         for (index, cell) in grid.hedgeCells.enumerated() {
             let centre = frame.centre(cell)
-            CatBalanceDrawing.hydrangea(&rng, centre: CGPoint(x: centre.x, y: centre.y), radius: frame.pitch * 0.27,
-                                        palette: index % 2 == 0 ? blueHydrangea : purpleHydrangea, leaf: 0x93BC8E,
-                                        leaves: nil, floret: 6.5, stroke: 0x5E6FB0, in: &g)
+            GardenMazeThemeDrawing.accent(palette.accent, &rng, centre: CGPoint(x: centre.x, y: centre.y),
+                                          radius: frame.pitch * 0.27, palette: palette.blooms[index % 2], far: false,
+                                          dusk: palette.dusk, in: &g)
         }
         goalProp(puzzle.goalProp, in: prop, in: &g)
         let startCell = frame.centre(grid.startCell), goalCell = frame.centre(grid.goalCell)
@@ -672,11 +670,13 @@ enum GardenMazeDrawing {
         g.stroke(arrow, with: .color(.white), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
     }
 
-    /// 花園車房 or 魚仔小食, filling `rect` (104 × 92).
+    /// 花園車房, 魚仔小食, 雪糕車 or 野餐墊, filling `rect` (104 × 92).
     static func goalProp(_ prop: GardenMazeGoalProp, in rect: LineMatchRect, in g: inout GraphicsContext) {
         switch prop {
         case .garage: garage(in: cg(rect), in: &g)
         case .fishTreat: fishTreat(in: cg(rect), in: &g)
+        case .iceCream: GardenMazeThemeDrawing.iceCreamVan(in: cg(rect), in: &g)
+        case .picnic: GardenMazeThemeDrawing.picnic(in: cg(rect), in: &g)
         }
     }
 
@@ -815,11 +815,13 @@ enum GardenMazeDrawing {
     }
 
     /// The car with 椰子糖 at the wheel: on the walker's place (eased out to `finishTarget` after the arrival), facing the
-    /// way it drives, the nose a little up or down on a vertical corridor, squashed by a bump, bouncing while it drives,
-    /// hopping at the end; her pose from the coach's mood, the "?" and sparkles never mirrored.
+    /// way it drives, the nose a little up or down on a vertical corridor, squashed by a bump (or `squash`, 數住兜風's soft
+    /// bump at a wrong number), bouncing while it drives, hopping at the end; her pose from `mood` (the coach's, by
+    /// default), the "?" and sparkles never mirrored.
     static func driver(walker: GardenMazeWalker, finishTarget: LineMatchPoint, style: GardenMazeCarStyle,
-                       sticker: GraphicsContext.ResolvedImage?, now: Double, reduceMotion: Bool, in g: inout GraphicsContext) {
-        let mood = GardenMazeCoach.mood(walker, now: now)
+                       sticker: GraphicsContext.ResolvedImage?, now: Double, reduceMotion: Bool, mood moodOverride: GardenMazeMood? = nil,
+                       squash extraSquash: Double = 0, in g: inout GraphicsContext) {
+        let mood = moodOverride ?? GardenMazeCoach.mood(walker, now: now)
         var point = cg(walker.carPoint)
         var facingLeft = walker.facingLeft
         var heading = walker.heading
@@ -842,7 +844,7 @@ enum GardenMazeDrawing {
             }
         }
         let bob = mood == .driving && !reduceMotion ? 1.2 * abs(sin(now * 2 * Double.pi * 3.5)) : 0
-        let squash = walker.bumpAmount(now: now)
+        let squash = max(walker.bumpAmount(now: now), extraSquash)
         let nose = heading.y < -0.7 ? -0.12 : heading.y > 0.7 ? 0.1 : 0
         let pose = GardenMazeCharacterDrawing.pose(mood, now: now, reduceMotion: reduceMotion)
         let scale = GardenMazeCarDrawing.scale

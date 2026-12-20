@@ -98,37 +98,40 @@ final class GardenMazeBatchTwoTests {
     }
 
     func testCountRoadBloomsAndGiftsCarryTheirTimes() {
-        for range in GardenMazeCountRange.allCases {
-            var board = GardenMazeBoard(question: GardenMazeQuestion(round: "count", submode: .countDelivery, puzzleID: "h03",
-                                                                   mirrored: false, countRange: range))
-            let road = board.countPuzzle!.road
-            let points = stride(from: 0.0, through: road.length, by: 8).map { road.point(at: $0) }
+        // One route of each bank (★ 1–5, ★★ 1–7, ★★★ 1–10), driven along its main road through every fork.
+        for id in ["c01", "c05", "c09"] {
+            var board = GardenMazeBoard(question: GardenMazeQuestion(round: "count", submode: .countDelivery, puzzleID: id,
+                                                                   mirrored: false))
+            let road = board.countRoute!
+            let points = stride(from: 0.0, through: road.mainLength, by: 8).map { road.mainPoint(at: $0).point }
             let result = drive(&board, along: points, from: 10)
-            expectEqual(board.bloomed, Array(1...range.rawValue))
-            expectEqual(board.bloomTimes.count, range.rawValue)
-            expectEqual(board.bloomTimes, board.bloomTimes.sorted(), "\(range.label): blooms in time order")
+            expectEqual(board.bloomed, Array(1...road.stoneCount), id)
+            expectEqual(board.bloomTimes.count, road.stoneCount)
+            expectEqual(board.bloomTimes, board.bloomTimes.sorted(), "\(id): blooms in time order")
             expectTrue(board.bloomTimes.allSatisfy { $0 > 10 && $0 <= result.clock })
             expectEqual(board.deliveryTimes.count, board.delivered.count)
             expectEqual(board.deliveryTimes, board.deliveryTimes.sorted())
+            expectEqual(board.forksReached, Array(road.forks.indices), "\(id): every fork reached once, in order")
+            expectTrue(board.wrongTurns.isEmpty, "\(id): the right way never bumps")
             expectTrue(board.isComplete)
         }
         // A tap on a friend's house delivers within reach of the car, with its time; elsewhere it finds no house.
-        var board = GardenMazeBoard(question: GardenMazeQuestion(round: "tap", submode: .countDelivery, puzzleID: "h01",
+        var board = GardenMazeBoard(question: GardenMazeQuestion(round: "tap", submode: .countDelivery, puzzleID: "c01",
                                                                mirrored: true))
-        let puzzle = board.countPuzzle!
-        for index in puzzle.mailboxes.indices {
-            expectEqual(puzzle.mailbox(at: puzzle.house(index).gardenMazeCentre), index)
+        let road = board.countRoute!
+        for index in road.mailboxes.indices {
+            expectEqual(road.mailbox(at: road.house(index).gardenMazeCentre), index)
         }
-        expectNil(puzzle.mailbox(at: puzzle.road.point(at: puzzle.road.length / 2)))  // the road is not a house
-        let reach = puzzle.mailboxArcLength(0) - 60
-        let points = stride(from: 0.0, through: reach, by: 8).map { puzzle.road.point(at: $0) }
+        expectNil(road.mailbox(at: road.mainPoint(at: road.mainLength / 2).point))  // the road is not a house
+        let reach = road.mailboxArcLength(0) - 60
+        let points = stride(from: 0.0, through: reach, by: 8).map { road.mainPoint(at: $0).point }
         _ = drive(&board, along: points, from: 0)
         let older = board
         expectTrue(board.tapMailbox(0, now: 99))
         expectEqual(board.deliveryTimes, [99])
         expectTrue(board.isSuccessor(of: older))
         expectFalse(older.isSuccessor(of: board))
-        print("  garden maze batch 2: the counting road keeps each bloom's and gift's time (in order, for the pop and the flag); a tap finds its friend's house and delivers near the car with its time")
+        print("  garden maze batch 2: the counting road keeps each bloom's and gift's time (in order, for the pop and the flag) on a ★, a ★★ and a ★★★ route, every fork reached once and no bump on the right way; a tap finds its friend's house and delivers near the car with its time")
     }
 
     func testEveryRoadLeavesHeadroomUnderTheHeader() {

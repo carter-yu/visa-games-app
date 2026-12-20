@@ -59,11 +59,13 @@ struct ParentGameCard: View {
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.inkSoft)
             }
-            if kind.isGardenMazeFamily {
-                // 椰子糖車車迷宮 (ADR 0027): one card for three car games, any star (its ladder lives in 迷宮設定).
-                Text(GardenMazeCopy.recommendedStar)
+            if let submode = kind.gardenMazeSubmode {
+                // 椰子糖車車迷宮 (UAT round 1): the ticket's stars pick this card's bank (a suggestion, not a rule).
+                Text(GardenMazeCopy.recommendedStar(submode))
                     .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.inkSoft)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
             }
             if kind.isTapLetterFamily {
                 Text(kind == .tapLetterWrite ? "建議 ★★ / Suggested ★★" : "建議 ★ / Suggested ★")
@@ -277,9 +279,10 @@ private struct ParentGameArtWell: View {
         } else if kind.isCatBalanceFamily {
             // 貓貓天平: a little level balance with the card's reference round (design §6.1).
             CatBalanceIconView(kind: kind)
-        } else if kind.isGardenMazeFamily {
-            // 椰子糖車車迷宮: the reference hedge maze with 椰子糖's car part-way along, green start and coral goal arrows.
-            GardenMazeIconView()
+        } else if let submode = kind.gardenMazeSubmode {
+            // 椰子糖車車迷宮: each card's own scene (the hedge maze, the broken road with its tray, the forked number road)
+            // with 椰子糖's car, drawn with the board's own pieces.
+            GardenMazeIconView(submode: submode)
         } else if kind == .traceOrientedLines {
             // 畫直線・四方: the four strokes, each from its green start to its red finish.
             HStack(spacing: 8) {

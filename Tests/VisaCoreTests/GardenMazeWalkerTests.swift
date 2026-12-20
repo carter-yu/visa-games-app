@@ -436,36 +436,47 @@ final class GardenMazeWalkerTests {
 
     func testCountRoadNeverShortcutsAcrossTheLawn() {
         var jumps = 0
-        for puzzle in GardenMazePack.countDelivery {
+        for route in GardenMazePack.countDelivery {
             for mirrored in [false, true] {
                 let board = GardenMazeBoard(question: GardenMazeQuestion(round: "road", submode: .countDelivery,
-                                                                       puzzleID: puzzle.id, mirrored: mirrored))
-                let road = board.countPuzzle!.road
-                for startS in stride(from: 60.0, to: road.length - 400, by: 120) {
+                                                                       puzzleID: route.id, mirrored: mirrored))
+                let road = board.countRoute!
+                let length = road.mainLength
+                for startS in stride(from: 60.0, to: length - 400, by: 160) {
+                    // Just past a fork the car waits at the junction until the pen is clearly into a way (stop and choose).
+                    if road.pieceOffsets.dropFirst().contains(where: { startS >= $0 - 10 && startS < $0 + 2 * GardenMazeWalker.junctionCommit }) {
+                        continue
+                    }
                     var w = board.walker
                     var now = 0.0
-                    let path = stride(from: 0.0, through: startS, by: 8).map { road.point(at: $0) }
+                    let path = stride(from: 0.0, through: startS, by: 8).map { road.mainPoint(at: $0).point }
                     stroke(&w, from: path[0], through: path, now: &now, lift: false)
-                    expectEqual(w.position.s, startS, accuracy: 8.01)
-                    let s0 = w.position.s
-                    // The road point at least 300u on that is nearest in a straight line: a shortcut across the lawn.
+                    guard let s0 = road.mainArc(of: w.position) else { continue }
+                    expectEqual(s0, startS, accuracy: 8.01)
+                    // The main-road point at least 300u on that is nearest in a straight line: a shortcut across the lawn.
                     let car = w.carPoint
-                    let candidates = stride(from: s0 + 300, through: road.length - 30, by: 10).map { ($0, road.point(at: $0).distance(to: car)) }
-                    guard let best = candidates.min(by: { $0.1 / ($0.0 - s0) < $1.1 / ($1.0 - s0) }),
-                          best.1 < 0.8 * (best.0 - s0) else { continue }
-                    let target = road.point(at: best.0)
+                    var best: (arc: Double, gap: Double)?
+                    for arc in stride(from: s0 + 300, through: length - 30, by: 10) {
+                        let gap: Double = road.mainPoint(at: arc).point.distance(to: car)
+                        let ratio: Double = gap / (arc - s0)
+                        if let current = best, current.gap / (current.arc - s0) <= ratio { continue }
+                        best = (arc, gap)
+                    }
+                    guard let shortcut = best, shortcut.gap < 0.8 * (shortcut.arc - s0) else { continue }
+                    let target = road.mainPoint(at: shortcut.arc).point
                     for _ in 0..<30 {
                         now += 1.0 / 60
                         _ = w.penMove(to: target, now: now)
                     }
-                    expectTrue(w.position.s - s0 <= GardenMazeWalker.maxStep + 1e-6,
-                               "\(puzzle.id) \(mirrored) from \(Int(s0)): the car waits instead of crossing the lawn")
+                    let moved = (road.mainArc(of: w.position) ?? s0) - s0
+                    expectTrue(moved <= GardenMazeWalker.maxStep + 1e-6,
+                               "\(route.id) \(mirrored) from \(Int(s0)): the car waits instead of crossing the lawn")
                     expectFalse(w.isComplete)
                     jumps += 1
                 }
             }
         }
-        expectTrue(jumps >= 6, "\(jumps) shortcut jumps")
-        print("  garden maze walker: \(jumps) jumps across the lawn onto a later stretch of the S-road (pen held there): the car moves ≤ 60u and waits, never shortcuts")
+        expectTrue(jumps >= 12, "\(jumps) shortcut jumps")
+        print("  garden maze walker: \(jumps) jumps across the lawn onto a later stretch of a forked count road (pen held there): the car moves ≤ 60u and waits, never shortcuts")
     }
 }

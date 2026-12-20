@@ -53,6 +53,32 @@ public enum GardenMazeCoach {
         return walker.distance > 0 ? .waiting : .waving
     }
 
+    /// 椰子糖's state on a board: as `mood(_:now:)`, and curious for `curiousSeconds` after a wrong lane's number too.
+    public static func mood(_ board: GardenMazeBoard, now: Double) -> GardenMazeMood {
+        if !board.isComplete, let at = board.lastWrongTurnAt, now >= at, now < at + curiousSeconds { return .curious }
+        return mood(board.walker, now: now)
+    }
+
+    /// 數住兜風: the soft bump at a wrong lane's number (the walker's 6% squash and rebound for 0.3 s), 0 otherwise.
+    public static func wrongTurnSquash(_ board: GardenMazeBoard, now: Double) -> Double {
+        guard let at = board.lastWrongTurnAt else { return 0 }
+        let t = now - at
+        guard t >= 0, t < GardenMazeWalker.bumpSeconds else { return 0 }
+        return GardenMazeWalker.bumpSquash * sin(Double.pi * t / GardenMazeWalker.bumpSeconds)
+    }
+
+    /// 數住兜風: while the car waits on a wrong lane, the way back to its fork glows (dots from the car to the junction,
+    /// the junction's ring): "drive back to the fork". It never points along the right way (the numbers do that).
+    public static func backToFork(_ board: GardenMazeBoard) -> (junction: LineMatchPoint, dots: [LineMatchPoint])? {
+        guard !board.isComplete, let route = board.countRoute, let resting = board.restingWrongLane,
+              route.lane(ofEdge: board.walker.position.edge).map({ $0.fork == resting.fork && $0.lane == resting.lane }) == true
+        else { return nil }
+        let walker = board.walker
+        guard let back = walker.graph.position(of: resting.fork + 1),
+              let way = walker.graph.route(from: walker.position, to: back) else { return nil }
+        return (route.junction(resting.fork), Array(walker.graph.samples(along: way, spacing: wayAheadSpacing).dropFirst()))
+    }
+
     /// Seconds since the car last moved (since `roundStart` before its first move).
     public static func idleSeconds(_ walker: GardenMazeWalker, roundStart: Double, now: Double) -> Double {
         max(0, now - (walker.lastMovedAt ?? roundStart))

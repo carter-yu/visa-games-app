@@ -59,8 +59,8 @@ public enum StatusRoute: CaseIterable, Sendable {
         case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
              .catBalanceAddEnglish:
             self = .lineMatchFamily
-        // 椰子糖車車迷宮: the same pen-board header as 貓貓天平; the chip stays hidden there.
-        case .gardenMaze:
+        // 椰子糖車車迷宮: the same pen-board header as 貓貓天平 on all three cards; the chip stays hidden there.
+        case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
             self = .lineMatchFamily
         }
     }

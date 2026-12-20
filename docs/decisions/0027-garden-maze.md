@@ -1,7 +1,9 @@
 # ADR 0027: 椰子糖車車迷宮 / Coconut Candy's Car Maze (`gardenMaze`)
 
 Date: 2026-12-19
-Status: Batch 1 (Slice 0 + Slice 1) and Batch 2 (all three car games playable, 0.44.0 / 103) source implementation; Mac mini + TV + Wacom validation pending
+Status: Batch 1 (Slice 0 + Slice 1), Batch 2 (all three car games playable, 0.44.0 / 103) and the UAT round 1 amendment
+(three cards, route and theme rotation, forks on 數住兜風; 0.44.1 / 104, see the end) source implementation; Mac mini + TV +
+Wacom validation pending
 
 Supersedes, for this one card, `docs/designs/parent-settings-games-catalog.md`'s line "Do not invent playable cards for
 these" about 迷宮 maze-lite: Carter asked for the maze on 2026-12-19. The other unbuilt genres (形狀分類, 連點) stay unbuilt.
@@ -144,6 +146,7 @@ once in 8 s. The stamp follows the arrival by 2.2 s, after the finish drive and 
 | Batch 1 (Slice 0) | VisaCore: graph, walker, all three sub-modes' models, packs and board rules, settings and store, copy, tests. | unchanged |
 | Batch 1 (Slice 1) | `.gardenMaze` registered; 車車搵路 playable (`GardenMazeBoardView`, car and character drawing); the parent card's 16:9 well art; `ParentGardenMazeSettingsView`; AppModel lanes, finish hold, records. | unchanged (0.43.9 / 102, by Carter's batch plan) |
 | Batch 2 (Slices 2–3) | Interactive 補條馬路 (tray: tap first, drag second, magnetic snap, preview, wobble back) and 數住兜風＋派禮物 (counting voice, gifts, arch) boards plugged into `GardenMazeBoardView`'s sub-mode switch; `isImplementedInUI` on for all three; a 試玩 per car game in 迷宮設定. Done (this branch). | 0.44.0 / 103 |
+| UAT round 1 | Three cards (`gardenMazeCarWalk`, `gardenMazeFixRoad`, `gardenMazeCountDelivery`) with their own stars, 試玩 and well art; ★ / ★★ / ★★★ route banks (15 + 12 + 12) dealt from saved decks; six garden themes; forks on 數住兜風; the start arrow clear of the car; the old card's data carried over (see the amendment). Done (this branch). | 0.44.1 / 104 |
 
 ## Consequences
 
@@ -153,3 +156,86 @@ once in 8 s. The stamp follows the arrival by 2.2 s, after the finish drive and 
   special route per lane (`speakGardenMazePrompt(playtest:)`).
 - Batch 1 did not bump the version (it read 0.43.9 / 102); Batch 2 is 0.44.0 / 103 (MINOR: new capability). Install for
   UAT only after Carter's OK.
+
+## Amendment: UAT round 1 (0.44.1 / 104, 2026-12-20)
+
+Carter tested 0.44.0 / 103 on the Mac mini with Cedric (4). 車車搵路 and 補條馬路 play well (their interaction is kept as it
+was). All three games needed far more variety: routes must differ play to play, and the scenery should change. 數住兜風＋派禮物
+(one unbranched S-road) was too easy and too close to the line games. And the one card could not give the three car games
+their own stars or switch them on and off one by one. This amendment supersedes, above: "One card, three car sub-modes",
+the playability guard, 迷宮設定's car game switches and 數數範圍, the recent-3 rule, and the start arrow's place on the open
+roads. Everything else stands.
+
+### Three cards
+
+- `ActivityKind.gardenMazeCarWalk` 椰子糖車車搵路, `.gardenMazeFixRoad` 椰子糖補條馬路 and `.gardenMazeCountDelivery`
+  椰子糖數住兜風 (raw values listed last, so no older kind moves; after 貓貓天平 in the parent grid). Each is default-off, needs
+  its own 試玩 before a star (a 試玩 unlocks only its own card), and has its own stars. The stars are the card's on/off (every
+  star off: 唔會出現) and its difficulty: the ticket's stars pick the card's ★ / ★★ / ★★★ bank, as on every generated card,
+  and the 試玩 walks ★ → ★★ → ★★★.
+- As with the six 貓貓天平 cards, the three are one ticket family (`garden-maze`: a ticket never deals two maze rounds in a
+  row while another family is eligible), share 迷宮設定, one board view and one AppModel extension.
+- Each card has its own parent card art: the hedge maze with the yellow car, the broken road with its tray of tiles, the
+  forked number road with the blue car (drawn with the board's own pieces; no size of their own in the 16:9 well).
+- 迷宮設定 keeps only 英文數數, lists what each star deals on each card and says the cards are switched on their stars.
+  數數範圍 is superseded by the stars (★ counts to 5, ★★ to 6 or 7, ★★★ to 8 or 10).
+- `GardenMazeSubmode` stays as the car game a card plays (`ActivityKind.gardenMazeSubmode`, `GardenMazeSubmode.kind`);
+  records keep their `submode` field. What the one card gave up (per-game stars, 試玩 records, weekly rows) is back.
+
+### The old card's saved data (`GardenMazeLegacy`)
+
+"gardenMaze" decodes as no kind. Its saved stars go to each car game the old 迷宮設定 had on (one turned off starts with no
+star; a card's own entry wins; unreadable settings mean all three); its 試玩 date unlocks all three (a card's own record
+wins); 迷宮設定 keeps 英文數數 from the old payload (same key, field by field); old performance records stay in 手眼・畫線 with
+the maze's weekly words. At launch `GardenMazeLegacy.migrate` rewrites the star assignment and the 試玩 record once in the
+new names (logged; a second launch finds nothing to rewrite).
+
+### Route banks and rotation
+
+- 車車搵路: 15 mazes. ★: the 5 × 3 frame, 3–4 turns, one or two dead ends. ★★: the 6 × 4 frame, 3–5 turns, two dead ends.
+  ★★★: the 6 × 4 frame, 5–8 turns, two or three dead ends up to three cells deep, a way of at least 11 cells. Two mazes start
+  and finish on the same side. Two new goal props: 雪糕車 (an ice-cream van) and 野餐墊 (a picnic blanket).
+- 補條馬路: 12 maps. ★: neither wrong tile meets the road from the car. ★★: one does. ★★★: all three do, and only the road
+  without a fence is right. Across the bank the road comes into the slot from every side.
+- 數住兜風: 12 forked routes (below).
+- `GardenMazeHistory` (UserDefaults `VisaGames.gardenMazeHistory.v1`) replaces the in-memory recent-3: a deck per card and
+  star deals every route of the bank once before any comes back, never the same route twice in a row (also across a deck's
+  end and a relaunch); the six themes go round the same way across the three cards, never twice in a row.
+- Item ids are `gardenMaze.v2.<walk|fix|count>.<route>.<n|m>`; the theme is a deal fact and a result field.
+
+### Six garden themes (`GardenMazeTheme`)
+
+陽光花園, 繡球草地 (0.44.0's look), 海邊公園, 秋日楓葉徑, 櫻花小路 and 黃昏燈籠園. A theme changes the sky, hills, hedges,
+florets, the flowerbed and roadside accents (sunflowers, hydrangeas, shells, maple bushes, blossom trees, lanterns), the
+補條馬路 lawn and sand, the rainbow road's bands and the car's trim and seat. The ink outlines, the cream roads, the arrows and
+椰子糖 stay. Tests keep the ink at least 7:1 on every road surface and 4.5:1 on the rainbow, and corridors at least 1.5:1
+against the hedges. The header capsule names the theme. Nothing is drawn in the parent corner.
+
+### 數住兜風: forks and number steering
+
+- The main road runs from the green arrow to the flower arch through 2 forks (★), 3 (★★) or 4 (★★★, one or two of them
+  three-way). At each fork the right way's first stone, 96u down it, shows the next number. Each wrong lane (110–145u, a dead
+  end ending in a nook: pond, flowerbed, fence or mushrooms) shows another number: never the next one, nor the one just
+  counted. Stones are coloured by their number, so a colour never gives the answer.
+- The car stops at a fork (its ways shimmer alike) and Stampy asks 「（n − 1）之後係幾號呀？揀啱條路！」 once per fork, queued
+  after the number. At a wrong lane's stone: a soft bump (6% for 0.3 s), 椰子糖's curious look, 「呢個係 X 號，我哋搵緊 Y
+  號呀！揸返去路口睇吓！」, the stone shakes (it never blooms) and dots glow back to the fork with a ring on the junction. Never
+  a miss, never a reset; a pen lift keeps the car. Back on the right way the number blooms and is counted aloud. A second
+  visit to the lane counts again.
+- Records: `forks_reached`, `forks_total`, `wrong_turns`.
+- Geometry rules (tests, as written and mirrored): a fork's ways at least 70° apart; two points far apart along the roads
+  (≥ 260u) at least 150u apart in a straight line (130u when one is on a lane); stones apart; houses clear of every road and
+  stone; everything clear of the header, clock and parent corner; headroom on every road.
+
+### The start arrow
+
+On the open roads (補條馬路, 數住兜風) the green arrow now stands `GardenMazeLayout.startBadgeGap` behind the start along the
+road (badge radius 38 + the car's rear reach 58 + 8 = 104u; 0.44.0 put it 62u behind, under the waiting car's rear).
+補條馬路's starts moved from x 130 / 140 to x 170 to keep the arrow on the stage. 車車搵路's arrows already cleared the car.
+
+### Consequences of the amendment
+
+- 41 kinds, 38 playable; 20 ticket families (the three cards are one); the frozen prompt matrix has 21 special routes per lane.
+- No new OS escape path: no text input, no web view, no window or menu. App-level kiosk controls remain no substitute for
+  macOS device policy (ADR 0001).
+- Version 0.44.1 / 104 (Carter's numbering for UAT round 1). Mac mini, TV and Wacom checks are pending (phase 0 checklist).

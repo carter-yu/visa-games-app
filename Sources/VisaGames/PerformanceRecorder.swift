@@ -341,10 +341,11 @@ final class PerformanceRecorder {
         ], actorOverride: .parent)
     }
 
-    /// 迷宮設定 (椰子糖車車迷宮, ADR 0027): its own `gardenMaze_` keys (no weekly row reads them in v1, like 貓貓天平's).
+    /// 迷宮設定 (椰子糖車車迷宮, ADR 0027): its own `gardenMaze_` keys (no weekly row reads them in v1, like 貓貓天平's);
+    /// its one setting, 英文數數, plays on 椰子糖數住兜風.
     func gardenMazeSettingChanged(what: String, value: String) {
         emit(.configChange, [
-            "what": .string("gardenMaze_\(what)"), "kind": .string(ActivityKind.gardenMaze.rawValue),
+            "what": .string("gardenMaze_\(what)"), "kind": .string(ActivityKind.gardenMazeCountDelivery.rawValue),
             "value": .string(value)
         ], actorOverride: .parent)
     }

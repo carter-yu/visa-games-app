@@ -2,11 +2,12 @@ import AppKit
 import SwiftUI
 import VisaCore
 
-// 椰子糖車車迷宮 Batch 2 (ADR 0027): the scenes of 補條馬路 (mockup yeyetong-maze-02-fix-road) and 數住兜風＋派禮物 (mockup
-// yeyetong-maze-03-count-delivery), plugged into `GardenMazeBoardView`'s sub-mode switch. The shell owns the pen; these
-// scenes only draw the round (and the tile the shell holds on the pen). Every rule lives in VisaCore: `GardenMazeBoard`
-// (the walker, the tile in the slot, the stones and gifts) and `GardenMazeCoach` (hints). Practice only: a wrong tile only
-// wobbles and floats back.
+// 椰子糖車車迷宮 (ADR 0027): the scenes of 補條馬路 (mockup yeyetong-maze-02-fix-road) and 數住兜風 (mockup
+// yeyetong-maze-03-count-delivery; forks since UAT round 1), plugged into `GardenMazeBoardView`'s car game switch, each in
+// the round's garden theme. The shell owns the pen; these scenes only draw the round (and the tile the shell holds on the
+// pen). Every rule lives in VisaCore: `GardenMazeBoard` (the walker, the tile in the slot, the stones, gifts, forks and
+// wrong lanes) and `GardenMazeCoach` (hints). Practice only: a wrong tile only wobbles and floats back; a wrong lane is a
+// soft bump and a glow back to its fork.
 
 /// 補條馬路: a tray tile on the pen (dragged more than 12u), with the pen's stage point.
 struct GardenMazeHeldTile: Equatable {
@@ -41,6 +42,7 @@ struct GardenMazeFixRoadScene: View {
         let walker = board.walker
         let trail = GardenMazeCoach.trail(walker)
         let sticker = GardenMazeCharacterArt.sticker
+        let style = GardenMazeCarStyle.of(.fixRoad, theme: board.question.theme)
         let held = self.held, flight = self.flight, hover = self.hover, roundStart = self.roundStart, reduce = reduceMotion
         let clock = Date().timeIntervalSinceReferenceDate
         let celebrating = walker.finishedAt.map { clock < $0 + GardenMazeCoach.celebrationSeconds + 1 } ?? false
@@ -61,7 +63,7 @@ struct GardenMazeFixRoadScene: View {
                     if walker.showsHint(now: now) {
                         GardenMazeDrawing.hintRing(at: walker.carPoint, now: now, reduceMotion: reduce, in: &g)
                     }
-                    GardenMazeDrawing.driver(walker: walker, finishTarget: walker.carPoint, style: .red, sticker: image, now: now,
+                    GardenMazeDrawing.driver(walker: walker, finishTarget: walker.carPoint, style: style, sticker: image, now: now,
                                              reduceMotion: reduce, in: &g)
                     GardenMazeRoadDrawing.fixRoadOver(snapshot, held: held, flight: flight, now: now, reduceMotion: reduce, in: &g)
                     if let finished = walker.finishedAt, !reduce, let road = snapshot.fixRoadPuzzle, let whole = road.intactBranch {
@@ -77,8 +79,8 @@ struct GardenMazeFixRoadScene: View {
     }
 }
 
-/// The garden, the lawn map, the roads (a fence across each broken one), the three places, the green start arrow and the
-/// empty tray: drawn only when the question (or the stage size) changes.
+/// The garden (the round's theme), the lawn map, the roads (a fence across each broken one), the three places, the green
+/// start arrow and the empty tray: drawn only when the question (or the stage size) changes.
 private struct GardenMazeFixRoadBackdrop: View, Equatable {
     let question: GardenMazeQuestion
     @Environment(\.canvasMetrics) private var metrics
@@ -91,11 +93,12 @@ private struct GardenMazeFixRoadBackdrop: View, Equatable {
     var body: some View {
         let scale = metrics.scale
         let road = GardenMazePack.fixRoadPuzzle(question.puzzleID).oriented(mirrored: question.mirrored)
+        let theme = question.theme
         Canvas { canvas, _ in
             var g = canvas
             g.scaleBy(x: scale, y: scale)
-            CatBalanceDrawing.pictureBook(in: &g)
-            GardenMazeRoadDrawing.fixRoadMap(road, in: &g)
+            GardenMazeThemeDrawing.backdrop(theme, in: &g)
+            GardenMazeRoadDrawing.fixRoadMap(road, palette: theme.palette, in: &g)
         }
         .frame(width: scale * 1280, height: scale * 720)
         .allowsHitTesting(false)
@@ -103,7 +106,7 @@ private struct GardenMazeFixRoadBackdrop: View, Equatable {
     }
 }
 
-// MARK: - 數住兜風＋派禮物
+// MARK: - 數住兜風
 
 struct GardenMazeCountScene: View {
     let board: GardenMazeBoard
@@ -119,6 +122,7 @@ struct GardenMazeCountScene: View {
         let walker = board.walker
         let trail = GardenMazeCoach.trail(walker)
         let sticker = GardenMazeCharacterArt.sticker
+        let style = GardenMazeCarStyle.of(.countDelivery, theme: board.question.theme)
         let roundStart = self.roundStart, reduce = reduceMotion
         let clock = Date().timeIntervalSinceReferenceDate
         let celebrating = walker.finishedAt.map { clock < $0 + GardenMazeCoach.celebrationSeconds + 1 } ?? false
@@ -133,14 +137,21 @@ struct GardenMazeCountScene: View {
                     let image = sticker.map { g.resolve(Image(nsImage: $0)) }
                     GardenMazeRoadDrawing.pawTrail(trail, car: walker.carPoint, in: &g)
                     GardenMazeRoadDrawing.countLayer(snapshot, now: now, reduceMotion: reduce, in: &g)
+                    // Stop and choose: the fork's ways shimmer alike (the numbers, not the glow, say which is right).
+                    if let shimmer = GardenMazeCoach.shimmer(walker, now: now) {
+                        GardenMazeDrawing.shimmer(at: walker.graph.nodes[shimmer.node].point, ways: shimmer.ways, now: now,
+                                                  reduceMotion: reduce, in: &g)
+                    }
+                    GardenMazeRoadDrawing.backToFork(GardenMazeCoach.backToFork(snapshot), now: now, reduceMotion: reduce, in: &g)
                     GardenMazeDrawing.wayAhead(GardenMazeCoach.wayAhead(walker, roundStart: roundStart, now: now), now: now,
                                                reduceMotion: reduce, in: &g)
                     if walker.showsHint(now: now) {
                         GardenMazeDrawing.hintRing(at: walker.carPoint, now: now, reduceMotion: reduce, in: &g)
                     }
-                    GardenMazeDrawing.driver(walker: walker, finishTarget: walker.carPoint, style: .skyBlue, sticker: image, now: now,
-                                             reduceMotion: reduce, in: &g)
-                    if let finished = walker.finishedAt, !reduce, let road = snapshot.countPuzzle {
+                    GardenMazeDrawing.driver(walker: walker, finishTarget: walker.carPoint, style: style, sticker: image, now: now,
+                                             reduceMotion: reduce, mood: GardenMazeCoach.mood(snapshot, now: now),
+                                             squash: GardenMazeCoach.wrongTurnSquash(snapshot, now: now), in: &g)
+                    if let finished = walker.finishedAt, !reduce, let road = snapshot.countRoute {
                         GardenMazeDrawing.petals(around: road.arch, since: finished, now: now, in: &g)
                     }
                 }
@@ -153,8 +164,8 @@ struct GardenMazeCountScene: View {
     }
 }
 
-/// The garden, the pastel rainbow road, the friends' houses, the flower arch and both arrows: drawn only when the question
-/// (or the stage size) changes.
+/// The garden (the round's theme), the rainbow road with its forks and lanes, the lanes' nooks, the friends' houses, the
+/// flower arch and both arrows: drawn only when the question (or the stage size) changes.
 private struct GardenMazeCountBackdrop: View, Equatable {
     let question: GardenMazeQuestion
     @Environment(\.canvasMetrics) private var metrics
@@ -166,12 +177,13 @@ private struct GardenMazeCountBackdrop: View, Equatable {
 
     var body: some View {
         let scale = metrics.scale
-        let road = GardenMazePack.countDeliveryPuzzle(question.puzzleID).oriented(mirrored: question.mirrored)
+        let road = GardenMazePack.countRoute(question.puzzleID).oriented(mirrored: question.mirrored)
+        let theme = question.theme
         Canvas { canvas, _ in
             var g = canvas
             g.scaleBy(x: scale, y: scale)
-            CatBalanceDrawing.pictureBook(in: &g)
-            GardenMazeRoadDrawing.countMap(road, in: &g)
+            GardenMazeThemeDrawing.backdrop(theme, in: &g)
+            GardenMazeRoadDrawing.countMap(road, palette: theme.palette, in: &g)
         }
         .frame(width: scale * 1280, height: scale * 720)
         .allowsHitTesting(false)
@@ -183,10 +195,6 @@ private struct GardenMazeCountBackdrop: View, Equatable {
 
 enum GardenMazeRoadDrawing {
     static let ink = Color(hex: DesignTokens.Palette.ink)
-    static let lawn = Color(hex: 0xD5EAC3)
-    static let lawnEdge = Color(hex: 0xA9CF94)
-    static let sand = Color(hex: 0xF3DDB0)
-    static let sandEdge = Color(hex: 0xD7B98A)
     static let dirt = Color(hex: 0xE6CC9C)
     static let picket = Color(hex: 0xFFFDF6)
     static let sunny = Color(hex: DesignTokens.Palette.sunny)
@@ -194,9 +202,13 @@ enum GardenMazeRoadDrawing {
     static let goal = Color(hex: 0xEE5A4C)
     /// The tray shows each tile at this fraction of the slot's size.
     static let trayScale = 0.74
-    static let rainbow: [(UInt32, Double)] = [(0xF6B8C8, 110), (0xF9CFA8, 92), (0xFBE6A2, 74), (0xC9E8B8, 56), (0xB8DAF2, 38),
-                                              (0xD4C6EE, 20)]
-    static let stoneColours: [UInt32] = [0xA6D96A, 0x7FB8EC, 0xA6D96A, 0x7FB8EC, 0xF4A9C0]
+    /// The rainbow road's six bands, outside in (the theme gives their colours).
+    static let rainbowWidths: [Double] = [110, 92, 74, 56, 38, 20]
+    /// A stone's colour goes with its number, so a 4 looks the same on the right way and on a wrong lane: only the number
+    /// tells them apart.
+    static let stoneColours: [UInt32] = [0xA6D96A, 0x7FB8EC, 0xF4A9C0, 0xFFD166, 0xC3B3E6]
+
+    static func stoneColour(_ number: Int) -> UInt32 { stoneColours[(max(number, 1) - 1) % stoneColours.count] }
 
     static func cg(_ p: LineMatchPoint) -> CGPoint { CGPoint(x: p.x, y: p.y) }
     static func cg(_ r: LineMatchRect) -> CGRect { CGRect(x: r.x, y: r.y, width: r.width, height: r.height) }
@@ -211,9 +223,12 @@ enum GardenMazeRoadDrawing {
 
     // MARK: 補條馬路: the map (static)
 
-    /// The lawn map, the four roads (outlines first, then sand, then the dashed centre lines, so roads meeting at the slot
-    /// share one outline), a fence across each broken road, the three places and the green start arrow; then the tray.
-    static func fixRoadMap(_ road: GardenMazeFixRoadPuzzle, in g: inout GraphicsContext) {
+    /// The lawn map in the round's theme, the four roads (outlines first, then sand, then the dashed centre lines, so roads
+    /// meeting at the slot share one outline), a fence across each broken road, the three places and the green start arrow
+    /// (behind the waiting car, never under it); then the tray.
+    static func fixRoadMap(_ road: GardenMazeFixRoadPuzzle, palette: GardenMazeThemePalette, in g: inout GraphicsContext) {
+        let lawn = Color(hex: palette.lawn), lawnEdge = Color(hex: palette.lawnEdge)
+        let sand = Color(hex: palette.sand), sandEdge = Color(hex: palette.sandEdge)
         let map = cg(GardenMazeLayout.fixRoadMap)
         g.fill(Path(roundedRect: map, cornerRadius: 30), with: .color(lawn))
         g.stroke(Path(roundedRect: map, cornerRadius: 30), with: .color(lawnEdge), lineWidth: 5)
@@ -361,8 +376,11 @@ enum GardenMazeRoadDrawing {
     }
 
     /// One road tile, centred at `centre`, `size` units square (130 = the slot), turned by `rotation` (only a wobble; tiles
-    /// never rotate in play): a dirt square with the road from socket to socket, exactly as it lies in the slot.
-    static func tile(_ tile: GardenMazeTile, centre: CGPoint, size: Double, rotation: Double, in g: inout GraphicsContext) {
+    /// never rotate in play): a dirt square with the road from socket to socket in the theme's sand, exactly as it lies in
+    /// the slot.
+    static func tile(_ tile: GardenMazeTile, centre: CGPoint, size: Double, rotation: Double, palette: GardenMazeThemePalette,
+                     in g: inout GraphicsContext) {
+        let sand = Color(hex: palette.sand), sandEdge = Color(hex: palette.sandEdge)
         let k = size / 130
         var layer = g
         layer.translateBy(x: centre.x, y: centre.y)
@@ -388,6 +406,7 @@ enum GardenMazeRoadDrawing {
     static func fixRoadUnder(_ board: GardenMazeBoard, held: GardenMazeHeldTile?, hover: Int?, roundStart: Double, now: Double,
                              reduceMotion: Bool, in g: inout GraphicsContext) {
         guard let road = board.fixRoadPuzzle else { return }
+        let palette = board.question.theme.palette
         let slot = cg(road.slot)
         let centre = CGPoint(x: slot.midX, y: slot.midY)
         if let placed = board.placedTile {
@@ -400,7 +419,7 @@ enum GardenMazeRoadDrawing {
                 }
             }
             let snap = board.placedAt.map { reduceMotion ? 1 : min(max((now - $0) / GardenMazeLayout.tileFlightSeconds, 0), 1) } ?? 1
-            if snap >= 1 { tile(road.tiles[placed], centre: centre, size: 130, rotation: 0, in: &g) }
+            if snap >= 1 { tile(road.tiles[placed], centre: centre, size: 130, rotation: 0, palette: palette, in: &g) }
             if let whole = road.intactBranch { flag(on: cg(road.branches[whole].prop), in: &g) }
         } else {
             let previewing = held.map { GardenMazeLayout.previews($0.at, over: road.slot) } ?? false
@@ -436,7 +455,8 @@ enum GardenMazeRoadDrawing {
         let away = board.wobblingTile(now: now)
         for index in road.tiles.indices where index != board.placedTile && index != held?.tile && index != away {
             let card = cg(GardenMazeLayout.traySlots[index])
-            tile(road.tiles[index], centre: CGPoint(x: card.midX, y: card.midY), size: 130 * trayScale, rotation: 0, in: &g)
+            tile(road.tiles[index], centre: CGPoint(x: card.midX, y: card.midY), size: 130 * trayScale, rotation: 0,
+                 palette: palette, in: &g)
         }
     }
 
@@ -445,6 +465,7 @@ enum GardenMazeRoadDrawing {
     static func fixRoadOver(_ board: GardenMazeBoard, held: GardenMazeHeldTile?, flight: GardenMazeTileFlight?, now: Double,
                             reduceMotion: Bool, in g: inout GraphicsContext) {
         guard let road = board.fixRoadPuzzle else { return }
+        let palette = board.question.theme.palette
         let slot = CGPoint(x: road.slot.midX, y: road.slot.midY)
         func lerp(_ a: CGPoint, _ b: CGPoint, _ t: Double) -> CGPoint { CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t) }
         func ease(_ t: Double) -> Double { 1 - (1 - t) * (1 - t) }
@@ -453,7 +474,8 @@ enum GardenMazeRoadDrawing {
         if let placed = board.placedTile, let at = board.placedAt, !reduceMotion, now < at + flightSeconds {
             let from = flight.map { $0.tile == placed ? cg($0.from) : slot } ?? slot
             let t = ease(min(max((now - at) / flightSeconds, 0), 1))
-            tile(road.tiles[placed], centre: lerp(from, slot, t), size: 130 * (trayScale + (1 - trayScale) * t), rotation: 0, in: &g)
+            tile(road.tiles[placed], centre: lerp(from, slot, t), size: 130 * (trayScale + (1 - trayScale) * t), rotation: 0,
+                 palette: palette, in: &g)
         }
         // A wrong tile: in, a wobble with a little 「?」-free shake, then back to its card (never a miss).
         if let wrong = board.wobblingTile(now: now), let at = board.lastWrongAt, road.tiles.indices.contains(wrong) {
@@ -462,20 +484,22 @@ enum GardenMazeRoadDrawing {
             let t = now - at, back = GardenMazeBoard.wrongTileSeconds - flightSeconds
             let from = flight.map { $0.tile == wrong ? cg($0.from) : card } ?? card
             if reduceMotion {
-                tile(road.tiles[wrong], centre: slot, size: 130, rotation: 0, in: &g)
+                tile(road.tiles[wrong], centre: slot, size: 130, rotation: 0, palette: palette, in: &g)
             } else if t < flightSeconds {
                 let k = ease(t / flightSeconds)
-                tile(road.tiles[wrong], centre: lerp(from, slot, k), size: 130 * (trayScale + (1 - trayScale) * k), rotation: 0, in: &g)
+                tile(road.tiles[wrong], centre: lerp(from, slot, k), size: 130 * (trayScale + (1 - trayScale) * k), rotation: 0,
+                     palette: palette, in: &g)
             } else if t < back {
                 let wobble = 0.12 * sin((t - flightSeconds) * 26) * max(0, 1 - (t - flightSeconds) / (back - flightSeconds))
-                tile(road.tiles[wrong], centre: slot, size: 130, rotation: wobble, in: &g)
+                tile(road.tiles[wrong], centre: slot, size: 130, rotation: wobble, palette: palette, in: &g)
             } else {
                 let k = ease(min((t - back) / flightSeconds, 1))
-                tile(road.tiles[wrong], centre: lerp(slot, card, k), size: 130 * (1 - (1 - trayScale) * k), rotation: 0, in: &g)
+                tile(road.tiles[wrong], centre: lerp(slot, card, k), size: 130 * (1 - (1 - trayScale) * k), rotation: 0,
+                     palette: palette, in: &g)
             }
         }
         if let held, road.tiles.indices.contains(held.tile), board.placedTile == nil {
-            tile(road.tiles[held.tile], centre: cg(held.at), size: 130, rotation: 0, in: &g)
+            tile(road.tiles[held.tile], centre: cg(held.at), size: 130, rotation: 0, palette: palette, in: &g)
         }
     }
 
@@ -495,23 +519,37 @@ enum GardenMazeRoadDrawing {
         g.stroke(pennant, with: .color(ink), style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
     }
 
-    // MARK: 數住兜風＋派禮物: the road (static)
+    // MARK: 數住兜風: the road (static)
 
-    /// The pastel rainbow road (an ink edge, then six bands narrowing to the middle), the friends' houses, the flower arch
-    /// over the end, the green start arrow and the coral goal arrow under the arch.
-    static func countMap(_ road: GardenMazeCountDeliveryPuzzle, in g: inout GraphicsContext) {
-        let line = polyline(road.road.points)
-        g.stroke(line, with: .color(GardenMazeDrawing.ink),
-                 style: StrokeStyle(lineWidth: GardenMazeLayout.roadWidth + 8, lineCap: .round, lineJoin: .round))
-        for (colour, width) in rainbow {
-            g.stroke(line, with: .color(Color(hex: colour)), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+    /// The rainbow road in the theme's colours through every fork, its wrong lanes painted the same (a fork is a real
+    /// choice: only the numbers tell the ways apart; every outline first, so roads meeting at a junction share one), each
+    /// lane's nook, the friends' houses, the flower arch over the end, the green start arrow (behind the waiting car) and
+    /// the coral goal arrow under the arch.
+    static func countMap(_ road: GardenMazeCountRoute, palette: GardenMazeThemePalette, in g: inout GraphicsContext) {
+        let lines = road.graph.edges.map { polyline($0.points) }
+        for line in lines {
+            g.stroke(line, with: .color(GardenMazeDrawing.ink),
+                     style: StrokeStyle(lineWidth: GardenMazeLayout.roadWidth + 8, lineCap: .round, lineJoin: .round))
+        }
+        for (index, width) in rainbowWidths.enumerated() {
+            let colour = Color(hex: palette.rainbow[index % palette.rainbow.count])
+            for line in lines {
+                g.stroke(line, with: .color(colour), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            }
+        }
+        for (fork, lanes) in road.forks.enumerated() {
+            for (index, lane) in lanes.enumerated() {
+                GardenMazeThemeDrawing.nook(lane.nook, at: cg(road.nook(fork: fork, lane: index)), palette: palette, in: &g)
+            }
         }
         for index in road.mailboxes.indices { house(road.mailboxes[index].friend, in: cg(road.house(index)), in: &g) }
         arch(cg(road.arch), in: &g)
-        let points = road.road.points
-        let start = points.count > 1 ? GardenMazeDrawing.direction(from: points[0], to: points[1]) : CGPoint(x: 1, y: 0)
-        let end = points.count > 1 ? GardenMazeDrawing.direction(from: points[points.count - 2], to: points[points.count - 1])
-            : CGPoint(x: 1, y: 0)
+        let main = road.mainEdges
+        let start = main.first.map { CGPoint(x: $0.direction(at: 0).x, y: $0.direction(at: 0).y) } ?? CGPoint(x: 1, y: 0)
+        let end = main.last.map { edge -> CGPoint in
+            let d = edge.direction(at: edge.length)
+            return CGPoint(x: d.x, y: d.y)
+        } ?? CGPoint(x: 1, y: 0)
         GardenMazeDrawing.badge(at: cg(road.startBadge), fill: GardenMazeDrawing.go, pointing: start, in: &g)
         GardenMazeDrawing.badge(at: cg(road.goalBadge), fill: GardenMazeDrawing.goal, pointing: end, in: &g)
     }
@@ -582,7 +620,7 @@ enum GardenMazeRoadDrawing {
         GardenMazeCharacterDrawing.sparkle(at: CGPoint(x: r.midX, y: r.minY + 2), radius: 14, in: &g)
     }
 
-    // MARK: 數住兜風＋派禮物: the moving layer
+    // MARK: 數住兜風: the moving layer
 
     /// Paw prints behind the car (left, right, left …) instead of the maze's dots.
     static func pawTrail(_ dots: [LineMatchPoint], car: LineMatchPoint, in g: inout GraphicsContext) {
@@ -597,23 +635,33 @@ enum GardenMazeRoadDrawing {
         }
     }
 
-    /// The stepping stones (1…N in order; a bloomed one brightens, pops and grows petals) and the friends' mailboxes (the
-    /// flag pops up with a gift in the slot once delivered).
+    /// The stepping stones 1…N on the main road (a bloomed one brightens, pops and grows petals), each wrong lane's stone
+    /// with its number (it shakes when the car reaches it, never blooms), and the friends' mailboxes (the flag pops up with
+    /// a gift in the slot once delivered).
     static func countLayer(_ board: GardenMazeBoard, now: Double, reduceMotion: Bool, in g: inout GraphicsContext) {
-        guard let road = board.countPuzzle else { return }
-        let range = board.question.countRange
-        let radius = GardenMazeCountDeliveryPuzzle.stoneRadius(range)
-        for (index, s) in road.stoneArcLengths(range).enumerated() {
+        guard let road = board.countRoute else { return }
+        let radius = GardenMazeCountRoute.stoneRadius(road.stoneCount)
+        for (index, s) in road.stoneArcLengths().enumerated() {
             let number = index + 1
-            let point = road.road.point(at: s)
             let bloomed = board.bloomed.contains(number)
             var pop = 1.0
             if bloomed, !reduceMotion, board.bloomTimes.indices.contains(index) {
                 let t = now - board.bloomTimes[index]
                 if t >= 0, t < 0.35 { pop = 1 + 0.2 * sin(Double.pi * t / 0.35) }
             }
-            stone(number, at: cg(point), radius: radius * pop, colour: stoneColours[index % stoneColours.count], bloomed: bloomed,
+            stone(number, at: cg(road.mainPoint(at: s).point), radius: radius * pop, colour: stoneColour(number), bloomed: bloomed,
                   in: &g)
+        }
+        for (fork, lanes) in road.forks.enumerated() {
+            for (index, lane) in lanes.enumerated() {
+                var shake = 0.0
+                if !reduceMotion, let turn = board.wrongTurns.last(where: { $0.fork == fork && $0.lane == index }) {
+                    let t = now - turn.at
+                    if t >= 0, t < 0.6 { shake = 0.18 * sin(t * 32) * (1 - t / 0.6) }
+                }
+                stone(lane.number, at: cg(road.laneStone(fork: fork, lane: index)), radius: radius,
+                      colour: stoneColour(lane.number), bloomed: false, tilt: shake, in: &g)
+            }
         }
         for index in road.mailboxes.indices {
             let delivered = board.delivered.firstIndex(of: index)
@@ -626,8 +674,30 @@ enum GardenMazeRoadDrawing {
         }
     }
 
-    /// One round stepping stone (seen from above and a little to the side) with its number; bloomed: pale gold with petals.
-    static func stone(_ number: Int, at c: CGPoint, radius r: Double, colour: UInt32, bloomed: Bool, in g: inout GraphicsContext) {
+    /// The way back from a wrong lane: sunny dots from the car to its fork and a slowly turning dashed ring round the
+    /// junction ("drive back to the fork"; it never points along the right way).
+    static func backToFork(_ guide: (junction: LineMatchPoint, dots: [LineMatchPoint])?, now: Double, reduceMotion: Bool,
+                           in g: inout GraphicsContext) {
+        guard let guide else { return }
+        GardenMazeDrawing.wayAhead(guide.dots, now: now, reduceMotion: reduceMotion, in: &g)
+        let r = 62 + (reduceMotion ? 0 : 5 * sin(now * 2 * Double.pi * 1.2))
+        let ring = Path(ellipseIn: CGRect(x: guide.junction.x - r, y: guide.junction.y - r, width: 2 * r, height: 2 * r))
+        g.fill(ring, with: .color(sunny.opacity(0.18)))
+        g.stroke(ring, with: .color(sunny),
+                 style: StrokeStyle(lineWidth: 8, dash: [14, 10], dashPhase: reduceMotion ? 0 : CGFloat(now * 20)))
+        g.stroke(ring, with: .color(glowEdge.opacity(0.7)), lineWidth: 2)
+    }
+
+    /// One round stepping stone (seen from above and a little to the side) with its number, tilted by `tilt` radians (a
+    /// wrong lane's shake); bloomed: pale gold with petals.
+    static func stone(_ number: Int, at c: CGPoint, radius r: Double, colour: UInt32, bloomed: Bool, tilt: Double = 0,
+                      in context: inout GraphicsContext) {
+        var g = context
+        if tilt != 0 {
+            g.translateBy(x: c.x, y: c.y)
+            g.rotate(by: .radians(tilt))
+            g.translateBy(x: -c.x, y: -c.y)
+        }
         let top = CGRect(x: c.x - r, y: c.y - r * 0.78, width: 2 * r, height: r * 1.56)
         g.fill(Path(ellipseIn: top.offsetBy(dx: 0, dy: 7)), with: .color(Color(hex: colour)))
         g.fill(Path(ellipseIn: top.offsetBy(dx: 0, dy: 7)), with: .color(ink.opacity(0.25)))

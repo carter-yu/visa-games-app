@@ -41,7 +41,7 @@ final class PromptDispatchTests {
 
     /// Independent 32 × 2 oracle, read from BOTH original switches, not derived from either lane or
     /// the merged helper, plus the two cells of each later kind (0.43.0: the six 貓貓天平 cards, one
-    /// lane-aware special route; 椰子糖車車迷宮, one more). Each lane now has 17 generic, 19 special and 3 silent kinds. A future
+    /// lane-aware special route; 椰子糖車車迷宮's three cards, one more). Each lane now has 17 generic, 21 special and 3 silent kinds. A future
     /// kind adds its two cells here; the domain and totals below are checked from these explicit rows.
     private static let legacy: [Expected] = [
         Expected("twoPictureChoose", .generic("twoPictureQuestion", #"activity.\(kind.rawValue)"#),
@@ -106,8 +106,12 @@ final class PromptDispatchTests {
                  .special("speakCatBalancePrompt(playtest: true)")),
         Expected("catBalanceAddEnglish", .special("speakCatBalancePrompt(playtest: false)"),
                  .special("speakCatBalancePrompt(playtest: true)")),
-        // 椰子糖車車迷宮 (garden maze Batch 1, ADR 0027): one lane-aware special route.
-        Expected("gardenMaze", .special("speakGardenMazePrompt(playtest: false)"),
+        // 椰子糖車車迷宮 (ADR 0027): one lane-aware special route, shared by its three cards (UAT round 1).
+        Expected("gardenMazeCarWalk", .special("speakGardenMazePrompt(playtest: false)"),
+                 .special("speakGardenMazePrompt(playtest: true)")),
+        Expected("gardenMazeFixRoad", .special("speakGardenMazePrompt(playtest: false)"),
+                 .special("speakGardenMazePrompt(playtest: true)")),
+        Expected("gardenMazeCountDelivery", .special("speakGardenMazePrompt(playtest: false)"),
                  .special("speakGardenMazePrompt(playtest: true)"))
     ]
 

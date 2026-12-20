@@ -407,10 +407,10 @@ final class CatBalanceWiringTests {
             expectTrue(data.count > 100_000 && data.prefix(8) == Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), name)
         }
         expectTrue(bundle.contains("cp Resources/CatBalance/*.png \"$bundle/Contents/Resources/CatBalance/\""))
-        // Version 0.44.0 / 103 (確認 was 0.43.1 / 94; 唔好連住同一款 0.43.2 / 95; Letters F2, i and j 0.43.3 / 96; the lower narration volume 0.43.4 / 97; the parent's 旁白音量 control 0.43.5 / 98; Letters G3, k to o 0.43.6 / 99; Letters G4, p to t 0.43.7 / 100; Letters G5, u to z 0.43.8 / 101; the Parent Settings layout fix 0.43.9 / 102; then 椰子糖車車迷宮 Batch 2): the plist and the parent footer.
-        expectTrue(plist.contains("<key>CFBundleShortVersionString</key><string>0.44.0</string>"))
-        expectTrue(plist.contains("<key>CFBundleVersion</key><string>103</string>"))
-        expectTrue(settings.contains("static let versionLabel = \"Visa Games v0.44.0\""))
+        // Version 0.44.1 / 104 (確認 was 0.43.1 / 94; 唔好連住同一款 0.43.2 / 95; Letters F2, i and j 0.43.3 / 96; the lower narration volume 0.43.4 / 97; the parent's 旁白音量 control 0.43.5 / 98; Letters G3, k to o 0.43.6 / 99; Letters G4, p to t 0.43.7 / 100; Letters G5, u to z 0.43.8 / 101; the Parent Settings layout fix 0.43.9 / 102; 椰子糖車車迷宮 Batch 2 0.44.0 / 103; then its UAT round 1): the plist and the parent footer.
+        expectTrue(plist.contains("<key>CFBundleShortVersionString</key><string>0.44.1</string>"))
+        expectTrue(plist.contains("<key>CFBundleVersion</key><string>104</string>"))
+        expectTrue(settings.contains("static let versionLabel = \"Visa Games v0.44.1\""))
         // No Simplified character in the new app files.
         let fixture = URL(fileURLWithPath: "Tests/VisaCoreTests/Fixtures/traditional-check/simplified-only.txt")
         let simplified = Set(try String(contentsOf: fixture, encoding: .utf8).split(separator: "\n")
@@ -421,6 +421,6 @@ final class CatBalanceWiringTests {
             let found = text.filter { simplified.contains($0) }
             expectTrue(found.isEmpty, "\(name): Simplified \(found)")
         }
-        print("  cat balance wiring: 天平設定 parent-only, own key and config_change; 讀數 gates every count; official Stampy, mint fulcrum without a sign, off-pan equation, touch area clear of the parent corner, a cancelled press forgotten; 確認 on 連一連's face, the tray Think Pause card; panel, card art, 3 stickers bundled; 0.44.0 / 103")
+        print("  cat balance wiring: 天平設定 parent-only, own key and config_change; 讀數 gates every count; official Stampy, mint fulcrum without a sign, off-pan equation, touch area clear of the parent corner, a cancelled press forgotten; 確認 on 連一連's face, the tray Think Pause card; panel, card art, 3 stickers bundled; 0.44.1 / 104")
     }
 }

@@ -221,20 +221,19 @@ final class AppModel: ObservableObject {
     private var catBalanceCheckGeneration = 0
     /// 0.43.1: the lane's minutes just before a wrong 確認 halved them (the Think Pause card's 「15 → 7」).
     @Published private(set) var catBalanceFuelBefore = 0
-    /// 椰子糖車車迷宮 (garden maze Batch 1, ADR 0027): the child's board and the 試玩's (nil on every other kind), 迷宮設定 and
-    /// its refusal banner, when the lane's round began (the coach's quiet time), each sub-mode's last 3 puzzles, the held
-    /// finish, when each line was last said (each at most once in `GardenMazeCoach.lineCooldownSeconds`) and the sub-mode
-    /// 迷宮設定's 試玩 button asked for.
+    /// 椰子糖車車迷宮 (ADR 0027; three cards since UAT round 1): the child's board and the 試玩's (nil on every other kind),
+    /// 迷宮設定, when the lane's round began (the coach's quiet time), the routes and themes already dealt (saved, so a
+    /// relaunch never repeats the last route or theme), the held finish and when each line was last said (each at most
+    /// once in `GardenMazeCoach.lineCooldownSeconds`).
     @Published private(set) var gardenMazeBoard: GardenMazeBoard?
     @Published private(set) var playtestGardenMazeBoard: GardenMazeBoard?
     @Published private(set) var gardenMazeSettings = GardenMazeSettingsStore().load()
-    @Published private(set) var gardenMazeSettingsBanner: String?
     @Published private(set) var gardenMazeRoundStart: Double = 0
     private let gardenMazeSettingsStore = GardenMazeSettingsStore()
-    private var gardenMazeRecent = GardenMazeRecentPuzzles()
+    private let gardenMazeHistoryStore = GardenMazeHistoryStore()
+    private var gardenMazeHistory = GardenMazeHistoryStore().load()
     private var gardenMazeFinishHold = ChildFinishHold()
     private var gardenMazeLinesSaid: [String: Double] = [:]
-    private var gardenMazePlaytestSubmode: GardenMazeSubmode?
     /// v0.28.0 一架一架數 child board (點一點 / 數完畫 / 揀啱數). Nil on every other kind.
     @Published private(set) var tapCountBoard: TapCountBoard?
     @Published private(set) var tapLetterWriteRound: TapLetterWriteRound?
@@ -434,6 +433,8 @@ final class AppModel: ObservableObject {
         themePaletteID = ThemePreferenceStore().load()
         allowlist = VideoAllowlistStore().load()
         parentRecentSearches = UserDefaults.standard.stringArray(forKey: ParentYouTubeBrowser.recentSearchesKey) ?? []
+        // 0.44.1: stars and 試玩 records saved for the one 椰子糖車車迷宮 card of 0.43.9–0.44.0 move to its three cards, once.
+        for line in GardenMazeLegacy.migrate(defaults: .standard) { VisaGamesLog.append(line) }
         gameAssignment = MissionGameAssignmentStore().load()
         lineMatchSettings = LineMatchSettingsStore().load()
         shapeTraceSettings = ShapeTraceSettingsStore().load()
@@ -1123,8 +1124,9 @@ final class AppModel: ObservableObject {
         // 貓貓天平: dealt from 天平設定 and the family's last 3 targets; the board keeps its own round.
         catBalanceBoard = kind.isCatBalanceFamily ? makeCatBalanceBoard(
             seed: seed, kind: kind, avoidingItem: lastDealtItem[kind]) : nil
-        // 椰子糖車車迷宮: dealt from 迷宮設定 (only the sub-modes this build has a board for) and each sub-mode's last 3.
-        gardenMazeBoard = kind.isGardenMazeFamily ? makeGardenMazeBoard(seed: seed, avoidingItem: lastDealtItem[kind]) : nil
+        // 椰子糖車車迷宮: the card's car game from the ticket star's bank, never its last route or the last theme again.
+        gardenMazeBoard = kind.isGardenMazeFamily
+            ? makeGardenMazeBoard(seed: seed, kind: kind, level: level, avoidingItem: lastDealtItem[kind]) : nil
         tapLetterBoard = preparedLetterBoard?.letter
         tapHanziBoard = preparedLetterBoard?.hanzi
         tapHanziWriteRound = nil
@@ -1277,9 +1279,9 @@ final class AppModel: ObservableObject {
             // The dealt round, 天平設定 as dealt, and the family's last 3 targets before it.
             return PerfChoiceCatalog.facts(catBalance: catBalance?.question ?? CatBalanceGenerator.reference(kind: kind),
                                            settings: catBalanceSettings, recentTargets: catBalanceRecentTargets)
-        case .gardenMaze:
-            // The lane's dealt round with its 迷宮設定 snapshot (sub-mode, puzzle, mirror, 數數範圍, 英文數數).
-            return gardenMazeFacts(currentGardenMazeBoard)
+        case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
+            // The lane's dealt round: car game, route, bank, mirror, theme and 英文數數.
+            return gardenMazeFacts(currentGardenMazeBoard, kind: kind)
         default: return PerfChoiceCatalog.facts(kind: kind, seed: seed)
         }
     }
@@ -1365,7 +1367,7 @@ final class AppModel: ObservableObject {
             // The round's opening line (it names the numeral or the sum), from the lane's own board and language.
             speakCatBalancePrompt(playtest: playtest)
             return
-        case .gardenMaze:
+        case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
             // The round's line (where 椰子糖 drives to), from the lane's own board.
             speakGardenMazePrompt(playtest: playtest)
             return
@@ -3255,11 +3257,10 @@ final class AppModel: ObservableObject {
         // 貓貓天平: its own 試玩 round (the same deal rules; it never uses the hold).
         playtestCatBalanceBoard = kind.isCatBalanceFamily
             ? makeCatBalanceBoard(seed: playtestChoiceDealSeed, kind: kind, avoidingItem: nil) : nil
-        // 椰子糖車車迷宮: its own 試玩 round (the sub-mode 迷宮設定's 試玩 button asked for, else what 迷宮設定 deals; only
-        // sub-modes this build has a board for); it never uses the hold.
+        // 椰子糖車車迷宮: its own 試玩 round of the card's car game, walking the banks ★ → ★★ → ★★★ like every generated
+        // card; it never uses the hold.
         playtestGardenMazeBoard = kind.isGardenMazeFamily
-            ? makeGardenMazeBoard(seed: playtestChoiceDealSeed, avoidingItem: nil, submode: gardenMazePlaytestSubmode) : nil
-        gardenMazePlaytestSubmode = nil
+            ? makeGardenMazeBoard(seed: playtestChoiceDealSeed, kind: kind, level: level, avoidingItem: nil) : nil
         playtestTapLetterBoard = kind.isTapLetterFamily ? makeTapLetterBoard(seed: playtestChoiceDealSeed, kind: kind, playtest: true) : nil
         tapLetterWriteRound = kind == .tapLetterWrite ? playtestTapLetterBoard.map { TapLetterWriteRound(deal: $0.deal) } : nil
         tapLetterGuideRun = nil
@@ -4325,7 +4326,7 @@ struct ShellView: View {
                  .traceShapesDotted, .tapCountAll, .tapCountTrace, .tapCountPick, .tapCountAllEnglish, .tapCountTraceEnglish, .tapCountPickEnglish, .tapLetterAll, .tapLetterWrite,
                  .tapHanziAll, .tapHanziWrite, .patternNext, .patternMake, .oddOneOut, .sortGarages, .traceOrientedLines,
                  .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
-                 .catBalanceAddEnglish, .gardenMaze, .none:
+                 .catBalanceAddEnglish, .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery, .none:
                 // Legacy shell is setup / parent only; 連一連 is canvas-only (CanvasActivityHost).
                 EntryActivityView(
                     question: model.currentTwoPictureQuestion,
@@ -6210,7 +6211,7 @@ extension AppModel {
     }
 }
 
-// MARK: - 椰子糖車車迷宮 / Coconut Candy's Car Maze (garden maze Batch 1, ADR 0027)
+// MARK: - 椰子糖車車迷宮 / Coconut Candy's Car Maze (ADR 0027; three cards since UAT round 1)
 
 extension AppModel {
     /// The board's clock: the reference-date seconds the view drives the walker with.
@@ -6229,26 +6230,29 @@ extension AppModel {
             && !activityJustCompleted && gardenMazeBoard != nil
     }
 
-    /// A round from 迷宮設定: only a sub-mode this build has a board for (Batch 1: 車車搵路, whatever 迷宮設定 says), never one
-    /// of that sub-mode's last 3 puzzles, rerolled off the avoided item; `submode` is the sub-mode 迷宮設定's 試玩 button
-    /// asked for. The board keeps the settings snapshot; the open round never reads 迷宮設定 again.
-    private func makeGardenMazeBoard(seed: String, avoidingItem: String?, submode: GardenMazeSubmode? = nil) -> GardenMazeBoard {
-        GardenMazeBoard(question: GardenMazeGenerator.make(seed: seed, settings: gardenMazeSettings, recent: gardenMazeRecent,
-                                                           avoidingItem: avoidingItem, submode: submode))
+    /// A round of the card's car game from the bank of the ticket's stars (a 試玩 walks ★ → ★★ → ★★★): a route not dealt
+    /// yet in this round of its deck and never the game's last, in a theme not shown yet and never the last one,
+    /// rerolled off the avoided item. The board keeps the 迷宮設定 snapshot; the open round never reads it again.
+    private func makeGardenMazeBoard(seed: String, kind: ActivityKind, level: ActivityLevel,
+                                     avoidingItem: String?) -> GardenMazeBoard {
+        GardenMazeBoard(question: GardenMazeGenerator.make(seed: seed, submode: kind.gardenMazeSubmode ?? .carWalk,
+                                                           level: level, settings: gardenMazeSettings,
+                                                           history: gardenMazeHistory, avoidingItem: avoidingItem))
     }
 
-    /// After the deal facts are written: remember the puzzle (its sub-mode's last 3 are not dealt again), start the coach's
-    /// quiet time and forget the last round's lines.
+    /// After the deal facts are written: the route leaves its deck and the theme its round (saved at once; a failed save
+    /// keeps them in memory), the coach's quiet time starts and the last round's lines are forgotten.
     private func noteGardenMazeDealt(_ board: GardenMazeBoard?) {
         guard let board else { return }
-        gardenMazeRecent.note(board.question)
+        gardenMazeHistory.note(board.question)
+        gardenMazeHistoryStore.save(gardenMazeHistory)
         gardenMazeRoundStart = gardenMazeClock
         gardenMazeLinesSaid = [:]
     }
 
-    /// The deal facts: the lane's round with its 迷宮設定 snapshot (the reference round when there is none).
-    private func gardenMazeFacts(_ board: GardenMazeBoard?) -> PerfDealFacts {
-        PerfChoiceCatalog.facts(gardenMaze: board?.question ?? GardenMazeGenerator.reference, settings: gardenMazeSettings)
+    /// The deal facts: the lane's round (the card's reference round when there is none).
+    private func gardenMazeFacts(_ board: GardenMazeBoard?, kind: ActivityKind) -> PerfDealFacts {
+        PerfChoiceCatalog.facts(gardenMaze: board?.question ?? GardenMazeGenerator.reference(kind.gardenMazeSubmode ?? .carWalk))
     }
 
     /// The header (Stampy), the board appearing and the 20 s re-prompt: the round's line from the lane's own board. Queued
@@ -6268,9 +6272,10 @@ extension AppModel {
     }
 
     /// The view drives the board on a local copy and hands it over on pen-up and when a line is due (a start on the goal,
-    /// a dead end found, a tile tried, a stone bloomed, a gift delivered, the arrival). Only a board that grew from the
-    /// lane's own is taken, so the round finishes once. Practice only: nothing here is a miss (a wrong tile only bounces
-    /// back) and nothing touches the minutes; the celebration plays, then the stamp.
+    /// a dead end found, a tile tried, a stone bloomed, a gift delivered, a fork reached, a wrong lane, the arrival). Only a
+    /// board that grew from the lane's own is taken, so the round finishes once. Practice only: nothing here is a miss (a
+    /// wrong tile only bounces back, a wrong lane is a soft bump) and nothing touches the minutes; the celebration plays,
+    /// then the stamp.
     func gardenMazeCommit(_ next: GardenMazeBoard) {
         guard gardenMazeInputOpen, let current = currentGardenMazeBoard else { return }
         guard next.isSuccessor(of: current) else {
@@ -6283,7 +6288,8 @@ extension AppModel {
         let before = current.walker, after = next.walker
         if after.wrongStarts > before.wrongStarts { gardenMazeSay(GardenMazeCopy.wrongStart) }
         let found = after.deadEndsFound.subtracting(before.deadEndsFound)
-        if !found.isEmpty {
+        // 數住兜風's dead ends are its wrong lanes: the wrong-number line below says what to do there.
+        if !found.isEmpty, next.countRoute == nil {
             // 補條馬路's broken edge has its own line (the tray glows); a hedge dead end or a fenced road the usual one.
             let broken = found.contains { after.graph.nodes[$0].role == .socket }
             gardenMazeSay(broken ? GardenMazeCopy.fixBroken : GardenMazeCopy.deadEnd)
@@ -6296,15 +6302,25 @@ extension AppModel {
             VisaGamesLog.append(
                 "gardenMaze tile — \(fixed ? "駁好" : "未駁通") tries=\(next.tileTries.count) item=\(next.question.itemID) (practice, no miss)")
         }
-        // 數住兜風＋派禮物: each stone's number as it blooms, queued so a fast car never cuts one off (the English word after it
-        // with 英文數數); then a gift's thank-you.
+        // 數住兜風: each stone's number as it blooms, queued so a fast car never cuts one off (the English word after it
+        // with 英文數數); a gift's thank-you; at a fork "what comes after …?"; at a wrong lane's number, back to the fork.
         for number in next.bloomed.dropFirst(current.bloomed.count) {
             guideVoice.speakQueued(GardenMazeCopy.stone(number),
                                    english: next.question.englishCounting ? GardenMazeCopy.stoneEnglish(number) : nil)
         }
-        if let road = next.countPuzzle {
+        if let road = next.countRoute {
             for index in next.delivered.dropFirst(current.delivered.count) where road.mailboxes.indices.contains(index) {
                 gardenMazeSay(GardenMazeCopy.delivered(road.mailboxes[index].friend), interrupt: false)
+            }
+            for fork in next.forksReached.dropFirst(current.forksReached.count) where road.nextNumbers.indices.contains(fork) {
+                gardenMazeSay(GardenMazeCopy.fork(next: road.nextNumbers[fork]), interrupt: false)
+            }
+            for turn in next.wrongTurns.dropFirst(current.wrongTurns.count) where road.forks.indices.contains(turn.fork)
+                && road.forks[turn.fork].indices.contains(turn.lane) {
+                let shown = road.forks[turn.fork][turn.lane].number, wanted = road.nextNumbers[turn.fork]
+                gardenMazeSay(GardenMazeCopy.wrongTurn(shown: shown, wanted: wanted))
+                VisaGamesLog.append(
+                    "gardenMaze wrong lane — 行錯路口 shown=\(shown) wanted=\(wanted) item=\(next.question.itemID) (practice, no miss)")
             }
         }
         if playtest { perf.playtestResultExtra(next.resultFields) } else { perf.roundResultExtra(next.resultFields) }
@@ -6312,7 +6328,7 @@ extension AppModel {
         // The counting road's last numbers finish first; elsewhere the arrival cuts in.
         gardenMazeSay(GardenMazeCopy.arrive(next), interrupt: next.question.submode != .countDelivery)
         VisaGamesLog.append(
-            "gardenMaze arrived — 到咗 item=\(next.question.itemID) distance=\(Int(after.distance.rounded())) bumps=\(after.wallBumps) deadEnds=\(after.deadEndEntries) (practice)")
+            "gardenMaze arrived — 到咗 item=\(next.question.itemID) theme=\(next.question.theme.rawValue) distance=\(Int(after.distance.rounded())) bumps=\(after.wallBumps) deadEnds=\(after.deadEndEntries) (practice)")
         let token = playtest ? playtestChoiceDealSeed : choiceDealSeed
         DispatchQueue.main.asyncAfter(deadline: .now() + GardenMazeCoach.celebrationSeconds) { [weak self] in
             self?.finishGardenMazeRound(token: token, playtest: playtest)
@@ -6330,21 +6346,21 @@ extension AppModel {
 
     /// The celebration is over: the child's round goes to the usual stamp / visa with the minutes left, never assisted (a
     /// practice round: no `answer_attempt`, no miss). Under parent controls the child's finish is held for its deal and
-    /// stamps once on Return. A finished 試玩 unlocks this card's stars.
+    /// stamps once on Return. A finished 試玩 unlocks this card's stars (only this card's: each car game has its own).
     private func finishGardenMazeRound(token: String, playtest: Bool) {
         if playtest {
-            guard isParentPlaytest, playtestKind?.isGardenMazeFamily == true, playtestChoiceDealSeed == token,
+            guard isParentPlaytest, let kind = playtestKind, kind.isGardenMazeFamily, playtestChoiceDealSeed == token,
                   !playtestCompleted, playtestGardenMazeBoard?.isComplete == true else { return }
             perf.playtestSolved(earnedMinutes: playtestPendingMinutes, assisted: false)
             playtestLastCorrectID = GardenMazeFacts.practice
             playtestCompleted = true
             playtestFuelMessage = nil
-            if parentPlaytestLog.playtestedOn(.gardenMaze) == nil {
-                parentPlaytestLog = parentPlaytestLog.recording(.gardenMaze, on: Date())
+            if parentPlaytestLog.playtestedOn(kind) == nil {
+                parentPlaytestLog = parentPlaytestLog.recording(kind, on: Date())
                 parentPlaytestLogStore.save(parentPlaytestLog)
                 if gameAssignmentBanner == ParentPlaytestLog.needsPlaytestBanner { gameAssignmentBanner = nil }
             }
-            VisaGamesLog.append("playtest gardenMaze done — 試玩椰子糖車車迷宮完成 stars unlocked, no visa")
+            VisaGamesLog.append("playtest \(kind.rawValue) done — 試玩\(kind.parentCardTitle)完成 stars unlocked, no visa")
             return
         }
         guard taskRoundOpen, activeActivityKind?.isGardenMazeFamily == true, choiceDealSeed == token, !activityJustCompleted,
@@ -6378,40 +6394,12 @@ extension AppModel {
 
     // MARK: 迷宮設定 (parent; saved at once, read at the next deal)
 
-    /// Turns a car game on or off. At least one stays on, and at least one this build can deal (Batch 1: 車車搵路 is the last
-    /// playable one); a refused change says why in the panel and changes nothing.
-    func toggleGardenMazeSubmode(_ submode: GardenMazeSubmode) {
-        guard session.mode == .parent else { return }
-        switch gardenMazeSettings.toggling(submode) {
-        case .updated(let next):
-            gardenMazeSettingsBanner = nil
-            saveGardenMazeSettings(next, what: "submodes", value: next.enabledSubmodes.map(\.rawValue).joined(separator: ","))
-        case .rejectedLastEnabled, .rejectedLastPlayable:
-            gardenMazeSettingsBanner = "\(GardenMazeCopy.atLeastOne) / \(GardenMazeCopy.atLeastOneEnglish)"
-            VisaGamesLog.append("gardenMaze settings refused — 最少要開一款 submode=\(submode.rawValue)")
-        }
-    }
-
-    func setGardenMazeCountRange(_ range: GardenMazeCountRange) {
-        guard session.mode == .parent, range != gardenMazeSettings.countRange else { return }
-        var next = gardenMazeSettings
-        next.countRange = range
-        saveGardenMazeSettings(next, what: "count_range", value: "\(range.rawValue)")
-    }
-
+    /// 英文數數 (數住兜風). Each card turns on and off with its own stars, so the panel has no car game switches any more.
     func setGardenMazeEnglishCounting(_ on: Bool) {
         guard session.mode == .parent, on != gardenMazeSettings.englishCounting else { return }
         var next = gardenMazeSettings
         next.englishCounting = on
         saveGardenMazeSettings(next, what: "english", value: on ? "on" : "off")
-    }
-
-    /// 迷宮設定's 試玩 button: a parent's 試玩 of one sub-mode this build has a board for (the card's own 試玩 deals what
-    /// 迷宮設定 deals).
-    func startGardenMazePlaytest(_ submode: GardenMazeSubmode) {
-        guard session.mode == .parent, submode.isImplementedInUI else { return }
-        gardenMazePlaytestSubmode = submode
-        startPlaytest(kind: .gardenMaze)
     }
 
     /// Saved at once in its own UserDefaults key (a failed save leaves it in memory; the child path never waits on it),

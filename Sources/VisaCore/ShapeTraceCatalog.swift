@@ -505,6 +505,11 @@ public struct ParentPlaytestLogStore {
         for (key, value) in raw {
             if let kind = ActivityKind(rawValue: key) { dates[kind] = Date(timeIntervalSince1970: value) }
         }
+        // 0.44.1: a 試玩 of the one 椰子糖車車迷宮 card (0.43.9–0.44.0) unlocked all its car games; each of the three cards
+        // it became keeps that unlock unless it has a record of its own.
+        if let legacy = raw[GardenMazeLegacy.kindRawValue] {
+            for kind in GardenMazeLegacy.kinds where dates[kind] == nil { dates[kind] = Date(timeIntervalSince1970: legacy) }
+        }
         return ParentPlaytestLog(dates: dates)
     }
 

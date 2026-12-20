@@ -1,20 +1,21 @@
 import Foundation
 
-// 椰子糖車車迷宮 (ADR 0027): one card, three car sub-modes. Every sub-mode is modelled, packed and tested here; the build
-// says which ones have their interactive board (`GardenMazeSubmode.isImplementedInUI`), and a round is only ever dealt
-// from those, so the child never meets an unfinished screen (Batch 1 dealt 車車搵路 only; Batch 2 has all three boards).
+// 椰子糖車車迷宮 (ADR 0027): three car games, each its own card since UAT round 1 (0.44.1): 椰子糖車車搵路, 椰子糖補條馬路
+// and 椰子糖數住兜風, each with its own stars, 試玩 and on/off (`ActivityKind.gardenMazeCarWalk` …). Every round is a route
+// from a ★ / ★★ / ★★★ bank (the ticket's stars pick the bank) in one of six garden themes, both rotated so a child never
+// meets the same route or theme twice in a row (`GardenMazeHistory`).
 
-// MARK: - Sub-modes
+// MARK: - The three car games
 
 public enum GardenMazeSubmode: String, CaseIterable, Sendable, Codable, Hashable {
-    /// ★ 入門 · 車車搵路: drive through a wide hedge maze to the garage or the fish treats.
+    /// 椰子糖車車搵路: drive through a wide hedge maze to the garage, the fish treats, the ice-cream van or the picnic.
     case carWalk
-    /// ★★ 進階 · 補條馬路: pick the one road tile that joins the broken road, then drive along it.
+    /// 椰子糖補條馬路: pick the one road tile that joins the broken road, then drive along it.
     case fixRoad
-    /// ★★★ 挑戰 · 數住兜風＋派禮物: drive an S-curve flower road, counting the stepping stones and delivering gifts.
+    /// 椰子糖數住兜風: follow the numbers 1, 2, 3 … through the forks of a flower road, delivering gifts on the way.
     case countDelivery
 
-    /// "walk" / "fix" / "count" in item ids and speech keys.
+    /// "walk" / "fix" / "count" in item ids, speech keys and history keys.
     public var code: String {
         switch self {
         case .carWalk: return "walk"
@@ -23,29 +24,14 @@ public enum GardenMazeSubmode: String, CaseIterable, Sendable, Codable, Hashable
         }
     }
 
-    /// The sub-mode's place on the ladder (★ / ★★ / ★★★): a description, not the ticket's stars.
-    public var stars: Int {
+    /// The card that plays this car game.
+    public var kind: ActivityKind {
         switch self {
-        case .carWalk: return 1
-        case .fixRoad: return 2
-        case .countDelivery: return 3
+        case .carWalk: return .gardenMazeCarWalk
+        case .fixRoad: return .gardenMazeFixRoad
+        case .countDelivery: return .gardenMazeCountDelivery
         }
     }
-
-    /// The playability guard: only sub-modes with their interactive board in this build are dealt (child tickets and 試玩
-    /// alike). Batch 1 had 車車搵路 only; Batch 2 (0.44.0) adds the boards of 補條馬路 and 數住兜風＋派禮物. A sub-mode
-    /// added later stays false here until its board ships.
-    public var isImplementedInUI: Bool {
-        switch self {
-        case .carWalk, .fixRoad, .countDelivery: return true
-        }
-    }
-
-    /// The sub-modes this build can deal, in catalogue order (never empty: 車車搵路 is always built).
-    public static var availableInCurrentBuild: [GardenMazeSubmode] { allCases.filter(\.isImplementedInUI) }
-
-    /// Dealt when nothing enabled is built (never empty).
-    public static let fallback = GardenMazeSubmode.carWalk
 }
 
 // MARK: - Stage layout and keep-outs
@@ -70,6 +56,11 @@ public enum GardenMazeLayout {
     public static let badgeRadius = 38.0
     /// Gap between the outer hedge and a badge.
     public static let badgeGap = 10.0
+    /// The car's rear bumper reaches this far behind the road point it stands on, at the board's car scale (0.8).
+    public static let carRearReach = 58.0
+    /// On the open roads (補條馬路, 數住兜風) the green arrow stands this far behind the start, so the waiting car's rear never
+    /// covers it (UAT round 1: it did in 0.44.0): its radius, the car's rear and an 8u gap.
+    public static let startBadgeGap = badgeRadius + carRearReach + 8
     /// 車車搵路's goal prop (花園車房 / 魚仔小食): beyond the coral arrow, the way the car leaves through the goal gate.
     public static let goalPropSize = (width: 104.0, height: 92.0)
     public static let goalPropGap = 6.0
@@ -136,12 +127,16 @@ public enum GardenMazeLayout {
 
 // MARK: - 車車搵路 (grid mazes)
 
-/// Where the round ends on 車車搵路 (drawn in the goal cell, outside the corridor's way in).
+/// Where the round ends on 車車搵路 (beyond the coral arrow, the way the car leaves the maze).
 public enum GardenMazeGoalProp: String, CaseIterable, Sendable, Codable, Hashable {
     /// 花園車房: a pastel garden garage.
     case garage
     /// 魚仔小食: fish treats on a picnic mat.
     case fishTreat
+    /// 雪糕車: a little ice-cream van (UAT round 1).
+    case iceCream
+    /// 野餐墊: a picnic blanket with a basket (UAT round 1).
+    case picnic
 }
 
 /// A handcrafted grid maze. `chains[0]` runs from the start cell to the goal cell (the one way through); every later
@@ -150,15 +145,19 @@ public enum GardenMazeGoalProp: String, CaseIterable, Sendable, Codable, Hashabl
 /// chain, so the maze is a tree with exactly one way from the start to the goal.
 public struct GardenMazeWalkPuzzle: Sendable, Equatable {
     public let id: String
+    /// Its bank: ★ a 5 × 3 maze, 3–4 turns; ★★ a 6 × 4 maze, 3–5 turns, two dead ends; ★★★ a long 6 × 4 maze, 5–8 turns,
+    /// two or three dead ends up to three cells deep.
+    public let level: ActivityLevel
     public let frame: GardenMazeGridFrame
     public let chains: [[GardenMazeCell]]
     public let startGate: GardenMazeSide
     public let goalGate: GardenMazeSide
     public let goalProp: GardenMazeGoalProp
 
-    public init(id: String, frame: GardenMazeGridFrame, chains: [[GardenMazeCell]], startGate: GardenMazeSide,
-                goalGate: GardenMazeSide, goalProp: GardenMazeGoalProp) {
+    public init(id: String, level: ActivityLevel, frame: GardenMazeGridFrame, chains: [[GardenMazeCell]],
+                startGate: GardenMazeSide, goalGate: GardenMazeSide, goalProp: GardenMazeGoalProp) {
         self.id = id
+        self.level = level
         self.frame = frame
         self.chains = chains
         self.startGate = startGate
@@ -167,10 +166,11 @@ public struct GardenMazeWalkPuzzle: Sendable, Equatable {
     }
 
     /// Chains written as "A1 B1 C1" (column letter, row from 1).
-    public init(id: String, frame: GardenMazeGridFrame, chains codes: [String], startGate: GardenMazeSide,
-                goalGate: GardenMazeSide, goalProp: GardenMazeGoalProp) {
+    public init(id: String, level: ActivityLevel, frame: GardenMazeGridFrame, chains codes: [String],
+                startGate: GardenMazeSide, goalGate: GardenMazeSide, goalProp: GardenMazeGoalProp) {
         let chains = codes.map { line in line.split(separator: " ").compactMap { GardenMazeCell(code: String($0)) } }
-        self.init(id: id, frame: frame, chains: chains, startGate: startGate, goalGate: goalGate, goalProp: goalProp)
+        self.init(id: id, level: level, frame: frame, chains: chains, startGate: startGate, goalGate: goalGate,
+                  goalProp: goalProp)
     }
 
     public var startCell: GardenMazeCell? { chains.first?.first }
@@ -346,6 +346,9 @@ public struct GardenMazeFixRoadPuzzle: Sendable, Equatable {
     public static let cornerRadius = 40.0
 
     public let id: String
+    /// Its bank: ★ neither wrong tile meets the road from the car; ★★ one does; ★★★ both do (each would join it to a
+    /// fenced road), so the child has to see which road is whole.
+    public let level: ActivityLevel
     public let slot: LineMatchRect
     public let entry: GardenMazeSocket
     /// From the start (the car) to the entry socket.
@@ -355,9 +358,10 @@ public struct GardenMazeFixRoadPuzzle: Sendable, Equatable {
     public let tiles: [GardenMazeTile]
     public let correctTile: Int
 
-    public init(id: String, slot: LineMatchRect, entry: GardenMazeSocket, approach: [LineMatchPoint],
+    public init(id: String, level: ActivityLevel, slot: LineMatchRect, entry: GardenMazeSocket, approach: [LineMatchPoint],
                 branches: [GardenMazeBranch], tiles: [GardenMazeTile], correctTile: Int) {
         self.id = id
+        self.level = level
         self.slot = slot
         self.entry = entry
         self.approach = approach
@@ -370,7 +374,7 @@ public struct GardenMazeFixRoadPuzzle: Sendable, Equatable {
     public var mirroredPuzzle: GardenMazeFixRoadPuzzle {
         let axis = GardenMazeLayout.fixRoadAxis
         return GardenMazeFixRoadPuzzle(
-            id: id, slot: GardenMazeCurve.mirrored(slot, axis: axis), entry: entry.mirrored,
+            id: id, level: level, slot: GardenMazeCurve.mirrored(slot, axis: axis), entry: entry.mirrored,
             approach: GardenMazeCurve.mirrored(approach, axis: axis),
             branches: branches.map {
                 GardenMazeBranch(exit: $0.exit.mirrored, corners: GardenMazeCurve.mirrored($0.corners, axis: axis),
@@ -406,11 +410,12 @@ public struct GardenMazeFixRoadPuzzle: Sendable, Equatable {
         return drivableLine(index).last
     }
 
-    /// The green arrow, beside the start, pointing the way the road leaves.
+    /// The green arrow, `GardenMazeLayout.startBadgeGap` behind the start along the road's first stretch (clear of the
+    /// waiting car's rear), pointing the way the road leaves.
     public var startBadge: LineMatchPoint {
-        let line = approachLine
-        let away = line.count > 1 && line[1].x < line[0].x ? 1.0 : -1.0
-        return LineMatchPoint(x: start.x + away * (GardenMazeLayout.badgeRadius + 24), y: start.y)
+        let edge = GardenMazeEdge(id: 0, from: 0, to: 1, points: approachLine, judgeHalfWidth: 0)
+        let d = edge.direction(at: 0), gap = GardenMazeLayout.startBadgeGap
+        return LineMatchPoint(x: start.x - d.x * gap, y: start.y - d.y * gap)
     }
 
     public var intactBranch: Int? { branches.firstIndex(where: \.isIntact) }
@@ -479,7 +484,7 @@ extension LineMatchRect {
     public var gardenMazeCentre: LineMatchPoint { LineMatchPoint(x: midX, y: midY) }
 }
 
-// MARK: - 數住兜風＋派禮物 (an S-curve flower road)
+// MARK: - 數住兜風 (a flower road with forks: follow the numbers)
 
 /// The friends whose houses stand beside the road (each gets a gift envelope).
 public enum GardenMazeFriend: String, CaseIterable, Sendable, Codable, Hashable {
@@ -488,8 +493,8 @@ public enum GardenMazeFriend: String, CaseIterable, Sendable, Codable, Hashable 
     case squirrel
 }
 
-/// A friend's house and mailbox beside the road: `fraction` of the way along, `offset` units to the right of the way
-/// the car drives (negative = to its left).
+/// A friend's house and mailbox beside the main road: `fraction` of the way along it, `offset` units to the right of
+/// the way the car drives (negative = to its left).
 public struct GardenMazeMailbox: Sendable, Equatable {
     public let fraction: Double
     public let offset: Double
@@ -502,89 +507,275 @@ public struct GardenMazeMailbox: Sendable, Equatable {
     }
 }
 
-/// How far 數住兜風＋派禮物 counts (數數範圍).
-public enum GardenMazeCountRange: Int, CaseIterable, Sendable, Codable, Hashable {
-    case upTo5 = 5
-    case upTo10 = 10
-
-    public var label: String { "1–\(rawValue)" }
+/// What waits at the end of a fork's wrong lane: a little garden nook, never anything scary.
+public enum GardenMazeNook: String, CaseIterable, Sendable, Codable, Hashable {
+    case pond
+    case flowerbed
+    case fence
+    case mushrooms
 }
 
-public struct GardenMazeCountDeliveryPuzzle: Sendable, Equatable {
-    /// The first stone this far after the start; the last this far before the arch.
-    public static let leadIn = 96.0
+/// A fork's wrong way: a short dead-end lane from the junction, its stone showing a number that is not the next one.
+public struct GardenMazeCountLane: Sendable, Equatable {
+    /// From the junction (first) to the lane's end, rounded like the main road.
+    public let corners: [LineMatchPoint]
+    public let number: Int
+    public let nook: GardenMazeNook
+
+    public init(corners: [LineMatchPoint], number: Int, nook: GardenMazeNook) {
+        self.corners = corners
+        self.number = number
+        self.nook = nook
+    }
+}
+
+/// A route of 數住兜風 (UAT round 1): the flower road from the green arrow to the flower arch, through forks. At each fork
+/// the right way's first stone shows the next number and each wrong lane's stone another one; a wrong lane is a short
+/// dead end (a soft bump and 「揸返去路口」, never a miss). The stones 1…N stand along the main road in order, so the car
+/// can only reach N by passing 1…N − 1.
+public struct GardenMazeCountRoute: Sendable, Equatable {
+    /// Every road's corners are rounded this much.
+    public static let cornerRadius = 70.0
+    /// A fork's labelled stones (the right way's and each wrong lane's) stand this far from the junction.
+    public static let forkStone = 96.0
+    /// The first stone at least this far after the start (clear of the waiting car's nose); the last this far before
+    /// the arch; no stone in the last stretch before a junction.
+    public static let leadIn = 120.0
     public static let leadOut = 120.0
+    public static let beforeFork = 100.0
     /// A house: 120 × 104, centred beside the road.
     public static let houseSize = (width: 120.0, height: 104.0)
     /// The car pulls up at a mailbox once it is this close along the road; a tap delivers within `tapReach`.
     public static let pullUpReach = 30.0
     public static let tapReach = 160.0
+    /// A lane's nook sits on its rounded end, this far past its last point (a circle of `nookRadius`).
+    public static let nookAhead = 40.0
+    public static let nookRadius = 34.0
 
     public let id: String
-    /// Cubic segments `[p0, c1, c2, p3]`, start to arch.
-    public let segments: [[LineMatchPoint]]
+    /// Its bank: ★ counts to 5 through two forks; ★★ to 6 or 7 through three; ★★★ to 8 or 10 through four, at least one
+    /// of them three ways.
+    public let level: ActivityLevel
+    /// The main road from the start to the arch, split at every junction: piece k ends where fork k's lanes leave it.
+    public let pieces: [[LineMatchPoint]]
+    /// One per junction, in order along the road.
+    public let forks: [[GardenMazeCountLane]]
+    /// The stones on each piece (every piece after a fork starts with that fork's labelled stone).
+    public let stonesPerPiece: [Int]
     public let mailboxes: [GardenMazeMailbox]
 
-    public init(id: String, segments: [[LineMatchPoint]], mailboxes: [GardenMazeMailbox]) {
+    public init(id: String, level: ActivityLevel, pieces: [[LineMatchPoint]], forks: [[GardenMazeCountLane]],
+                stonesPerPiece: [Int], mailboxes: [GardenMazeMailbox]) {
         self.id = id
-        self.segments = segments
+        self.level = level
+        self.pieces = pieces
+        self.forks = forks
+        self.stonesPerPiece = stonesPerPiece
         self.mailboxes = mailboxes
     }
 
-    public func oriented(mirrored: Bool) -> GardenMazeCountDeliveryPuzzle {
+    /// Written as the main road's corners with the fork corners named: `forks[i]` holds each wrong lane's angle from the
+    /// road's way in (degrees, clockwise on screen), length, number and nook.
+    public init(id: String, level: ActivityLevel, corners: [LineMatchPoint],
+                forks: [Int: [(angle: Double, length: Double, number: Int, nook: GardenMazeNook)]],
+                stonesPerPiece: [Int], mailboxes: [GardenMazeMailbox]) {
+        let splits = forks.keys.sorted()
+        var pieces: [[LineMatchPoint]] = []
+        var last = 0
+        for index in splits {
+            pieces.append(Array(corners[last...index]))
+            last = index
+        }
+        pieces.append(Array(corners[last...]))
+        let lanes = splits.map { index -> [GardenMazeCountLane] in
+            let junction = corners[index], before = corners[index - 1]
+            let base = atan2(junction.y - before.y, junction.x - before.x)
+            return (forks[index] ?? []).map { lane in
+                let angle = base + lane.angle * Double.pi / 180
+                let end = LineMatchPoint(x: ((junction.x + lane.length * cos(angle)) * 10).rounded() / 10,
+                                         y: ((junction.y + lane.length * sin(angle)) * 10).rounded() / 10)
+                return GardenMazeCountLane(corners: [junction, end], number: lane.number, nook: lane.nook)
+            }
+        }
+        self.init(id: id, level: level, pieces: pieces, forks: lanes, stonesPerPiece: stonesPerPiece, mailboxes: mailboxes)
+    }
+
+    /// The same route turned about the stage centre: the car drives the other way round, so "right of the way it drives"
+    /// flips too.
+    public func oriented(mirrored: Bool) -> GardenMazeCountRoute {
         guard mirrored else { return self }
-        // Turned about the stage centre: the car drives the other way, so "right of the way it drives" flips too.
-        return GardenMazeCountDeliveryPuzzle(
-            id: id, segments: segments.map { GardenMazeCurve.mirrored($0, axis: GardenMazeLayout.stageAxis) },
+        let axis = GardenMazeLayout.stageAxis
+        return GardenMazeCountRoute(
+            id: id, level: level, pieces: pieces.map { GardenMazeCurve.mirrored($0, axis: axis) },
+            forks: forks.map { $0.map { GardenMazeCountLane(corners: GardenMazeCurve.mirrored($0.corners, axis: axis),
+                                                              number: $0.number, nook: $0.nook) } },
+            stonesPerPiece: stonesPerPiece,
             mailboxes: mailboxes.map { GardenMazeMailbox(fraction: $0.fraction, offset: -$0.offset, friend: $0.friend) })
     }
 
-    public var road: GardenMazeEdge {
-        GardenMazeEdge(id: 0, from: 0, to: 1, points: GardenMazeCurve.path(segments),
+    public var stoneCount: Int { stonesPerPiece.reduce(0, +) }
+    public var laneCount: Int { forks.reduce(0) { $0 + $1.count } }
+    public var start: LineMatchPoint { pieces.first?.first ?? LineMatchPoint(x: 0, y: 0) }
+
+    // MARK: The graph
+
+    /// The main road's pieces, start to arch (edge ids 0 …).
+    public var mainEdges: [GardenMazeEdge] {
+        pieces.enumerated().map { index, corners in
+            GardenMazeEdge(id: index, from: index, to: index + 1,
+                           points: GardenMazeCurve.rounded(corners, radius: Self.cornerRadius),
+                           judgeHalfWidth: GardenMazeLayout.roadJudgeHalfWidth)
+        }
+    }
+
+    /// Edge id of fork `fork`'s lane `lane` (the lanes follow the main road's pieces, fork by fork).
+    public func laneEdgeID(fork: Int, lane: Int) -> Int {
+        pieces.count + forks.prefix(fork).reduce(0) { $0 + $1.count } + lane
+    }
+
+    /// The fork and lane an edge is, or nil for the main road.
+    public func lane(ofEdge edge: Int) -> (fork: Int, lane: Int)? {
+        var id = pieces.count
+        for (fork, lanes) in forks.enumerated() {
+            for lane in lanes.indices {
+                if id == edge { return (fork, lane) }
+                id += 1
+            }
+        }
+        return nil
+    }
+
+    /// Node ids: 0 the start, 1 … F the junctions (fork k's is k + 1), F + 1 the arch, then each lane's end.
+    public var graph: GardenMazeGraph {
+        let main = mainEdges
+        var points = [start] + pieces.dropLast().map { $0.last ?? start } + [pieces.last?.last ?? start]
+        var edges = main
+        for (fork, lanes) in forks.enumerated() {
+            for (index, lane) in lanes.enumerated() {
+                points.append(lane.corners.last ?? start)
+                edges.append(GardenMazeEdge(id: laneEdgeID(fork: fork, lane: index), from: fork + 1, to: points.count - 1,
+                                            points: GardenMazeCurve.rounded(lane.corners, radius: Self.cornerRadius),
+                                            judgeHalfWidth: GardenMazeLayout.roadJudgeHalfWidth))
+            }
+        }
+        return GardenMazeGraph(points: points, edges: edges, start: 0, goals: [pieces.count])
+    }
+
+    /// Where each piece starts along the main road.
+    public var pieceOffsets: [Double] {
+        var run = 0.0
+        return mainEdges.map { edge in
+            defer { run += edge.length }
+            return run
+        }
+    }
+
+    public var mainLength: Double { mainEdges.reduce(0) { $0 + $1.length } }
+
+    /// How far along the main road a place on the graph is (nil on a lane).
+    public func mainArc(of position: GardenMazePosition) -> Double? {
+        guard position.edge >= 0, position.edge < pieces.count else { return nil }
+        return pieceOffsets[position.edge] + position.s
+    }
+
+    /// The point and the way the road runs `arc` along the main road.
+    public func mainPoint(at arc: Double) -> (point: LineMatchPoint, direction: LineMatchPoint) {
+        let main = mainEdges, offsets = pieceOffsets
+        var index = main.count - 1
+        for (k, edge) in main.enumerated() where arc <= offsets[k] + edge.length + 1e-9 {
+            index = k
+            break
+        }
+        let edge = main[index]
+        return (edge.point(at: arc - offsets[index]), edge.direction(at: arc - offsets[index]))
+    }
+
+    // MARK: Stones and forks
+
+    /// Arc length of each stone along the main road, 1 first: the first piece's stones spread evenly after the lead-in;
+    /// each later piece starts with its fork's labelled stone, the rest spread evenly to its end.
+    public func stoneArcLengths() -> [Double] {
+        let main = mainEdges, offsets = pieceOffsets
+        var arcs: [Double] = []
+        for (k, edge) in main.enumerated() {
+            let count = k < stonesPerPiece.count ? stonesPerPiece[k] : 0
+            guard count > 0 else { continue }
+            let end: Double = edge.length - (k == main.count - 1 ? Self.leadOut : Self.beforeFork)
+            let origin: Double = offsets[k]
+            if k == 0 {
+                let first = Self.leadIn
+                let step: Double = (end - first) / Double(count)
+                for index in 0..<count { arcs.append(origin + first + (Double(index) + 0.5) * step) }
+            } else {
+                arcs.append(origin + Self.forkStone)
+                if count > 1 {
+                    let step: Double = (end - Self.forkStone) / Double(count - 1)
+                    for index in 1..<count { arcs.append(origin + Self.forkStone + Double(index) * step) }
+                }
+            }
+        }
+        return arcs
+    }
+
+    /// Stone `number` (1 …) on the road.
+    public func stonePoint(_ number: Int) -> LineMatchPoint {
+        let arcs = stoneArcLengths()
+        guard arcs.indices.contains(number - 1) else { return start }
+        return mainPoint(at: arcs[number - 1]).point
+    }
+
+    /// The next number at each fork: its right way's first stone.
+    public var nextNumbers: [Int] {
+        var count = stonesPerPiece.first ?? 0
+        return stonesPerPiece.dropFirst().map { stones in
+            defer { count += stones }
+            return count + 1
+        }
+    }
+
+    /// The junction of fork `fork`.
+    public func junction(_ fork: Int) -> LineMatchPoint {
+        pieces.indices.contains(fork) ? (pieces[fork].last ?? start) : start
+    }
+
+    /// A lane as the car drives it (from its junction).
+    public func laneEdge(fork: Int, lane: Int) -> GardenMazeEdge {
+        GardenMazeEdge(id: laneEdgeID(fork: fork, lane: lane), from: fork + 1, to: 0,
+                       points: GardenMazeCurve.rounded(forks[fork][lane].corners, radius: Self.cornerRadius),
                        judgeHalfWidth: GardenMazeLayout.roadJudgeHalfWidth)
     }
 
-    public var graph: GardenMazeGraph {
-        let road = self.road
-        return GardenMazeGraph(points: [road.points.first ?? LineMatchPoint(x: 0, y: 0),
-                                        road.points.last ?? LineMatchPoint(x: 0, y: 0)],
-                               edges: [road], start: 0, goals: [1])
+    /// The wrong number's stone on a lane, `forkStone` from its junction.
+    public func laneStone(fork: Int, lane: Int) -> LineMatchPoint {
+        laneEdge(fork: fork, lane: lane).point(at: Self.forkStone)
     }
 
-    /// Arc length of each stepping stone, 1 first: evenly spaced between the lead-in and the lead-out.
-    public func stoneArcLengths(_ range: GardenMazeCountRange) -> [Double] {
-        let length = road.length
-        let first = Self.leadIn, last = length - Self.leadOut
-        let n = Double(range.rawValue)
-        return (0..<range.rawValue).map { first + (Double($0) + 0.5) * (last - first) / n }
+    /// The lane's nook, on its rounded end.
+    public func nook(fork: Int, lane: Int) -> LineMatchPoint {
+        let edge = laneEdge(fork: fork, lane: lane)
+        let end = edge.points.last ?? start, d = edge.direction(at: edge.length)
+        return LineMatchPoint(x: end.x + d.x * Self.nookAhead, y: end.y + d.y * Self.nookAhead)
     }
 
-    /// A stone's drawn radius (bigger when there are only five).
-    public static func stoneRadius(_ range: GardenMazeCountRange) -> Double { range == .upTo5 ? 40 : 30 }
+    /// A stone's drawn radius (bigger when there are fewer).
+    public static func stoneRadius(_ count: Int) -> Double { count <= 5 ? 40 : count <= 7 ? 34 : 30 }
 
-    public func mailboxArcLength(_ index: Int) -> Double { road.length * mailboxes[index].fraction }
+    // MARK: Houses, the arch, the arrows
 
-    /// Where the car pulls up for mailbox `index` (on the road).
-    public func mailboxStop(_ index: Int) -> LineMatchPoint { road.point(at: mailboxArcLength(index)) }
+    public func mailboxArcLength(_ index: Int) -> Double { mainLength * mailboxes[index].fraction }
 
-    /// The friend's house, beside the road.
+    /// Where the car pulls up for mailbox `index` (on the main road).
+    public func mailboxStop(_ index: Int) -> LineMatchPoint { mainPoint(at: mailboxArcLength(index)).point }
+
+    /// The friend's house, beside the main road.
     public func house(_ index: Int) -> LineMatchRect {
-        let road = self.road
-        let s = mailboxArcLength(index)
-        let p = road.point(at: s), d = road.direction(at: s)
+        let place = mainPoint(at: mailboxArcLength(index))
         // Right of travel (screen y points down).
-        let normal = LineMatchPoint(x: -d.y, y: d.x)
+        let normal = LineMatchPoint(x: -place.direction.y, y: place.direction.x)
         let offset = mailboxes[index].offset
-        let c = LineMatchPoint(x: p.x + normal.x * offset, y: p.y + normal.y * offset)
+        let c = LineMatchPoint(x: place.point.x + normal.x * offset, y: place.point.y + normal.y * offset)
         return LineMatchRect(x: c.x - Self.houseSize.width / 2, y: c.y - Self.houseSize.height / 2,
                              width: Self.houseSize.width, height: Self.houseSize.height)
-    }
-
-    public var startBadge: LineMatchPoint {
-        let road = self.road
-        let p = road.points.first ?? LineMatchPoint(x: 0, y: 0), d = road.direction(at: 0)
-        let away = GardenMazeLayout.badgeRadius + 24
-        return LineMatchPoint(x: p.x - d.x * away, y: p.y - d.y * away)
     }
 
     /// The friend's house (with its mailbox) a tap at `point` lands on, within 16u of it; nil elsewhere.
@@ -595,9 +786,16 @@ public struct GardenMazeCountDeliveryPuzzle: Sendable, Equatable {
         }
     }
 
+    /// The green arrow, `GardenMazeLayout.startBadgeGap` behind the start (clear of the waiting car's rear).
+    public var startBadge: LineMatchPoint {
+        let d = mainEdges.first?.direction(at: 0) ?? LineMatchPoint(x: 1, y: 0)
+        let gap = GardenMazeLayout.startBadgeGap
+        return LineMatchPoint(x: start.x - d.x * gap, y: start.y - d.y * gap)
+    }
+
     /// The flower arch over the road's end.
     public var arch: LineMatchRect {
-        let p = road.points.last ?? LineMatchPoint(x: 0, y: 0)
+        let p = pieces.last?.last ?? start
         return LineMatchRect(x: p.x - 56, y: p.y - 92, width: 112, height: 128)
     }
 
@@ -606,11 +804,19 @@ public struct GardenMazeCountDeliveryPuzzle: Sendable, Equatable {
         LineMatchPoint(x: arch.midX, y: arch.maxY + GardenMazeLayout.badgeGap + GardenMazeLayout.badgeRadius)
     }
 
-    /// Everything drawn: the road as squares of its width, the houses, the arch and both badges.
+    /// Everything drawn: every road as squares of its width, the houses, the nooks, the arch and both arrows.
     public var footprint: [LineMatchRect] {
         let half = GardenMazeLayout.roadWidth / 2
-        var rects = road.points.map { LineMatchRect(x: $0.x - half, y: $0.y - half, width: 2 * half, height: 2 * half) }
+        var rects = graph.edges.flatMap { edge in
+            edge.points.map { LineMatchRect(x: $0.x - half, y: $0.y - half, width: 2 * half, height: 2 * half) }
+        }
         rects += mailboxes.indices.map(house)
+        for (fork, lanes) in forks.enumerated() {
+            for lane in lanes.indices {
+                let c = nook(fork: fork, lane: lane), r = Self.nookRadius
+                rects.append(LineMatchRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            }
+        }
         rects += [arch, GardenMazeLayout.badgeRect(startBadge), GardenMazeLayout.badgeRect(goalBadge)]
         return rects
     }
@@ -618,33 +824,35 @@ public struct GardenMazeCountDeliveryPuzzle: Sendable, Equatable {
 
 // MARK: - A dealt round
 
-/// A dealt round: a pure function of (seed, 迷宮設定, the sub-modes' last 3 puzzles, the avoided item, the build). The
-/// round keeps its own settings snapshot; the open round never reads the live store again.
+/// A dealt round: a pure function of (seed, the card, the ticket's stars, 迷宮設定, the history of routes and themes, the
+/// avoided item). The round keeps its own settings snapshot; the open round never reads the live store again.
 public struct GardenMazeQuestion: Sendable, Equatable {
-    /// The deal seed (the same round is never mistaken for a re-deal of the same puzzle).
+    /// The deal seed (the same round is never mistaken for a re-deal of the same route).
     public let round: String
     public let submode: GardenMazeSubmode
     public let puzzleID: String
     public let mirrored: Bool
-    public let countRange: GardenMazeCountRange
+    /// The garden the round is drawn in (UAT round 1: six themes, rotated).
+    public let theme: GardenMazeTheme
+    /// 英文數數 (數住兜風): each stone's number in English after the Cantonese.
     public let englishCounting: Bool
 
     public init(round: String, submode: GardenMazeSubmode, puzzleID: String, mirrored: Bool,
-                countRange: GardenMazeCountRange = .upTo5, englishCounting: Bool = false) {
+                theme: GardenMazeTheme = .hydrangeaMeadow, englishCounting: Bool = false) {
         self.round = round
         self.submode = submode
         self.puzzleID = puzzleID
         self.mirrored = mirrored
-        self.countRange = countRange
+        self.theme = theme
         self.englishCounting = englishCounting
     }
 
-    /// `gardenMaze.v1.<walk|fix|count>.<puzzle>.<n|m>` (+ `.r10` when 數住兜風 counts to ten).
-    public var itemID: String {
-        let range = submode == .countDelivery && countRange == .upTo10 ? ".r10" : ""
-        return "gardenMaze.v1.\(submode.code).\(puzzleID).\(mirrored ? "m" : "n")\(range)"
-    }
+    /// `gardenMaze.v2.<walk|fix|count>.<route>.<n|m>` (v2 since the three cards; the theme is a deal fact, not the item).
+    public var itemID: String { "gardenMaze.v2.\(submode.code).\(puzzleID).\(mirrored ? "m" : "n")" }
 
-    /// The card has one level; its sub-modes are its ladder (`GardenMazeSubmode.stars`).
-    public var level: ActivityLevel { ActivityLevel(stars: submode.stars) }
+    /// The route's bank: ★ / ★★ / ★★★ (the ticket's stars dealt it).
+    public var level: ActivityLevel { GardenMazePack.level(submode, puzzleID) }
+
+    /// The card this round belongs to.
+    public var kind: ActivityKind { submode.kind }
 }

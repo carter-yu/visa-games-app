@@ -292,7 +292,7 @@ extension SystemSpeechPrompt {
                                         onEvent: onEvent)
         switch engine {
         case .systemVoice:
-            for (index, unit) in units.enumerated() {
+            for unit in units {
                 let utterance = AVSpeechUtterance(string: CantoneseSpeech.spoken(unit.text, key: unit.key))
                 utterance.voice = voice
                 utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9

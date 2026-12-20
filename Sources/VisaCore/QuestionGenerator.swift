@@ -127,8 +127,8 @@ public enum QuestionGeneration {
         // 貓貓天平 (0.43.0): seeded practice rounds; the family avoids its last 3 targets and the card its last item.
         .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
         .catBalanceAddEnglish,
-        // 椰子糖車車迷宮: seeded rounds; each sub-mode avoids its last 3 puzzles and the card its last item.
-        .gardenMaze
+        // 椰子糖車車迷宮: seeded rounds from each card's ★ / ★★ / ★★★ bank, never the last route or theme again.
+        .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery
     ]
 
     public static let maxRerolls = 8

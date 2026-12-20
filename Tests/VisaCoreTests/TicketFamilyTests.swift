@@ -63,7 +63,7 @@ final class TicketFamilyTests {
             ("tapCountFamily", { $0.isTapCountFamily }), ("catBalanceFamily", { $0.isCatBalanceFamily }),
             ("tapLetterFamily", { $0.isTapLetterFamily }), ("tapHanziFamily", { $0.isTapHanziFamily }),
             ("patternFamily", { $0.isPatternFamily }), ("sortFamily", { $0.isSortFamily }),
-            // 椰子糖車車迷宮 (Carter, 2026-12-19): one card, its own family id.
+            // 椰子糖車車迷宮: its three cards (UAT round 1) are one family, as the six 貓貓天平 cards are.
             ("garden-maze", { $0.isGardenMazeFamily })
         ]
         for kind in ActivityKind.allCases {
@@ -79,7 +79,8 @@ final class TicketFamilyTests {
             }
         }
         expectEqual(Set(ActivityKind.allCases.map(\.ticketGameFamily)).count, 20, "9 parent-card families + 11 single kinds")
-        expectEqual(ActivityKind.gardenMaze.ticketGameFamily, "garden-maze")
+        expectEqual(Set([ActivityKind.gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery].map(\.ticketGameFamily)),
+                    ["garden-maze"])
         // The six 貓貓天平 cards, English twins included, are one family; so are the six 一架一架數 cards, which the weekly
         // charts split (`WeeklyPracticeFamily` is for the charts only).
         expectEqual(Set(Self.catBalance.map(\.ticketGameFamily)), ["catBalanceFamily"])
@@ -89,7 +90,7 @@ final class TicketFamilyTests {
         expectEqual(ActivityKind.traceOrientedLines.ticketGameFamily, "traceOrientedLines")
         expectTrue(ActivityKind.traceOrientedLines.ticketGameFamily != ActivityKind.traceLines.ticketGameFamily)
         expectEqual(Set(ActivityCatalog.defaultOnKinds.map(\.ticketGameFamily)).count, ActivityCatalog.defaultOnKinds.count)
-        print("  ticket family: 9 parent-card families (6 貓貓天平 cards = 1, 椰子糖車車迷宮 = 1) + 11 single kinds, 39 × 39 pairs; not the weekly families")
+        print("  ticket family: 9 parent-card families (6 貓貓天平 cards = 1, 3 椰子糖車車迷宮 cards = 1) + 11 single kinds, \(ActivityKind.allCases.count) × \(ActivityKind.allCases.count) pairs; not the weekly families")
     }
 
     // MARK: The deal
