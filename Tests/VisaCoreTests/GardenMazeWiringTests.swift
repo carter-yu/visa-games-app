@@ -95,7 +95,7 @@ final class GardenMazeWiringTests {
             expectNil(WeeklyPracticeFamily.of(kind: kind.rawValue))
             expectEqual(StatusRoute(board: kind), .lineMatchFamily)
             let dealt = PerfEvent(type: .gameDealt, timestamp: Date(timeIntervalSince1970: 0), tz: "+08:00", mono: 1, launch: "L",
-                                  seq: 1, app: "0.44.1", actor: .child, mode: "lock", session: "s",
+                                  seq: 1, app: "0.44.2", actor: .child, mode: "lock", session: "s",
                                   fields: ["kind": .string(kind.rawValue), "stars": .int(2)])
             expectTrue(PerfQuestionGeneration.isPracticeOnly(dealt), "never a first-try rate")
             expectEqual(WeeklyRoundType.of(dealt: dealt), .practice)

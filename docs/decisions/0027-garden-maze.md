@@ -147,6 +147,7 @@ once in 8 s. The stamp follows the arrival by 2.2 s, after the finish drive and 
 | Batch 1 (Slice 1) | `.gardenMaze` registered; 車車搵路 playable (`GardenMazeBoardView`, car and character drawing); the parent card's 16:9 well art; `ParentGardenMazeSettingsView`; AppModel lanes, finish hold, records. | unchanged (0.43.9 / 102, by Carter's batch plan) |
 | Batch 2 (Slices 2–3) | Interactive 補條馬路 (tray: tap first, drag second, magnetic snap, preview, wobble back) and 數住兜風＋派禮物 (counting voice, gifts, arch) boards plugged into `GardenMazeBoardView`'s sub-mode switch; `isImplementedInUI` on for all three; a 試玩 per car game in 迷宮設定. Done (this branch). | 0.44.0 / 103 |
 | UAT round 1 | Three cards (`gardenMazeCarWalk`, `gardenMazeFixRoad`, `gardenMazeCountDelivery`) with their own stars, 試玩 and well art; ★ / ★★ / ★★★ route banks (15 + 12 + 12) dealt from saved decks; six garden themes; forks on 數住兜風; the start arrow clear of the car; the old card's data carried over (see the amendment). Done (this branch). | 0.44.1 / 104 |
+| Pronunciation fixes | Spoken only: 椰子糖 → 椰子倘 on `gardenMaze.*` keys (tong2); 片 → 覑 on `play.pickVideo` and `play.emptyAllowlist` (pin2). Screen text unchanged. | 0.44.2 / 105 |
 
 ## Consequences
 
@@ -239,3 +240,15 @@ road (badge radius 38 + the car's rear reach 58 + 8 = 104u; 0.44.0 put it 62u be
 - No new OS escape path: no text input, no web view, no window or menu. App-level kiosk controls remain no substitute for
   macOS device policy (ADR 0001).
 - Version 0.44.1 / 104 (Carter's numbering for UAT round 1). Mac mini, TV and Wacom checks are pending (phase 0 checklist).
+
+## Amendment: pronunciation fixes (0.44.2 / 105, 2026-12-21)
+
+Carter's Mac mini UAT of 0.44.1 / 104 found the game logic right but the pronunciation of 椰子糖 and 揀片睇 wrong.
+The system voice (Sinji) reads the shown characters; `CantoneseSpeech.spoken(_:key:)` now hands it homophones that
+read as Carter asked, as 喎 → 禍 and 貓貓天平's 重 → 緟 already do:
+
+- 椰子糖: 「糖」 takes the colloquial changed tone tong2 (as 倘 / 躺 / 淌). Keys `gardenMaze.*` speak 椰子倘.
+- 揀片睇 / 未有片睇: 「片」 is pin2. `play.pickVideo` and `play.emptyAllowlist` speak 覑 (Carter confirmed clip q01 「揀覑睇！」).
+
+Only the spoken string changes; the screen, the prompt keys and recorded clips keep 椰子糖 and 片. Mac mini listening
+check of the built 0.44.2 is pending (phase 0 checklist).

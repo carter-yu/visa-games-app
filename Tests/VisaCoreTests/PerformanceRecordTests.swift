@@ -541,8 +541,8 @@ final class PerformanceRecordTests {
         }
         let version = plistValue("CFBundleShortVersionString") ?? "?"
         expectTrue(view.contains("static let versionLabel = \"Visa Games v\(version)\""))
-        expectEqual(version, "0.44.1")
-        expectEqual(plistValue("CFBundleVersion"), "104")
+        expectEqual(version, "0.44.2")
+        expectEqual(plistValue("CFBundleVersion"), "105")
         guard let start = view.range(of: "private func advancedSection("),
               let end = view.range(of: "private var advancedContent", range: start.upperBound..<view.endIndex) else {
             expectTrue(false)
