@@ -111,8 +111,10 @@ final class StickerPuzzleCoreTests {
             let found = line.filter { simplified.contains($0) }
             expectTrue(found.isEmpty, "Simplified \(found) in \(line)")
         }
-        // Every file of the family, whole (code, comments, copy), and the scenes fixture.
-        var files = ["Tests/VisaCoreTests/Fixtures/sticker-puzzle/prototype-silhouettes.json"]
+        // Every file of the family, whole (code, comments, copy), the scenes fixture, the shipped scenes file and its
+        // README, and ADR 0028 (Slice 2).
+        var files = ["Tests/VisaCoreTests/Fixtures/sticker-puzzle/prototype-silhouettes.json", "Resources/StickerPuzzle/scenes.json",
+                     "Resources/StickerPuzzle/README.md", "docs/decisions/0028-sticker-puzzle.md"]
         for folder in ["Sources/VisaCore", "Sources/VisaGames", "Tests/VisaCoreTests"] {
             for name in try FileManager.default.contentsOfDirectory(atPath: S.root.appendingPathComponent(folder).path).sorted()
             where name.hasSuffix(".swift") && name.hasPrefix("Sticker") {
@@ -129,7 +131,49 @@ final class StickerPuzzleCoreTests {
         // Simplified forms of the words for sticker and number would be caught.
         let control = String(String.UnicodeScalarView([0x8D34, 0x7EB8, 0x53F7, 0x7801].compactMap(Unicode.Scalar.init)))
         expectEqual(control.filter { simplified.contains($0) }.count, 4)
-        print("  sticker core: \(lines.count) Traditional lines and \(files.count) family files (12 VisaCore, the tests, the scenes fixture; code and comments) hold no Simplified-only character")
+        print("  sticker core: \(lines.count) Traditional lines and \(files.count) family files (12 VisaCore, the tests, the scenes fixture, the shipped scenes.json and README, ADR 0028; code and comments) hold no Simplified-only character")
+    }
+
+    /// Slice 2 (design §1.7, §6.5): the phase 0 kiosk checklist holds the family's four rows right after the 0.44.2
+    /// pronunciation row, each pending Mac mini UAT, with the UAT's registration, drag-only, parent-corner, seam, variety,
+    /// voice and robustness checks, in Hong Kong Traditional Chinese + English only. The section on OS escape paths gains
+    /// nothing: the cards add no text field, web view, window, menu or link.
+    func testKioskChecklistHasTheFourStickerRows() throws {
+        let checklist = try String(contentsOf: S.root.appendingPathComponent("docs/phase-0-kiosk-checklist.md"), encoding: .utf8)
+        let rows = checklist.components(separatedBy: "\n").filter { $0.hasPrefix("| ") }
+        guard let pronunciation = rows.firstIndex(where: { $0.hasPrefix("| 粵語發音: 椰子糖, 揀片睇 (v0.44.2) |") }) else {
+            preconditionFailure("the 0.44.2 pronunciation row")
+        }
+        let titles = ["椰子糖貼貼紙 · 大塊塊 (v0.45.0)", "椰子糖貼貼紙 · 對號碼 (v0.45.0)", "椰子糖貼貼紙 · 挑戰版 (v0.45.0)",
+                      "貼紙拼圖: variety, seams and voice (v0.45.0)"]
+        expectTrue(rows.count >= pronunciation + 1 + titles.count, "four rows follow the pronunciation row")
+        let family = Array(rows[(pronunciation + 1)...(pronunciation + titles.count)])
+        for (row, title) in zip(family, titles) {
+            expectTrue(row.hasPrefix("| \(title) | "), "the row \(title) follows in order: \(row.prefix(60))")
+            expectTrue(row.hasSuffix(" | Pending Mac mini UAT |"), "\(title): pending Mac mini UAT")
+            expectEqual(row.components(separatedBy: " | ").count, 3, "\(title): one procedure column")
+            expectEqual(rows.filter { $0.hasPrefix("| \(title) |") }.count, 1, "\(title) once")
+        }
+        // The UAT items (§6.5) each row names, with the 0.45.0 facts: piece counts, watermarks, digit sizes, the waiting stack.
+        let needles: [[String]] = [
+            ["未試玩", "試玩", "5 / 6 / 6", "22%", "40u", "Hover", "「呢塊係…號！」", "「呢格係…號！」", "90u",
+             "1.2 s", "「搵吓…號喺邊度！」", "parent corner", "3 s", "pen side button", "Dock"],
+            ["試玩", "7 / 8 / 8", "15%", "36u", "waiting stack", "slides", "parent corner"],
+            ["試玩", "9 / 10 / 10", "10%", "32u", "\"10\"", "6 and 9", "waiting stack"],
+            ["seams", "1080p", "4K", "facet lines", "headlights", "椰子糖", "stamp", "twice in a row", "relaunch",
+             "椰子倘", "tong2", "喎", "旁白音量", "30%", "60%", "100%", "Reduce Motion", "parent controls", "no Cantonese voice"]
+        ]
+        for (row, words) in zip(family, needles) {
+            for word in words { expectTrue(row.contains(word), "\(row.prefix(40)): names \(word)") }
+        }
+        let simplified = try S.simplifiedOnly()
+        let found = family.joined().filter { simplified.contains($0) }
+        expectTrue(found.isEmpty, "Simplified \(String(found)) in the sticker rows")
+        // No new OS escape path: the section after the table does not name the family.
+        let escapes = checklist.components(separatedBy: "## Remaining OS and physical escape paths").dropFirst().first ?? ""
+        expectFalse(escapes.isEmpty)
+        expectFalse(escapes.contains("貼紙") || escapes.contains("sticker"), "no sticker escape path")
+        print("  sticker core: the kiosk checklist's four sticker rows (大塊塊, 對號碼, 挑戰版, variety / seams / voice) follow the 0.44.2 row, each Pending Mac mini UAT, naming \(needles.joined().count) UAT checks; Traditional only; no new OS escape path")
     }
 
     func testCopyKeysAndNumberWords() throws {
