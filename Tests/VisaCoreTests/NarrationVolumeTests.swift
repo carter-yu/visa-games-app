@@ -481,11 +481,12 @@ final class NarrationVolumeTests {
     /// Named checks over every Swift file in `Sources` (path → text).
     private func youTubeContract(_ files: [String: String]) -> [(String, Bool)] {
         var checks: [(String, Bool)] = []
-        // The level reaches only its store, the speech and the parent page.
+        // The level reaches only its store, the speech, the parent page and 椰子糖貼紙拼圖's effects (sticker puzzle design
+        // §5.6: 0.8 × the level, so a peel or a ta-da never shouts over the narration).
         let readers = files.keys.filter { (files[$0] ?? "").contains("NarrationVolumeStore") }.sorted()
-        checks.append(("only the store, the speech and parent settings name the level",
+        checks.append(("only the store, the speech, parent settings and the sticker effects name the level",
                        readers == ["Sources/VisaCore/NarrationVolumeStore.swift", "Sources/VisaGames/ParentSettingsView.swift",
-                                   "Sources/VisaGames/SystemSpeechPrompt.swift"]))
+                                   "Sources/VisaGames/StickerPuzzleSound.swift", "Sources/VisaGames/SystemSpeechPrompt.swift"]))
         // No YouTube surface sets or reads a volume; the scoped player and its embed URL never mute either.
         for path in Self.youTubeFiles {
             let text = (files[path] ?? "").lowercased()
@@ -546,6 +547,6 @@ final class NarrationVolumeTests {
             copy[path] = edit(text)
             expectFalse(youTubeContract(copy).allSatisfy { $0.1 }, "\(name): the contract rejects the edit")
         }
-        print("  narration volume and YouTube: the level reaches only its store, the speech and parent settings; no YouTube surface sets a volume or mutes the player; no output-volume change; \(controls.count) in-memory controls rejected")
+        print("  narration volume and YouTube: the level reaches only its store, the speech, parent settings and the sticker effects (0.8 ×); no YouTube surface sets a volume or mutes the player; no output-volume change; \(controls.count) in-memory controls rejected")
     }
 }

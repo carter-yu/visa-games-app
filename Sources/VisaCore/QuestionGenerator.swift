@@ -126,7 +126,11 @@ public enum QuestionGeneration {
         .traceOrientedLines,
         // 貓貓天平 (0.43.0): seeded practice rounds; the family avoids its last 3 targets and the card its last item.
         .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
-        .catBalanceAddEnglish
+        .catBalanceAddEnglish,
+        // 椰子糖車車迷宮: seeded rounds from each card's ★ / ★★ / ★★★ bank, never the last route or theme again.
+        .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery,
+        // 椰子糖貼紙拼圖: seeded rounds (the shared scene bag, a fresh cut every play), never the last item again.
+        .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge
     ]
 
     public static let maxRerolls = 8

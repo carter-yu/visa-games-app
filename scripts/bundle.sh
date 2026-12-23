@@ -28,6 +28,12 @@ if [ -d Resources/CatBalance ]; then
   mkdir -p "$bundle/Contents/Resources/CatBalance"
   cp Resources/CatBalance/*.png "$bundle/Contents/Resources/CatBalance/" 2>/dev/null || true
 fi
+# 椰子糖貼紙拼圖: the scene pictures and their outlines. The outline file is required: a missing scenes.json fails the
+# bundle. A missing picture only draws plain pastel pieces (the game still plays); effect clips are optional.
+mkdir -p "$bundle/Contents/Resources/StickerPuzzle"
+cp Resources/StickerPuzzle/scenes.json "$bundle/Contents/Resources/StickerPuzzle/scenes.json"
+cp Resources/StickerPuzzle/*.jpg "$bundle/Contents/Resources/StickerPuzzle/" 2>/dev/null || true
+cp Resources/StickerPuzzle/*.m4a "$bundle/Contents/Resources/StickerPuzzle/" 2>/dev/null || true
 # v0.28.0 recorded voice clips (optional; the system voice speaks any key without a clip).
 if [ -d Resources/Voice ]; then
   mkdir -p "$bundle/Contents/Resources/Voice"

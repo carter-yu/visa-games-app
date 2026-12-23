@@ -286,6 +286,24 @@ extension ActivityKind {
                 helpEnglish: CatBalanceEnglishCopy.parentHelpEnglish,
                 heroAssetIDs: ["catBalance.icon.add"],
                 hint: CatBalanceEnglishCopy.hint)
+        // 椰子糖車車迷宮 (ADR 0027, UAT round 1): one card per car game; each parent card draws its own little scene.
+        case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
+            let submode = gardenMazeSubmode ?? .carWalk
+            return ActivityCard(
+                title: GardenMazeCopy.cardTitle(submode), english: GardenMazeCopy.cardEnglish(submode),
+                shortLabel: GardenMazeCopy.shortLabel(submode),
+                helpTraditionalChinese: GardenMazeCopy.help(submode), helpEnglish: GardenMazeCopy.helpEnglish(submode),
+                heroAssetIDs: ["gardenMaze.icon.\(submode.rawValue)"],
+                hint: GardenMazeCopy.hint(submode))
+        // 椰子糖貼紙拼圖: one card per difficulty; each parent card draws its own little sticker board.
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge:
+            let card = stickerPuzzleCard ?? .bigPieces
+            return ActivityCard(
+                title: StickerPuzzleCopy.cardTitle(card), english: StickerPuzzleCopy.cardEnglish(card),
+                shortLabel: StickerPuzzleCopy.shortLabel(card),
+                helpTraditionalChinese: StickerPuzzleCopy.help(card), helpEnglish: StickerPuzzleCopy.helpEnglish(card),
+                heroAssetIDs: ["stickerPuzzle.icon.\(card.rawValue)"],
+                hint: StickerPuzzleCopy.hint(card))
         }
     }
 }

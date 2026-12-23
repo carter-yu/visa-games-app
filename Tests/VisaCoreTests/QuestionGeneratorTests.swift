@@ -39,7 +39,11 @@ final class QuestionGeneratorTests {
                      .traceOrientedLines,
                      // 貓貓天平 (0.43.0): seeded practice rounds; the family avoids its last 3 targets and the last item.
                      .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
-                     .catBalanceAddEnglish])
+                     .catBalanceAddEnglish,
+                     // 椰子糖車車迷宮 (UAT round 1): seeded rounds from each card's banks, never its last route or theme.
+                     .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery,
+                     // 椰子糖貼紙拼圖 (Slice 1): seeded rounds from the shared scene bag, a fresh cut every play.
+                     .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge])
     }
 
     func testQuestionRNGIsDeterministicAndUniform() {

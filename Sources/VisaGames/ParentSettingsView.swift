@@ -21,7 +21,7 @@ struct ParentSettingsView: View {
     @State private var narrationVolume = NarrationVolumeStore.defaultLevel
 
     /// Parent footer version (Info.plist `CFBundleShortVersionString` must match).
-    static let versionLabel = "Visa Games v0.43.9"
+    static let versionLabel = "Visa Games v0.45.0"
 
     /// v0.21.0: 表現 (Review) is the third parent segment (layout L5).
     private enum ParentLibrary { case videos, games, review }
@@ -272,6 +272,18 @@ struct ParentSettingsView: View {
                     onCountVoice: { model.setCatBalanceCountVoice($0) },
                     onEnglish: { model.setCatBalanceEnglish($0) },
                     onRandomSides: { model.setCatBalanceRandomSides($0) }
+                )
+                // 椰子糖車車迷宮 (ADR 0027): 迷宮設定, shared by its three cards, beside its garden neighbour's 天平設定.
+                ParentGardenMazeSettingsView(
+                    settings: model.gardenMazeSettings,
+                    onEnglish: { model.setGardenMazeEnglishCounting($0) }
+                )
+                // 椰子糖貼紙拼圖: 貼紙設定, shared by its three cards, after its neighbour 迷宮設定.
+                ParentStickerPuzzleSettingsView(
+                    settings: model.stickerPuzzleSettings,
+                    onEnglish: { model.setStickerPuzzleEnglishNumbers($0) },
+                    onSlotTap: { model.setStickerPuzzleSlotTapReadsNumber($0) },
+                    onFacetLines: { model.setStickerPuzzleFacetLines($0) }
                 )
                 ParentTapLetterSettingsView(model: model, state: letterState,
                     onShowWriteAssignment: {

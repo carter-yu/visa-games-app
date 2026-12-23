@@ -101,7 +101,10 @@ public struct MissionGameAssignmentStore {
     public func load() -> MissionGameAssignment {
         guard let data = defaults.data(forKey: Self.key) else { return .defaults }
         guard let payload = try? JSONDecoder().decode(Payload.self, from: data) else { return .defaults }
-        return payload.assignment.normalized()
+        // 0.44.1: stars saved for the one 椰子糖車車迷宮 card go to the three cards it became (`GardenMazeLegacy`).
+        let legacyEnabled = payload.starsByKind[GardenMazeLegacy.kindRawValue] == nil ? GardenMazeSubmode.allCases
+            : GardenMazeLegacy.enabledSubmodes(settingsData: defaults.data(forKey: GardenMazeSettingsStore.key))
+        return payload.assignment(legacyEnabled: legacyEnabled).normalized()
     }
 
     public func save(_ assignment: MissionGameAssignment) {
@@ -121,11 +124,19 @@ public struct MissionGameAssignmentStore {
             starsByKind = map
         }
 
-        var assignment: MissionGameAssignment {
+        /// Unknown keys are dropped, except the old 椰子糖車車迷宮 card's (0.43.9–0.44.0): each of the three cards it became
+        /// that has no entry of its own takes its stars, or none if the old 迷宮設定 (`legacyEnabled`) had its car game off.
+        func assignment(legacyEnabled: [GardenMazeSubmode]) -> MissionGameAssignment {
             var enabled: [ActivityKind: Set<ChildDifficulty>] = [:]
             for (raw, values) in starsByKind {
                 guard let kind = ActivityKind(rawValue: raw) else { continue }
                 enabled[kind] = Set(values.compactMap { ChildDifficulty(rawValue: $0) })
+            }
+            if let legacy = starsByKind[GardenMazeLegacy.kindRawValue] {
+                let stars = Set(legacy.compactMap { ChildDifficulty(rawValue: $0) })
+                for (kind, carried) in GardenMazeLegacy.stars(stars, enabled: legacyEnabled) where enabled[kind] == nil {
+                    enabled[kind] = carried
+                }
             }
             return MissionGameAssignment(enabledStars: enabled)
         }

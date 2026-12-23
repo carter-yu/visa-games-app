@@ -911,26 +911,32 @@ final class HanziTapTests {
                        "tapCountAll", "tapCountTrace", "tapCountPick", "tapCountAllEnglish", "tapCountTraceEnglish",
                        "tapCountPickEnglish", "tapLetterAll", "tapLetterWrite"]
         // patterns-sorting P0 appends its four kinds after the Hanzi ones; 畫直線・四方 (0.42.0) appends after those, and the
-        // six 貓貓天平 cards (0.43.0) after it.
+        // six 貓貓天平 cards (0.43.0) after it, then 椰子糖車車迷宮, then 椰子糖貼紙拼圖 (Slice 1).
         expectEqual(ActivityKind.allCases.map(\.rawValue), build81 + ["tapHanziAll", "tapHanziWrite", "patternNext",
                                                                 "patternMake", "oddOneOut", "sortGarages",
                                                                 "traceOrientedLines", "catBalanceCats", "catBalanceNumber",
                                                                 "catBalanceAdd", "catBalanceCatsEnglish",
-                                                                "catBalanceNumberEnglish", "catBalanceAddEnglish"])
+                                                                "catBalanceNumberEnglish", "catBalanceAddEnglish",
+                                                                "gardenMazeCarWalk", "gardenMazeFixRoad",
+                                                                "gardenMazeCountDelivery", "stickerPuzzleBigPieces",
+                                                                "stickerPuzzleMatchNumbers", "stickerPuzzleChallenge"])
         let decoded = try JSONDecoder().decode([ActivityKind].self, from: JSONEncoder().encode(build81))
         expectEqual(decoded, Array(ActivityKind.allCases.prefix(25)))
         expectThrowsError(try JSONDecoder().decode([ActivityKind].self, from: Data("[\"tapHanziRead\"]".utf8)))
         // Build 83 (H2): 翻字卡 joins the playable kinds; build 84 (H3): 搵完寫 with its write round.
-        // Build 91 (patterns-sorting P1): 邊個唔同類 joins too; build 92 (0.42.0): 畫直線・四方; build 93 (0.43.0): 貓貓天平.
+        // Build 91 (patterns-sorting P1): 邊個唔同類 joins too; build 92 (0.42.0): 畫直線・四方; build 93 (0.43.0): 貓貓天平;
+        // 椰子糖車車迷宮's three cards (UAT round 1); 椰子糖貼紙拼圖's three cards (Slice 1).
         expectEqual(Set(ActivityCatalog.playableKinds.map(\.rawValue)),
                     Set(build81 + ["tapHanziAll", "tapHanziWrite", "oddOneOut", "traceOrientedLines", "catBalanceCats",
                                    "catBalanceNumber", "catBalanceAdd", "catBalanceCatsEnglish", "catBalanceNumberEnglish",
-                                   "catBalanceAddEnglish"]))
-        expectEqual(ActivityCatalog.playableKinds.count, 35)
+                                   "catBalanceAddEnglish", "gardenMazeCarWalk", "gardenMazeFixRoad",
+                                   "gardenMazeCountDelivery", "stickerPuzzleBigPieces", "stickerPuzzleMatchNumbers",
+                                   "stickerPuzzleChallenge"]))
+        expectEqual(ActivityCatalog.playableKinds.count, 41)
         expectEqual(ActivityCatalog.defaultOnKinds.count, 10)
         let assignment = MissionGameAssignmentStore(defaults: defaults).load()
         expectEqual(assignment, MissionGameAssignment.defaults)
-        expectEqual(assignment.enabledStars.count, 35)
+        expectEqual(assignment.enabledStars.count, 41)
         // A build-81/82 assignment (25 kinds) reloads with both Hanzi kinds added OFF on every star and nothing else
         // changed.
         var stored: [String: [Int]] = [:]
@@ -941,7 +947,7 @@ final class HanziTapTests {
         let older = UserDefaults(suiteName: "VisaGames.hanziBuild82.\(UUID().uuidString)")!
         older.set(try JSONSerialization.data(withJSONObject: ["starsByKind": stored]), forKey: MissionGameAssignmentStore.key)
         let upgraded = MissionGameAssignmentStore(defaults: older).load()
-        expectEqual(upgraded.enabledStars.count, 35)
+        expectEqual(upgraded.enabledStars.count, 41)
         expectEqual(upgraded.enabledStars[.oddOneOut], [], "an old blob loads 邊個唔同類 OFF")
         expectEqual(upgraded.enabledStars[.traceOrientedLines], [], "and 畫直線・四方 OFF")
         expectEqual(upgraded.enabledStars[.catBalanceAdd], [], "and 貓貓天平 OFF")

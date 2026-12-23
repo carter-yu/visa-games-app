@@ -41,7 +41,8 @@ final class PromptDispatchTests {
 
     /// Independent 32 × 2 oracle, read from BOTH original switches, not derived from either lane or
     /// the merged helper, plus the two cells of each later kind (0.43.0: the six 貓貓天平 cards, one
-    /// lane-aware special route). Each lane now has 17 generic, 18 special and 3 silent kinds. A future
+    /// lane-aware special route; 椰子糖車車迷宮's three cards, one more; 椰子糖貼紙拼圖's three cards, one more). Each lane now has 17
+    /// generic, 24 special and 3 silent kinds. A future
     /// kind adds its two cells here; the domain and totals below are checked from these explicit rows.
     private static let legacy: [Expected] = [
         Expected("twoPictureChoose", .generic("twoPictureQuestion", #"activity.\(kind.rawValue)"#),
@@ -105,7 +106,21 @@ final class PromptDispatchTests {
         Expected("catBalanceNumberEnglish", .special("speakCatBalancePrompt(playtest: false)"),
                  .special("speakCatBalancePrompt(playtest: true)")),
         Expected("catBalanceAddEnglish", .special("speakCatBalancePrompt(playtest: false)"),
-                 .special("speakCatBalancePrompt(playtest: true)"))
+                 .special("speakCatBalancePrompt(playtest: true)")),
+        // 椰子糖車車迷宮 (ADR 0027): one lane-aware special route, shared by its three cards (UAT round 1).
+        Expected("gardenMazeCarWalk", .special("speakGardenMazePrompt(playtest: false)"),
+                 .special("speakGardenMazePrompt(playtest: true)")),
+        Expected("gardenMazeFixRoad", .special("speakGardenMazePrompt(playtest: false)"),
+                 .special("speakGardenMazePrompt(playtest: true)")),
+        Expected("gardenMazeCountDelivery", .special("speakGardenMazePrompt(playtest: false)"),
+                 .special("speakGardenMazePrompt(playtest: true)")),
+        // 椰子糖貼紙拼圖 (Slice 1): one lane-aware special route, shared by its three cards.
+        Expected("stickerPuzzleBigPieces", .special("speakStickerPuzzlePrompt(playtest: false)"),
+                 .special("speakStickerPuzzlePrompt(playtest: true)")),
+        Expected("stickerPuzzleMatchNumbers", .special("speakStickerPuzzlePrompt(playtest: false)"),
+                 .special("speakStickerPuzzlePrompt(playtest: true)")),
+        Expected("stickerPuzzleChallenge", .special("speakStickerPuzzlePrompt(playtest: false)"),
+                 .special("speakStickerPuzzlePrompt(playtest: true)"))
     ]
 
     func testFrozenRoutingMatrix() throws {

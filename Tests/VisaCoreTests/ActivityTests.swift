@@ -140,8 +140,14 @@ final class ActivityTests {
         // joins with its write round as the 27th, default-off; build 91 (patterns-sorting P1): 邊個唔同類 as the
         // 28th, default-off. 接落去, 自己排 and 分車房 are kinds without a board yet (P2, P5, P4). Build 92 (0.42.0):
         // 畫直線・四方 as the 29th, default-off, beside 畫直線 · 熱身. Build 93 (0.43.0): the six 貓貓天平 cards (30th–35th),
-        // default-off, after the six 一架一架數 cards.
-        expectEqual(ActivityCatalog.playableKinds.count, 35)
+        // default-off, after the six 一架一架數 cards. 椰子糖車車迷宮 (ADR 0027; three cards since UAT round 1, 0.44.1): the
+        // 36th–38th, default-off, right after the six 貓貓天平 cards. 椰子糖貼紙拼圖's three cards (Slice 1): the 39th–41st,
+        // default-off, right after the maze.
+        expectEqual(ActivityCatalog.playableKinds.count, 41)
+        expectEqual(ActivityCatalog.playableKinds.firstIndex(of: .gardenMazeCarWalk),
+                    ActivityCatalog.playableKinds.firstIndex(of: .catBalanceAddEnglish).map { $0 + 1 })
+        expectEqual(ActivityCatalog.playableKinds.firstIndex(of: .stickerPuzzleBigPieces),
+                    ActivityCatalog.playableKinds.firstIndex(of: .gardenMazeCountDelivery).map { $0 + 1 })
         expectTrue(ActivityCatalog.playableKinds.contains(.oddOneOut))
         expectEqual(ActivityCatalog.playableKinds.firstIndex(of: .traceOrientedLines),
                     ActivityCatalog.playableKinds.firstIndex(of: .traceLines).map { $0 + 1 })
@@ -177,7 +183,8 @@ final class ActivityTests {
                      .tapCountAllEnglish, .tapCountTraceEnglish, .tapCountPickEnglish, .tapLetterAll, .tapLetterWrite,
                      .tapHanziAll, .tapHanziWrite, .patternNext, .patternMake, .oddOneOut, .sortGarages,
                      .traceOrientedLines, .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish,
-                     .catBalanceNumberEnglish, .catBalanceAddEnglish])
+                     .catBalanceNumberEnglish, .catBalanceAddEnglish, .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery,
+                     .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge])
         expectEqual(ActivityCatalog.defaultOnKinds.count, 10)
         expectEqual(ActivityCatalog.stubKinds, [])
         // Deterministic: same seed → same kind; covering seeds hit every default-on kind (D7:

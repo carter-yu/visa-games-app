@@ -27,6 +27,20 @@ public enum CantoneseSpeech {
         if key.hasPrefix("catBalance.") {
             spoken = spoken.replacingOccurrences(of: "重", with: "緟")
         }
+        // 揀片睇 / 未有片睇 (Carter, 2026-12-21): Sinji reads 片 (video clip) as pin3, a level mid tone, not the
+        // rising pin2 (gaan2 pin2 tai2). Recorded on the Mac mini with Sinji and measured with Praat, 覑 reads as a
+        // rise and keeps the aspirated p, and Carter confirmed 「揀覑睇！」 (clip q01) sounds right. These two keys
+        // only: any other 片 keeps its reading. Screen text keeps 片.
+        if key == "play.pickVideo" || key == "play.emptyAllowlist" {
+            spoken = spoken.replacingOccurrences(of: "片", with: "覑")
+        }
+        // 椰子糖 (Carter, 2026-12-21): the name takes the colloquial changed tone tong2 (as 倘 / 躺 / 淌), not the
+        // citation tone tong4 that Sinji reads. Recorded on the Mac mini with Sinji and measured with Praat,
+        // 「椰子倘」 dips and then rises (tong2); 倘, 躺 and 淌 sound the same. Keys `gardenMaze.*` and, since the
+        // sticker puzzle cards (Slice 1), `stickerPuzzle.*` only. Screen text keeps 椰子糖.
+        if key.hasPrefix("gardenMaze.") || key.hasPrefix("stickerPuzzle.") {
+            spoken = spoken.replacingOccurrences(of: "椰子糖", with: "椰子倘")
+        }
         return spoken
     }
 }

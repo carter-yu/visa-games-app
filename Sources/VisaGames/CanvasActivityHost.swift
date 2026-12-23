@@ -114,6 +114,10 @@ struct CanvasActivityHost: View {
             case .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
                  .catBalanceAddEnglish:
                 catBalance
+            case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
+                gardenMaze
+            case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge:
+                stickerPuzzle
             case .none:
                 EmptyView()
             }
@@ -440,6 +444,45 @@ struct CanvasActivityHost: View {
                 onEndDrag: { model.catBalanceEndDrag(at: $0) },
                 onCancelDrag: { model.catBalanceCancelDrag() },
                 onConfirm: { model.catBalanceConfirm() }
+            )
+        }
+    }
+
+    /// 椰子糖車車迷宮 (ADR 0027): the three cards' one board, `GardenMazeBoardView`. The view drives the lane's board
+    /// on a local copy and hands it over; the model says the lines and finishes the round. No hint button, no Think Pause
+    /// (practice only).
+    @ViewBuilder
+    private var gardenMaze: some View {
+        if let board = model.currentGardenMazeBoard {
+            GardenMazeBoardView(
+                board: board,
+                ticketStars: usingPlaytest ? 1 : (model.selectedStars ?? 1),
+                pendingMinutes: pendingMinutes,
+                roundStart: model.gardenMazeRoundStart,
+                locked: justCompleted || board.isComplete || !model.gardenMazeInputOpen,
+                now: model.now.timeIntervalSinceReferenceDate,
+                onSpeak: { speakPrompt() },
+                onCommit: { model.gardenMazeCommit($0) },
+                onWait: { model.gardenMazeWaitHint(on: $0) }
+            )
+        }
+    }
+
+    /// 椰子糖貼紙拼圖: the three cards' one board, `StickerPuzzleBoardView`. The view runs drags, drops and peeks on a
+    /// local copy and hands the board over; the model says the lines and finishes the round. Drag only; no hint button,
+    /// no Think Pause (practice only).
+    @ViewBuilder
+    private var stickerPuzzle: some View {
+        if let board = model.currentStickerPuzzleBoard {
+            StickerPuzzleBoardView(
+                board: board,
+                ticketStars: usingPlaytest ? 1 : (model.selectedStars ?? 1),
+                pendingMinutes: pendingMinutes,
+                roundStart: model.stickerPuzzleRoundStart,
+                locked: justCompleted || board.isComplete || !model.stickerPuzzleInputOpen,
+                now: model.now.timeIntervalSinceReferenceDate,
+                onSpeak: { speakPrompt() },
+                onCommit: { model.stickerPuzzleCommit($0) }
             )
         }
     }

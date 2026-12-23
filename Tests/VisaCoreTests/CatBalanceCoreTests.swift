@@ -12,11 +12,14 @@ final class CatBalanceCoreTests {
     // MARK: Registration (D1, D2, §7)
 
     func testSixKindsAreRegisteredOffGatedAndPractice() {
-        // Raw IDs are persisted (records, settings, star assignment): appended after traceOrientedLines, never moved.
-        expectEqual(Array(ActivityKind.allCases.suffix(7).map(\.rawValue)),
+        // Raw IDs are persisted (records, settings, star assignment): appended after traceOrientedLines, never moved;
+        // 椰子糖車車迷宮's three cards (ADR 0027, UAT round 1), then 椰子糖貼紙拼圖's three (Slice 1), are the kinds after them.
+        expectEqual(Array(ActivityKind.allCases.dropLast(6).suffix(7).map(\.rawValue)),
                     ["traceOrientedLines", "catBalanceCats", "catBalanceNumber", "catBalanceAdd", "catBalanceCatsEnglish",
                      "catBalanceNumberEnglish", "catBalanceAddEnglish"])
-        expectEqual(ActivityKind.allCases.count, 38)
+        expectEqual(Array(ActivityKind.allCases.dropLast(3).suffix(3)), [.gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery])
+        expectEqual(Array(ActivityKind.allCases.suffix(3)), [.stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge])
+        expectEqual(ActivityKind.allCases.count, 44)
         // The family: base game, language, twin and the pinned level (the star only sets the visa minutes).
         for (cantonese, english) in zip(Self.cantonese, Self.english) {
             for kind in [cantonese, english] {
@@ -44,7 +47,12 @@ final class CatBalanceCoreTests {
         let playable = ActivityCatalog.playableKinds
         guard let after = playable.firstIndex(of: .tapCountPickEnglish) else { preconditionFailure("tapCountPickEnglish") }
         expectEqual(Array(playable[(after + 1)...(after + 6)]), Self.all)
-        expectEqual(Array(ActivityCatalog.defaultOffKinds.suffix(6)), Self.all)
+        // 椰子糖車車迷宮's three cards (ADR 0027, UAT round 1), then 椰子糖貼紙拼圖's three, are the default-off kinds after them.
+        expectEqual(Array(ActivityCatalog.defaultOffKinds.dropLast(6).suffix(6)), Self.all)
+        expectEqual(Array(ActivityCatalog.defaultOffKinds.dropLast(3).suffix(3)),
+                    [.gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery])
+        expectEqual(Array(ActivityCatalog.defaultOffKinds.suffix(3)),
+                    [.stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge])
         let fresh = MissionGameAssignment.defaults
         for kind in Self.all {
             expectFalse(ActivityCatalog.defaultOnKinds.contains(kind), kind.rawValue)
