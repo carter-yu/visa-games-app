@@ -332,6 +332,169 @@ final class StickerPuzzleBoardTests {
         expectEqual(instant?.facetLineOpacity, StickerPuzzleCoach.facetLineOpacity)
         print("  sticker coach: the finished picture — numbers and grey cut lines fade over 0.6 s while faint white facet lines (35%) fade in (Carter: kept, like a sticker book; off with 貼紙設定), the cheer at 0.6 s, alive until 2.2 s, finished at 3.2 s; Reduce Motion jumps to the end state")
     }
+
+    /// A finished three-piece board (completed at 0) and its celebration at `t`.
+    private func finished(_ t: Double, reduceMotion: Bool = false) -> StickerCelebration? {
+        var board = StickerPuzzleBoard(question: S.rowQuestion())
+        for piece in 0..<3 { board.drop(piece: piece, centroidAt: board.question.slotCentroid(piece), now: 0) }
+        return StickerPuzzleCoach.celebration(board, now: t, reduceMotion: reduceMotion)
+    }
+
+    /// Slice 3 (design §5.6, §5.8): the headlights glow in two soft pulses while the picture is alive; the horn's beep beep
+    /// lands at 0.7 and 1.0 s only for a scene that honks and only with a horn clip (no built-in horn); 椰子糖's photo
+    /// sticker hops into the emptied tray from the board's side, hops twice and waves, then rests; Reduce Motion stills all.
+    func testCelebrationGlowHornAndMascot() {
+        // The horn: after the ta-da at 0.6 s, so 0.7 and 1.0 s from the last snap; nothing without a clip or a honking scene.
+        let delays = StickerPuzzleCoach.hornDelays(sceneHorn: true, clipShips: true)
+        expectEqual(delays.count, 2)
+        for (delay, at) in zip(delays, [0.7, 1.0]) {
+            expectEqual(StickerPuzzleCoach.cheerAtSeconds + delay, at, accuracy: 1e-12)
+        }
+        expectEqual(StickerPuzzleCoach.hornDelays(sceneHorn: true, clipShips: false), [])
+        expectEqual(StickerPuzzleCoach.hornDelays(sceneHorn: false, clipShips: true), [])
+        // Two pulses: dark before the cheer, at its start, between the pulses and at the end; bright at 1/4 and 3/4.
+        func glow(_ t: Double, reduce: Bool = false) -> Double { StickerPuzzleCoach.headlightGlow(finished(t, reduceMotion: reduce), reduceMotion: reduce) }
+        let span = StickerPuzzleCoach.aliveUntilSeconds - StickerPuzzleCoach.cheerAtSeconds
+        let at = { (alive: Double) in StickerPuzzleCoach.cheerAtSeconds + span * alive }
+        expectEqual(glow(0.3), 0)
+        expectEqual(glow(at(0)), 0)
+        expectEqual(glow(at(0.25)), 1, accuracy: 1e-9)
+        expectEqual(glow(at(0.5)), 0, accuracy: 1e-9)
+        expectEqual(glow(at(0.75)), 1, accuracy: 1e-9)
+        expectEqual(glow(at(1)), 0)
+        expectEqual(glow(at(0.25), reduce: true), 0, "Reduce Motion: no pulsing")
+        expectEqual(StickerPuzzleCoach.headlightGlow(nil, reduceMotion: false), 0)
+        var peaks = 0, previous = 0.0, rising = false
+        for step in 1..<200 {
+            let value = glow(at(Double(step) / 200))
+            expectTrue(value >= 0 && value <= 1)
+            if value < previous, rising { peaks += 1 }
+            rising = value > previous
+            previous = value
+        }
+        expectEqual(peaks, 2, "two pulses")
+        // 椰子糖: hidden before the cheer; enters from the board's side in an arc (never below her spot), fully shown after
+        // 0.105 s; two hops and a wave that starts and ends level; at rest from 2.2 s; Reduce Motion at rest at once.
+        expectEqual(StickerPuzzleCoach.mascotPose(finished(0.5), reduceMotion: false), .hidden)
+        expectEqual(StickerPuzzleCoach.mascotPose(nil, reduceMotion: false), .hidden)
+        let enter = StickerPuzzleCoach.mascotPose(finished(StickerPuzzleCoach.cheerAtSeconds), reduceMotion: false)
+        expectEqual(enter.dx, -StickerPuzzleCoach.mascotEntryReach)
+        expectEqual(enter.opacity, 0)
+        let midEntry = StickerPuzzleCoach.mascotPose(finished(StickerPuzzleCoach.cheerAtSeconds + 0.175), reduceMotion: false)
+        expectEqual(midEntry.lift, StickerPuzzleCoach.mascotEntryHeight, accuracy: 1e-9)
+        expectTrue(midEntry.dx < 0 && midEntry.dx > -StickerPuzzleCoach.mascotEntryReach && midEntry.opacity == 1)
+        let landed = StickerPuzzleCoach.mascotPose(finished(StickerPuzzleCoach.cheerAtSeconds + StickerPuzzleCoach.mascotEntrySeconds),
+                                                   reduceMotion: false)
+        expectEqual(landed.dx, 0, accuracy: 1e-9)
+        expectEqual(landed.lift, 0, accuracy: 1e-9)
+        expectEqual(landed.tilt, 0, accuracy: 1e-9)
+        var hops = 0, maxTilt = 0.0, lastLift = 0.0, up = false
+        var t = StickerPuzzleCoach.cheerAtSeconds
+        while t < StickerPuzzleCoach.aliveUntilSeconds {
+            let pose = StickerPuzzleCoach.mascotPose(finished(t), reduceMotion: false)
+            expectTrue(pose.lift >= 0 && pose.lift <= StickerPuzzleCoach.mascotEntryHeight + 1e-9, "never below her spot")
+            expectTrue(pose.dx <= 0 && pose.dx >= -StickerPuzzleCoach.mascotEntryReach)
+            if t >= StickerPuzzleCoach.cheerAtSeconds + StickerPuzzleCoach.mascotEntrySeconds {
+                maxTilt = max(maxTilt, abs(pose.tilt))
+                if pose.lift < lastLift, up { hops += 1 }
+                up = pose.lift > lastLift
+                lastLift = pose.lift
+            }
+            t += 0.005
+        }
+        expectEqual(hops, 2, "two hops in the tray")
+        expectTrue(maxTilt > 0.05 && maxTilt <= StickerPuzzleCoach.mascotWaveTilt, "a gentle wave (\(maxTilt) rad)")
+        expectEqual(StickerPuzzleCoach.mascotPose(finished(StickerPuzzleCoach.aliveUntilSeconds), reduceMotion: false), .rest)
+        expectEqual(StickerPuzzleCoach.mascotPose(finished(3), reduceMotion: false), .rest)
+        expectEqual(StickerPuzzleCoach.mascotPose(finished(StickerPuzzleCoach.cheerAtSeconds, reduceMotion: true), reduceMotion: true), .rest)
+        print("  sticker coach: the picture comes alive — headlights glow in 2 soft pulses (0.6–2.2 s, none with Reduce Motion); the horn's beep beep at 0.7 and 1.0 s only for a honking scene with a horn clip (none ships: no horn); 椰子糖 hops into the tray from \(Int(StickerPuzzleCoach.mascotEntryReach))u toward the board in 0.35 s, hops twice and waves (≤ \(StickerPuzzleCoach.mascotWaveTilt) rad), then rests; Reduce Motion: at rest")
+    }
+
+    /// Slice 3 (design §5.8): with a background plate the finished subject drives 40u toward `driveOff` and springs back
+    /// (8% past its place) to rest; without one the outline squashes, hops 3% of its height and lands, its width moving
+    /// against its height, wheels never below the ground. Petals drift by day and at sunset; little stars twinkle at
+    /// twilight and night and stay till the stamp. Nothing moves before the cheer, after 2.2 s or with Reduce Motion.
+    func testFinishedSubjectDrivesOverAPlateOrSquashHops() {
+        let k = StickerPuzzleLayout.boardScale
+        let height = 700.0
+        let span = StickerPuzzleCoach.aliveUntilSeconds - StickerPuzzleCoach.cheerAtSeconds
+        func pose(_ alive: Double, _ motion: StickerSubjectMotion, reduce: Bool = false) -> StickerSubjectPose {
+            StickerPuzzleCoach.subjectPose(finished(StickerPuzzleCoach.cheerAtSeconds + span * alive, reduceMotion: reduce),
+                                           motion: motion, height: height, reduceMotion: reduce)
+        }
+        // The drive: out to 40u (stage) at 40% of the alive phase, 8% past its place on the way back, at rest by the end.
+        for direction in StickerDriveOff.allCases {
+            let sign: Double = direction == .left ? -1 : 1
+            let reach = StickerPuzzleCoach.driveDistance / k
+            expectEqual(pose(0.4, .drive(direction)).offsetX, sign * reach, accuracy: 1e-9)
+            expectEqual(pose(0.75, .drive(direction)).offsetX, -sign * reach * StickerPuzzleCoach.driveOvershoot, accuracy: 1e-9)
+            var farthest = 0.0, previous = 0.0
+            for step in 1..<400 {
+                let p = pose(Double(step) / 400, .drive(direction))
+                expectTrue(p.lift == 0 && p.scaleX == 1 && p.scaleY == 1, "a drive never lifts or scales")
+                expectTrue(abs(p.offsetX - previous) < reach * 0.02, "no jump at step \(step)")
+                expectTrue(p.offsetX * sign >= -reach * StickerPuzzleCoach.driveOvershoot - 1e-9)
+                farthest = max(farthest, p.offsetX * sign)
+                previous = p.offsetX
+            }
+            expectEqual(farthest, reach, accuracy: 1e-6)
+            expectTrue(pose(1, .drive(direction)).isAtRest)
+        }
+        // The squash-hop: 3% either way, the width against the height, up to 3% of the outline's height, settled by 80%.
+        let squash = pose(0.15, .squashHop)
+        expectEqual(squash.scaleY, 1 - StickerPuzzleCoach.squashShare, accuracy: 1e-9)
+        expectEqual(squash.scaleX, 1 + StickerPuzzleCoach.squashShare, accuracy: 1e-9)
+        expectEqual(squash.lift, 0, accuracy: 1e-9)
+        let apex = pose(0.385, .squashHop)
+        expectEqual(apex.lift, StickerPuzzleCoach.hopShare * height, accuracy: 1e-9)
+        expectEqual(apex.scaleY, 1, accuracy: 1e-9)
+        expectEqual(pose(0.62, .squashHop).scaleY, 1 - StickerPuzzleCoach.squashShare, accuracy: 1e-9)
+        var previous = StickerSubjectPose.rest
+        for step in 1..<400 {
+            let p = pose(Double(step) / 400, .squashHop)
+            expectTrue(p.offsetX == 0 && p.lift >= 0 && p.lift <= StickerPuzzleCoach.hopShare * height + 1e-9)
+            expectTrue(p.scaleY >= 1 - StickerPuzzleCoach.squashShare - 1e-12 && p.scaleY <= 1 + StickerPuzzleCoach.squashShare + 1e-12)
+            expectEqual(p.scaleX + p.scaleY, 2, accuracy: 1e-12)
+            expectTrue(abs(p.scaleY - previous.scaleY) < 0.004 && abs(p.lift - previous.lift) < 0.04 * height * StickerPuzzleCoach.hopShare,
+                       "smooth at step \(step)")
+            previous = p
+        }
+        expectTrue(pose(0.85, .squashHop).isAtRest && pose(0.95, .squashHop).isAtRest)
+        // Nothing moves before the cheer, once the picture has come alive, or with Reduce Motion.
+        for motion in [StickerSubjectMotion.squashHop, .drive(.left)] {
+            expectTrue(StickerPuzzleCoach.subjectPose(finished(0.5), motion: motion, height: height, reduceMotion: false).isAtRest)
+            expectTrue(StickerPuzzleCoach.subjectPose(finished(2.5), motion: motion, height: height, reduceMotion: false).isAtRest)
+            expectTrue(pose(0.3, motion, reduce: true).isAtRest)
+            expectTrue(StickerPuzzleCoach.subjectPose(nil, motion: motion, height: height, reduceMotion: false).isAtRest)
+        }
+        // Petals by day and at sunset (only while alive, drifting down, none with Reduce Motion); stars at twilight and
+        // night (from the cheer to the stamp, still with Reduce Motion).
+        let box = StickerRect(minX: 200, minY: 100, maxX: 1400, maxY: 850)
+        func particles(_ t: Double, _ light: StickerSceneLighting, reduce: Bool = false) -> [StickerParticle] {
+            StickerPuzzleCoach.particles(finished(t, reduceMotion: reduce), safeBox: box, lighting: light, reduceMotion: reduce)
+        }
+        for light in StickerSceneLighting.allCases {
+            expectEqual(particles(0.5, light), [], "\(light): nothing before the cheer")
+            let alive = particles(1.4, light)
+            expectFalse(alive.isEmpty)
+            expectTrue(alive.count <= StickerPuzzleCoach.particleCount)
+            expectTrue(alive.allSatisfy { $0.isStar == light.showsStars && $0.opacity > 0 && $0.opacity <= 1 && $0.size > 0 })
+            expectEqual(alive, particles(1.4, light), "deterministic")
+            if light.showsStars {
+                expectEqual(particles(3, light).count, StickerPuzzleCoach.particleCount, "stars stay till the stamp")
+                expectEqual(particles(0.6, light, reduce: true).count, StickerPuzzleCoach.particleCount, "still stars with Reduce Motion")
+                expectTrue(alive.allSatisfy { abs($0.centre.x - box.centre.x) <= box.width * 0.53 && abs($0.centre.y - box.centre.y) <= box.height * 0.57 })
+            } else {
+                expectEqual(particles(2.3, light), [], "petals only while alive")
+                expectEqual(particles(1.4, light, reduce: true), [], "no petals with Reduce Motion")
+                let later = particles(1.6, light)
+                let common = min(alive.count, later.count)
+                expectTrue(common > 0 && zip(alive.prefix(common), later.prefix(common)).allSatisfy { $1.centre.y > $0.centre.y },
+                           "petals drift down")
+            }
+        }
+        print("  sticker coach: with a plate the subject drives \(Int(StickerPuzzleCoach.driveDistance))u toward driveOff and springs back 8% to rest; without one it squashes 3%, hops 3% of its height (\(Int(StickerPuzzleCoach.hopShare * height)) of 700 scene units) and lands, width against height, smooth, at rest by 80%; petals drift by day and at sunset, \(StickerPuzzleCoach.particleCount) little stars at twilight and night stay till the stamp; Reduce Motion: no drive, hop or petals")
+    }
 }
 
 func expectNotNilSticker<T>(_ value: T?, file: StaticString = #file, line: UInt = #line) {

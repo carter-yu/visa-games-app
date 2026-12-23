@@ -82,7 +82,9 @@ private struct StickerPuzzleStageContent: View {
         StickerPuzzleLayout.boardScale * Double(metrics.scale) * Double(max(displayScale, 1))
     }
 
-    private var kit: StickerPuzzleKit { StickerPuzzleArt.kit(for: board.question, pixelsPerUnit: pixelsPerUnit) }
+    private var kit: StickerPuzzleKit {
+        StickerPuzzleArt.kit(for: board.question, pixelsPerUnit: pixelsPerUnit, finished: board.isComplete)
+    }
 
     /// The round's line again after 20 s without a drop or peek, once per quiet stretch; never while a press is down.
     private var idleDue: Bool {
@@ -294,8 +296,10 @@ private struct StickerPuzzleStageContent: View {
                                              start: clock))
             }
             if after.isComplete {
+                // The ta-da with the cheer; the horn only for a scene that honks (and only once a horn clip ships).
+                let horn = StickerPuzzleScenes.scene(for: after.question)?.celebration.horn ?? false
                 DispatchQueue.main.asyncAfter(deadline: .now() + StickerPuzzleCoach.cheerAtSeconds) {
-                    StickerPuzzleSound.shared.celebrate()
+                    StickerPuzzleSound.shared.celebrate(horn: horn)
                 }
             }
         case .wrongSlot(_, let slot):

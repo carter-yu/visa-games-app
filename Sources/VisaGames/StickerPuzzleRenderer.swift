@@ -10,7 +10,8 @@ import VisaCore
 // the screen's own resolution, so a tray sticker is only ever drawn smaller than its space and a placed one matches the
 // board. A missing picture is logged once and every piece is drawn in a pastel colour fixed by its number instead: the
 // numbers stay, so the round still plays to the end. Everything here is worked out once per round and size, so the
-// board's 30 fps layer only draws.
+// board's 30 fps layer only draws. Once the round is finished the whole outline is cut once more as one sticker (the
+// subject that hops, or drives over the variant's background plate when one ships).
 
 /// The scenes, loaded once for the whole app (the deals, the board's pictures and the parent wells): the bundled
 /// `StickerPuzzle/scenes.json`, then `Resources/StickerPuzzle/scenes.json` for `swift run`, else the built-in scenes
@@ -37,7 +38,7 @@ enum StickerPuzzleScenes {
 }
 
 /// A sticker's art: the picture cut to its piece at board scale and device resolution, and where the bitmap sits in the
-/// piece's own frame (scene units about the piece's centroid).
+/// piece's own frame (scene units about the piece's centroid; for the finished subject, about the scene's origin).
 struct StickerSprite {
     let image: CGImage
     let rect: StickerRect
@@ -62,6 +63,12 @@ struct StickerPuzzleKit {
     /// Unit-height glyphs (Baloo 2 ExtraBold) of 1…10, each `numeralAspect(n)` wide; nil draws plain text instead.
     let glyphs: [Int: Path]
     let mascot: NSImage?
+    /// Once the round is finished: the picture cut to the whole outline at board scale, so the subject can hop or drive
+    /// as one sticker (`rect` in scene units about the scene's origin); nil before, or without a picture.
+    let subject: StickerSprite?
+    /// The variant's background plate (the scene without its subject) at the board's resolution; nil when none ships or
+    /// the file is missing.
+    let plate: CGImage?
 
     /// `piece`'s fit in tray cell `cell`.
     func fit(_ piece: Int, cell: Int, card: StickerPuzzleCard) -> StickerTrayFit? {
@@ -90,6 +97,10 @@ enum StickerPuzzleArt {
     private static var roundCutLines: [StickerCutLine] = []
     private static var spriteKey = ""
     private static var spriteTable: [StickerSprite?] = []
+    private static var subjectKey = ""
+    private static var subjectSprite: StickerSprite?
+    private static var plateKey = ""
+    private static var plateImage: CGImage?
     private static var glyphTable: [Int: Path]?
     /// The parent wells' rounds (one per card), worked out once.
     private static var references: [StickerPuzzleCard: StickerPuzzleQuestion] = [:]
@@ -131,7 +142,8 @@ enum StickerPuzzleArt {
         return FileManager.default.fileExists(atPath: local.path) ? local : nil
     }
 
-    private static func load(_ name: String, maxPixels: Int?) -> CGImage? {
+    private static func load(_ name: String, maxPixels: Int?,
+                             missing: String = "pastel pieces instead; the round still plays") -> CGImage? {
         var image: CGImage?
         if let url = url(name), let source = CGImageSourceCreateWithURL(url as CFURL, nil) {
             if let maxPixels {
@@ -146,15 +158,29 @@ enum StickerPuzzleArt {
         }
         if image == nil, !missingLogged.contains(name) {
             missingLogged.insert(name)
-            VisaGamesLog.append("stickerPuzzle image missing — \(name) (pastel pieces instead; the round still plays)")
+            VisaGamesLog.append("stickerPuzzle image missing — \(name) (\(missing))")
         }
         return image
     }
 
     // MARK: The round's kit
 
-    /// Everything the moving layer needs for `question` at `pixelsPerUnit` device pixels per scene unit.
-    static func kit(for question: StickerPuzzleQuestion, pixelsPerUnit: Double) -> StickerPuzzleKit {
+    /// The round's background plate at the board's resolution, decoded once per round and size; nil when the variant
+    /// names none or the file is missing (logged once): the finished subject then squash-hops instead of driving.
+    static func plate(for question: StickerPuzzleQuestion, pixelsPerUnit: Double) -> CGImage? {
+        guard let name = StickerPuzzleScenes.variant(for: question)?.plate else { return nil }
+        let pixels = max(Int((StickerScene.width * pixelsPerUnit).rounded(.up)), 1)
+        let key = "\(name)|\(pixels)"
+        if key != plateKey {
+            plateKey = key
+            plateImage = load(name, maxPixels: pixels, missing: "the finished picture hops instead of driving")
+        }
+        return plateImage
+    }
+
+    /// Everything the moving layer needs for `question` at `pixelsPerUnit` device pixels per scene unit; `finished` adds
+    /// the subject cut as one sticker and the plate for the celebration.
+    static func kit(for question: StickerPuzzleQuestion, pixelsPerUnit: Double, finished: Bool) -> StickerPuzzleKit {
         let round = "\(question.round)|\(question.itemID)"
         if round != roundKey {
             roundKey = round
@@ -173,8 +199,25 @@ enum StickerPuzzleArt {
                 sprite($0, of: question, picture: picture, pixelsPerUnit: pixelsPerUnit)
             }
         }
+        var subject: StickerSprite?
+        var plate: CGImage?
+        if finished {
+            if sprites != subjectKey {
+                subjectKey = sprites
+                subjectSprite = picture.flatMap {
+                    cutOut(question.partition.silhouette, about: StickerPoint(x: 0, y: 0), picture: $0, pastel: 0xF7F5F0,
+                           pixelsPerUnit: pixelsPerUnit)
+                }
+            }
+            subject = subjectSprite
+            plate = self.plate(for: question, pixelsPerUnit: pixelsPerUnit)
+        } else if subjectSprite != nil {
+            // A new round: the last finished picture's subject is not kept (about 8 MB at 4K).
+            subjectSprite = nil
+            subjectKey = ""
+        }
         return StickerPuzzleKit(sprites: spriteTable, fits: roundFits, cutLines: roundCutLines, glyphs: glyphs(),
-                                mascot: CatBalanceArt.images.mascot)
+                                mascot: CatBalanceArt.images.mascot, subject: subject, plate: plate)
     }
 
     /// Each card's fixed reference round (the parent wells), worked out once.
@@ -210,13 +253,20 @@ enum StickerPuzzleArt {
         return table
     }
 
-    /// The picture cut to `piece` at board scale (§4.4): a bitmap whose pixels are the board's pixels, with a pixel of
-    /// margin so the antialiased edge is never cut; a pastel fill when there is no picture.
+    /// The picture cut to `piece` at board scale (§4.4); a pastel fill when there is no picture.
     private static func sprite(_ piece: Int, of question: StickerPuzzleQuestion, picture: CGImage?,
                                pixelsPerUnit: Double) -> StickerSprite? {
-        guard question.partition.pieces.indices.contains(piece), pixelsPerUnit > 0 else { return nil }
+        guard question.partition.pieces.indices.contains(piece) else { return nil }
         let polygon = question.slotPolygon(piece)
-        let centroid = polygon.centroid
+        return cutOut(polygon, about: polygon.centroid, picture: picture,
+                      pastel: StickerPuzzleDrawing.pastel(question.numbers[piece]), pixelsPerUnit: pixelsPerUnit)
+    }
+
+    /// The picture (or `pastel`) cut to `polygon` at board scale: a bitmap whose pixels are the board's pixels, with a pixel
+    /// of margin so the antialiased edge is never cut; its `rect` in scene units about `centre`.
+    private static func cutOut(_ polygon: StickerPolygon, about centre: StickerPoint, picture: CGImage?, pastel: UInt32,
+                               pixelsPerUnit: Double) -> StickerSprite? {
+        guard pixelsPerUnit > 0 else { return nil }
         let bounds = polygon.bounds
         let margin = 1 / pixelsPerUnit
         let minX = bounds.minX - margin, minY = bounds.minY - margin
@@ -241,14 +291,14 @@ enum StickerPuzzleArt {
             context.draw(picture, in: CGRect(x: 0, y: 0, width: StickerScene.width, height: StickerScene.height))
             context.restoreGState()
         } else {
-            let rgb = DesignTokens.rgb(StickerPuzzleDrawing.pastel(question.numbers[piece]))
+            let rgb = DesignTokens.rgb(pastel)
             context.setFillColor(CGColor(red: CGFloat(rgb.red), green: CGFloat(rgb.green), blue: CGFloat(rgb.blue), alpha: 1))
             context.fill(CGRect(x: minX, y: minY, width: Double(width) / pixelsPerUnit, height: Double(height) / pixelsPerUnit))
         }
         guard let image = context.makeImage() else { return nil }
-        let rect = StickerRect(minX: minX - centroid.x, minY: minY - centroid.y,
-                               maxX: minX - centroid.x + Double(width) / pixelsPerUnit,
-                               maxY: minY - centroid.y + Double(height) / pixelsPerUnit)
+        let rect = StickerRect(minX: minX - centre.x, minY: minY - centre.y,
+                               maxX: minX - centre.x + Double(width) / pixelsPerUnit,
+                               maxY: minY - centre.y + Double(height) / pixelsPerUnit)
         return StickerSprite(image: image, rect: rect)
     }
 

@@ -3,8 +3,10 @@
 Date: 2026-12-24
 Status: Slice 0 (VisaCore engine) and Slice 1 (the three cards wired into the app, `raceCar` and `fireEngine` in three
 variants each) implemented on `main` via PR #61 (merge `3075903`; Carter's release bump 0.45.0 / 106 in `103dbc5`). This
-ADR records the decision after the fact (Slice 2, with the phase 0 kiosk checklist rows). Slice 3 (scenes 3–10, celebration
-polish, the release catalog test) is open. Mac mini + TV + Wacom validation pending.
+ADR records the decision after the fact (Slice 2, with the phase 0 kiosk checklist rows). Slice 3 on
+`feat/yeyetong-sticker-slice23`: celebration polish, the release catalog gate test and draft outlines for scenes 3–10; the
+24 pictures of scenes 3–10, every background plate and the five effect clips are not made, so the release catalog still
+holds the two first-look scenes and the gate is pending. Mac mini + TV + Wacom validation pending.
 
 ## Context
 
@@ -97,9 +99,13 @@ Over 0.6 s the numbers and the grey cut lines fade out while faint white facet l
 are queued after the last number line; at 0.6 s the cheer shows in a pill at the board's foot and the ta-da plays. From 0.6
 to 2.2 s the picture comes alive (design §5.8): headlight glows pulse twice at the scene's `celebration.headlights`, the horn
 beeps at 0.7 and 1.0 s when a horn clip ships, sparkles twinkle round the scene (little stars at night), and 椰子糖's photo
-sticker hops in the emptied tray and waves (tilt and lift only, the photo never distorted). Decided but not in Slice 1: with
-a background plate the subject drives 40u along `driveOff` and springs back; without one the outline does a 3% squash-hop.
-Reduce Motion shows everything at rest.
+sticker hops into the emptied tray from the board's side, hops twice and waves (tilt and lift only, the photo never
+distorted). Since Slice 3 the subject (the picture cut to the outline as one sticker, under the facet lines, which move
+with it) comes alive too: with a background plate it drives 40u along `driveOff` and springs back 8% past its place; without
+one it squashes 3%, hops 3% of the outline's height and lands, over the cream page. No plate ships, so every finished
+picture squash-hops. Petals drift by day and at sunset; little stars twinkle at twilight and night and stay until the
+stamp. Every shape of that time is a pure function in `StickerPuzzleCoach` (polynomials only, tested on the box). Reduce
+Motion shows everything at rest: no pulse, hop, drive or petals; still stars.
 
 ### Scenes, variants and variety (decision 3)
 
@@ -177,7 +183,7 @@ are not to be replaced.
 | Slice 0 | VisaCore engine: geometry, partition, polylabel, tray fit, drag math, catalog (fixture + built-in), shuffle bag, board, coach, settings, copy; seven test groups. | unchanged (0.44.2 / 105) |
 | Slice 1 | The three cards registered and wired: AppModel lanes (child ticket, 試玩, finish hold), board view, renderer, drawing, sounds, 貼紙設定, the parent cards' wells, the 椰子倘 rule; `raceCar` and `fireEngine` with day / sunset / night pictures. Merged via PR #61. | 0.45.0 / 106 (Carter's bump, `103dbc5`) |
 | Slice 2 | This ADR and four phase 0 kiosk checklist rows (design §1.7, procedures from the §6.5 UAT). | unchanged |
-| Slice 3 | Scenes 3–10 (`redTaxi`, `doubleDecker`, `towTruck`, `iceCreamVan`, `excavator`, `policeCar`, `camperVan`, `recyclingTruck`) and their variants, celebration polish, the release catalog test (8–10 scenes, pairwise IoU ≤ 0.82). | Carter assigns |
+| Slice 3 | Done on `feat/yeyetong-sticker-slice23`: the celebration polish above, the horn gated on the scene's `horn` and a clip, the release catalog test (`testBundledCatalogLoadsAndValidates`, and `testReleaseCatalogHasEightToTenDistinctScenes`, which validates the ten outlines together and reports the gate pending while scenes await pictures), and draft outlines with fallback seeds for `redTaxi`, `doubleDecker`, `towTruck`, `iceCreamVan`, `excavator`, `policeCar`, `camperVan` and `recyclingTruck` (`Tests/VisaCoreTests/Fixtures/sticker-puzzle/scenes-awaiting-art.json`, never bundled). Not done: their 24 pictures (no image pipeline that matches the approved style was available; no placeholder pictures ship), the background plates and the effect clips. | Carter assigns |
 
 ## Consequences
 
@@ -186,5 +192,7 @@ are not to be replaced.
 - Oracles that list kinds changed once in Slice 1: 44 kinds, 21 ticket families (11 absent from the default pool), 26
   pen-board headers, 24 special prompt routes per lane (`speakStickerPuzzlePrompt(playtest:)`).
 - The release catalog holds the two first-look scenes until the other eight have pictures; the bag rotates whatever ships.
+  A scene joins `scenes.json` only with its three pictures and an outline traced from them (the drafts are briefs, not
+  the art's outline); the release gate test fails if a draft's pictures appear while it is still a draft.
 - Version 0.45.0 / 106 (MINOR: new capability). Install for UAT only after Carter's OK; the phase 0 checklist rows are
   pending Mac mini UAT.

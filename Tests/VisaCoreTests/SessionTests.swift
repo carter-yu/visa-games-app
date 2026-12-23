@@ -350,7 +350,9 @@ struct TestRunner {
         try stickerCatalog.testCatalogLoadsOneToTenScenesWithUpToThreeVariants()
         try stickerCatalog.testCorruptCatalogFallsBackToTheBuiltInScene()
         stickerCatalog.testSilhouetteRulesRejectBadOutlines()
-        try stickerCatalog.testBundledScenesFileMatchesTheBuiltInScenesAndShipsItsPictures()
+        try stickerCatalog.testBundledCatalogLoadsAndValidates()
+        try stickerCatalog.testReleaseCatalogHasEightToTenDistinctScenes()
+        try stickerCatalog.testScenesAwaitingArtCutValidlyAtEveryCardAndStar()
         let stickerVariety = StickerPuzzleVarietyTests()
         stickerVariety.testBagDealsEverySceneBeforeAnyComesBack()
         stickerVariety.testVariantsRotatePerScene()
@@ -369,6 +371,8 @@ struct TestRunner {
         stickerBoard.testFactsAndResultFields()
         stickerBoard.testCoachTimings()
         stickerBoard.testCelebrationKeepsFaintFacetLines()
+        stickerBoard.testCelebrationGlowHornAndMascot()
+        stickerBoard.testFinishedSubjectDrivesOverAPlateOrSquashHops()
         let stickerCore = StickerPuzzleCoreTests()
         stickerCore.testLaddersCountsAndWatermarks()
         try stickerCore.testSettingsDefaultsAndStoreReadFieldByField()
@@ -1133,6 +1137,6 @@ struct TestRunner {
         let macPDF = ""
         #endif
 
-        print("PASS: 5 garden-maze-graph + 10 garden-maze-walker + 4 garden-maze-pack + 4 garden-maze-core + 3 garden-maze-coach + 5 garden-maze-batch2 + 7 garden-maze-variety + 5 garden-maze-wiring + 9 sticker-geometry + 10 sticker-partition + 8 sticker-label-tray + 5 sticker-catalog + 6 sticker-variety + 10 sticker-board + 5 sticker-core + 5 sticker-wiring + 6 cantonese-pronunciation + 7 prompt-dispatch + 7 cat-balance-core + 10 cat-balance-board + 4 cat-balance-layout + 4 cat-balance-wiring + 1 oriented-line-regression + 6 oriented-line-core + 14 oriented-line-engine + 3 oriented-line-weekly + 4 oriented-line-wiring + 11 pattern-sort + 9 pattern-sort-round + 6 odd-one-out + 11 session + 10 reward-ledger + 8 reward-persistence + 6 theme-preference + 18 scoped-playback + 19 activity + 4 activity-card + 10 mission-game-assignment + 8 ticket-family + 9 canvas + 4 voice + 7 narration-volume + 4 pen-spark + 13 ux-p2-p3 + 8 wrong-answer-policy + 20 performance-log + 19 performance-review + 6 weekly-metrics + 9 weekly-ranking + 8 weekly-text + 9 weekly-report-html + 12 weekly-report-pdf + 8 provider-blocked + 2 save-failure + 21 question-generator + 5 actor-isolation + 3 kiosk-presentation + 17 line-match + 12 guided-line-match + 20 shape-trace + 25 tap-count + 8 tap-count-guide + 7 stroke-order + 10 latin-glyph + 10 hanzi-glyph + 11 hanzi-tap + 6 hanzi-find + 11 hanzi-write + 18 hanzi-parent + 10 letter-deal + 35 letter-picker + 26 parent-scroll + 3 parent-layout + 3 tap-letter-board + 12 parent-youtube + 9 status-clock + 8 status-chip + 3 status-watch" + macPDF + " checks")
+        print("PASS: 5 garden-maze-graph + 10 garden-maze-walker + 4 garden-maze-pack + 4 garden-maze-core + 3 garden-maze-coach + 5 garden-maze-batch2 + 7 garden-maze-variety + 5 garden-maze-wiring + 9 sticker-geometry + 10 sticker-partition + 8 sticker-label-tray + 7 sticker-catalog + 6 sticker-variety + 12 sticker-board + 5 sticker-core + 5 sticker-wiring + 6 cantonese-pronunciation + 7 prompt-dispatch + 7 cat-balance-core + 10 cat-balance-board + 4 cat-balance-layout + 4 cat-balance-wiring + 1 oriented-line-regression + 6 oriented-line-core + 14 oriented-line-engine + 3 oriented-line-weekly + 4 oriented-line-wiring + 11 pattern-sort + 9 pattern-sort-round + 6 odd-one-out + 11 session + 10 reward-ledger + 8 reward-persistence + 6 theme-preference + 18 scoped-playback + 19 activity + 4 activity-card + 10 mission-game-assignment + 8 ticket-family + 9 canvas + 4 voice + 7 narration-volume + 4 pen-spark + 13 ux-p2-p3 + 8 wrong-answer-policy + 20 performance-log + 19 performance-review + 6 weekly-metrics + 9 weekly-ranking + 8 weekly-text + 9 weekly-report-html + 12 weekly-report-pdf + 8 provider-blocked + 2 save-failure + 21 question-generator + 5 actor-isolation + 3 kiosk-presentation + 17 line-match + 12 guided-line-match + 20 shape-trace + 25 tap-count + 8 tap-count-guide + 7 stroke-order + 10 latin-glyph + 10 hanzi-glyph + 11 hanzi-tap + 6 hanzi-find + 11 hanzi-write + 18 hanzi-parent + 10 letter-deal + 35 letter-picker + 26 parent-scroll + 3 parent-layout + 3 tap-letter-board + 12 parent-youtube + 9 status-clock + 8 status-chip + 3 status-watch" + macPDF + " checks")
     }
 }

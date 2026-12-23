@@ -359,6 +359,27 @@ final class StickerPuzzleWiringTests {
                 && sound.contains("static let shareOfNarration: Float = 0.8") && play.contains("let level = Self.volume")
                 && play.contains("NSSound(named: NSSound.Name(fallback))?.copy() as? NSSound")
                 && sound.contains("func wobble() { play(\"sfx-wobble\", fallback: nil) }") && !sound.contains("Tink")),
+            // Slice 3 (design §5.6, §5.8): the finished picture comes alive with the coach's shapes of time.
+            ("the finished subject squash-hops without a plate and drives over one; it moves under the lines, which move with it",
+             drawing.contains("let motion: StickerSubjectMotion = m.kit.plate != nil ? .drive(scene.celebration.driveOff) : .squashHop")
+                && drawing.contains("StickerPuzzleCoach.subjectPose(finish, motion: motion, height: bounds.height, reduceMotion: m.reduceMotion)")
+                && drawing.contains("        subject(m, in: &g)\n        boardOverlay(m, in: &g)\n")
+                && overlay.contains("if let move = subjectMove(m) { drawn.concatenate(move.transform) }")
+                && drawing.contains("page.fill(outline, with: .color(cream))")),
+            ("two headlight pulses, petals or little stars and 椰子糖's hop into the tray, every shape of time from the coach",
+             drawing.contains("StickerPuzzleCoach.headlightGlow(finish, reduceMotion: m.reduceMotion)")
+                && drawing.contains("StickerPuzzleCoach.particles(finish, safeBox: scene.safeBox, lighting: m.lighting,")
+                && drawing.contains("StickerPuzzleCoach.mascotPose(finish, reduceMotion: m.reduceMotion)")),
+            ("the horn only for a scene that honks and only with a clip (0.7 and 1.0 s)",
+             view.contains("let horn = StickerPuzzleScenes.scene(for: after.question)?.celebration.horn ?? false")
+                && view.contains("StickerPuzzleSound.shared.celebrate(horn: horn)")
+                && sound.contains("for delay in StickerPuzzleCoach.hornDelays(sceneHorn: horn, clipShips: Self.clipURL(\"sfx-horn\") != nil) {")
+                && !sound.contains("[0.1, 0.4]")),
+            ("the plate is the variant's own; a missing one is logged and the subject hops instead; the subject is cut once finished",
+             renderer.contains("guard let name = StickerPuzzleScenes.variant(for: question)?.plate else { return nil }")
+                && renderer.contains("missing: \"the finished picture hops instead of driving\"")
+                && renderer.contains("cutOut(question.partition.silhouette, about: StickerPoint(x: 0, y: 0)")
+                && view.contains("StickerPuzzleArt.kit(for: board.question, pixelsPerUnit: pixelsPerUnit, finished: board.isComplete)")),
             ("no new escape path: no text field, web view, link, menu or app launch",
              !["TextField", "WKWebView", "Link(", "NSWorkspace.shared.open", "openURL", "contextMenu", "NSMenu"].contains { familyFiles.contains($0) }),
             ("speech stays in the model", !familyFiles.contains("guideVoice") && !familyFiles.contains("SystemSpeechPrompt")
@@ -382,7 +403,9 @@ final class StickerPuzzleWiringTests {
             ("an older local copy drawn", [("        if let local, local.isSuccessor(of: view.board) { return local }", "        if let local { return local }")]),
             ("a sticker taken mid-air", [("return isAway(piece, at: clock) ? .nothing : .tray(piece: piece, cell: cell)",
                                           "return .tray(piece: piece, cell: cell)")]),
-            ("a text field", [("            touchLayer\n", "            touchLayer\n            TextField(\"\", text: .constant(\"\"))\n")])
+            ("a text field", [("            touchLayer\n", "            touchLayer\n            TextField(\"\", text: .constant(\"\"))\n")]),
+            ("the horn on every scene", [("let horn = StickerPuzzleScenes.scene(for: after.question)?.celebration.horn ?? false",
+                                          "let horn = true")])
         ]
         for (name, edits) in viewControls {
             expectRejected(name, file: view, edits: edits,
@@ -394,7 +417,10 @@ final class StickerPuzzleWiringTests {
             ("no facet lines on the finished picture", [("let facets = finish?.facetLineOpacity ?? 0", "let facets = 0.0")]),
             ("no waiting stack", [("if question.card.usesWaitingStack { waitingStack(board.tray.queue.count, in: &g) }", "")]),
             ("a held sticker drawn over the parent corner", [("        if let held = m.held { lifted(held, m, in: &air) }\n",
-                                                              "        if let held = m.held { lifted(held, m, in: &g) }\n")])
+                                                              "        if let held = m.held { lifted(held, m, in: &g) }\n")]),
+            ("a drive without a plate", [("m.kit.plate != nil ? .drive(scene.celebration.driveOff) : .squashHop",
+                                          ".drive(scene.celebration.driveOff)")]),
+            ("facet lines left behind while the subject moves", [("if let move = subjectMove(m) { drawn.concatenate(move.transform) }", "")])
         ]
         for (name, edits) in drawingControls {
             expectRejected(name, file: drawing, edits: edits,
@@ -406,7 +432,8 @@ final class StickerPuzzleWiringTests {
             ("the level read once", [("private static var volume: Float { NarrationVolumeStore().load() * shareOfNarration }",
                                       "private static let volume: Float = NarrationVolumeStore().load() * shareOfNarration")]),
             ("the shared named sound turned down", [("NSSound(named: NSSound.Name(fallback))?.copy() as? NSSound", "NSSound(named: NSSound.Name(fallback))")]),
-            ("the wrong-answer sound on a wrong space", [("func wobble() { play(\"sfx-wobble\", fallback: nil) }", "func wobble() { play(\"sfx-wobble\", fallback: \"Tink\") }")])
+            ("the wrong-answer sound on a wrong space", [("func wobble() { play(\"sfx-wobble\", fallback: nil) }", "func wobble() { play(\"sfx-wobble\", fallback: \"Tink\") }")]),
+            ("a horn without a clip", [("clipShips: Self.clipURL(\"sfx-horn\") != nil", "clipShips: true")])
         ]
         for (name, edits) in soundControls {
             expectRejected(name, file: sound, edits: edits,
@@ -415,8 +442,11 @@ final class StickerPuzzleWiringTests {
         expectRejected("a missing picture never logged", file: renderer,
                        edits: [("stickerPuzzle image missing — ", "stickerPuzzle image — ")],
                        contract: { self.boardContract(view: view, drawing: drawing, renderer: $0, sound: sound) })
-        let rejected = viewControls.count + drawingControls.count + soundControls.count + 1
-        print("  sticker wiring: drag only (a press that never moved peeks, a tapped space says its number, only a carried sticker drops, hover only lifts), grip under the pen, the pen and any sticker in the air kept out of the parent corner, a local copy committed at once, nothing taken mid-air; watermark, one path for the placed pieces, numbers on empty spaces, faint facet lines, six stickers with badges and the waiting stack, pastel without a picture; effects at 0.8 × the narration level, read at every play; no escape path; speech stays in the model; \(checks.count) checks, \(rejected) in-memory controls rejected")
+        expectRejected("a missing plate never logged", file: renderer,
+                       edits: [("missing: \"the finished picture hops instead of driving\"", "missing: \"\"")],
+                       contract: { self.boardContract(view: view, drawing: drawing, renderer: $0, sound: sound) })
+        let rejected = viewControls.count + drawingControls.count + soundControls.count + 2
+        print("  sticker wiring: drag only (a press that never moved peeks, a tapped space says its number, only a carried sticker drops, hover only lifts), grip under the pen, the pen and any sticker in the air kept out of the parent corner, a local copy committed at once, nothing taken mid-air; watermark, one path for the placed pieces, numbers on empty spaces, faint facet lines, six stickers with badges and the waiting stack, pastel without a picture; the finished subject squash-hops (drives only over a plate) with its lines, headlights pulse, petals or stars, 椰子糖 hops in, all from the coach; the horn only for a honking scene with a clip; effects at 0.8 × the narration level, read at every play; no escape path; speech stays in the model; \(checks.count) checks, \(rejected) in-memory controls rejected")
     }
 
     // MARK: Three parent cards, 貼紙設定, the bundle
