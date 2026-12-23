@@ -257,8 +257,8 @@ final class OrientedLineWiringTests {
         let settings = try source("Sources/VisaGames/ParentSettingsView.swift")
         expectTrue(ordered("ParentShapeTraceSettingsView(", "ParentOrientedLineSettingsView(", in: settings))
         expectTrue(settings.contains("playtestedOn: model.parentPlaytestLog.playtestedOn(.traceOrientedLines),"))
-        // The live footer (0.44.2 / 105 since the 椰子糖／揀片睇 pronunciation fixes); this card landed in 0.42.0.
-        expectTrue(settings.contains("static let versionLabel = \"Visa Games v0.44.2\""))
+        // The live footer (0.45.0 / 106 since the 椰子糖 sticker puzzle Slice 0–1); this card landed in 0.42.0.
+        expectTrue(settings.contains("static let versionLabel = \"Visa Games v0.45.0\""))
         let panel = try source("Sources/VisaGames/ParentOrientedLineSettingsView.swift")
         expectFalse(panel.contains("TextField") || panel.contains("原本") || panel.contains("classic") || panel.contains("toleranceFollow"))
         for row in ["OrientedLineShapeSetting.allCases", "OrientedLineDirectionSetting.allCases", "TapCountGuidanceLevel.allCases",
