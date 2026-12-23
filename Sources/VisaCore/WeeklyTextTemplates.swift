@@ -708,6 +708,8 @@ public enum WeeklyTextCatalog {
              .catBalanceAddEnglish:
             return WeeklyWords("個天平", "the balance")
         case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery: return WeeklyWords("個迷宮", "the maze")
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge:
+            return WeeklyWords("幅貼紙圖", "the sticker picture")
         }
     }
 

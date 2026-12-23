@@ -278,6 +278,13 @@ struct ParentSettingsView: View {
                     settings: model.gardenMazeSettings,
                     onEnglish: { model.setGardenMazeEnglishCounting($0) }
                 )
+                // 椰子糖貼紙拼圖: 貼紙設定, shared by its three cards, after its neighbour 迷宮設定.
+                ParentStickerPuzzleSettingsView(
+                    settings: model.stickerPuzzleSettings,
+                    onEnglish: { model.setStickerPuzzleEnglishNumbers($0) },
+                    onSlotTap: { model.setStickerPuzzleSlotTapReadsNumber($0) },
+                    onFacetLines: { model.setStickerPuzzleFacetLines($0) }
+                )
                 ParentTapLetterSettingsView(model: model, state: letterState,
                     onShowWriteAssignment: {
                         scrollTrace.event("SCROLL_TO reason=writeAssignment anchor=center")

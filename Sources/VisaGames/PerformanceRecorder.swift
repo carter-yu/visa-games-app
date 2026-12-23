@@ -350,6 +350,15 @@ final class PerformanceRecorder {
         ], actorOverride: .parent)
     }
 
+    /// 貼紙設定 (椰子糖貼紙拼圖, shared by its three cards): its own `stickerPuzzle_` keys (no weekly row reads them in v1,
+    /// like 迷宮設定's): 英文數字, the empty-space tap and the finished picture's facet lines.
+    func stickerPuzzleSettingChanged(what: String, value: String) {
+        emit(.configChange, [
+            "what": .string("stickerPuzzle_\(what)"), "kind": .string(ActivityKind.stickerPuzzleBigPieces.rawValue),
+            "value": .string(value)
+        ], actorOverride: .parent)
+    }
+
     /// v0.28.0 數字設定 (shared by the 3 一架一架數 cards).
     func tapCountSettingChanged(what: String, value: String) {
         emit(.configChange, [

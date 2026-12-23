@@ -5,10 +5,12 @@ final class MissionGameAssignmentTests {
     func testDefaultsAllStarsOn() {
         let assignment = MissionGameAssignment.defaults
         // Build 91 (patterns-sorting P1): 邊個唔同類 is the 28th playable kind, default-off; build 92: 畫直線・四方 the 29th;
-        // build 93: the six 貓貓天平 cards, the 30th–35th; 椰子糖車車迷宮's three cards (UAT round 1) the 36th–38th.
-        expectEqual(ActivityCatalog.playableKinds.count, 38)
+        // build 93: the six 貓貓天平 cards, the 30th–35th; 椰子糖車車迷宮's three cards (UAT round 1) the 36th–38th;
+        // 椰子糖貼紙拼圖's three cards (Slice 1) the 39th–41st.
+        expectEqual(ActivityCatalog.playableKinds.count, 41)
         expectTrue(assignment.isHiddenFromMissions(.traceOrientedLines))
-        for kind in [ActivityKind.gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery] {
+        for kind in [ActivityKind.gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery,
+                     .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge] {
             expectTrue(assignment.isHiddenFromMissions(kind))
         }
         for kind in [ActivityKind.catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish,
@@ -147,8 +149,8 @@ final class MissionGameAssignmentTests {
         // 32 kinds: 中文字 · 翻字卡 joined with its find UI (H2), 搵完寫 with its write round (H3); patterns-sorting
         // adds four (P0), and only 邊個唔同類 has a board so far (P1); 畫直線・四方 is the 32nd and playable (0.42.0); the six
         // 貓貓天平 cards (0.43.0) make 38, all playable; 椰子糖車車迷宮 (ADR 0027) made 39, and its three cards (UAT round 1)
-        // make 41, all playable.
-        expectEqual(ActivityKind.allCases.count, 41)
+        // make 41, all playable; 椰子糖貼紙拼圖's three cards (Slice 1) make 44, all playable.
+        expectEqual(ActivityKind.allCases.count, 44)
         expectEqual(ActivityKind.allCases.filter { !ActivityCatalog.playableKinds.contains($0) },
                     [.patternNext, .patternMake, .sortGarages])
         expectEqual(ActivityKind.twoPictureChoose.parentCardTitle, "邊架消防車")

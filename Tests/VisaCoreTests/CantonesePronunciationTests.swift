@@ -144,6 +144,72 @@ final class CantonesePronunciationTests {
         print("  cantonese pronunciation: keys outside gardenMaze.* and en.gardenMaze.* keep 椰子糖; English prompts unchanged")
     }
 
+    // MARK: 椰子糖 → 椰子倘 on stickerPuzzle.* keys (椰子糖貼紙拼圖, Slice 1)
+
+    /// Every Cantonese line 椰子糖貼紙拼圖 can speak, with its key (each built-in scene's cheer included).
+    private var stickerPuzzleLines: [SpokenPrompt] {
+        var lines = StickerPuzzleCard.allCases.map(StickerPuzzleCopy.intro) + [StickerPuzzleCopy.doneCar]
+        for number in 1...10 {
+            lines += [StickerPuzzleCopy.pick(number), StickerPuzzleCopy.slot(number), StickerPuzzleCopy.placed(number),
+                      StickerPuzzleCopy.hint(number), StickerPuzzleCopy.left(number)]
+            for shown in 1...10 where shown != number { lines.append(StickerPuzzleCopy.wrong(shown: shown, wanted: number)) }
+        }
+        lines += StickerSceneCatalog.builtIn.scenes.map(StickerPuzzleCopy.done)
+        return lines
+    }
+
+    func testStickerPuzzleNameIsSpokenTongTwo() throws {
+        let lines = stickerPuzzleLines
+        expectTrue(lines.allSatisfy { $0.key.hasPrefix("stickerPuzzle.") }, "every line is a stickerPuzzle.* key")
+        let named = lines.filter { $0.traditionalChinese.contains("椰子糖") }
+        expectTrue(named.count >= 4, "the name is in the spoken lines (\(named.count))")
+        for line in lines {
+            let said = spoken(line)
+            expectFalse(said.contains("椰子糖"), "voice never gets 椰子糖: \(line.key)")
+            // 喎 → 禍 (every key) still applies, then 椰子糖 → 椰子倘.
+            expectEqual(said, line.traditionalChinese.replacingOccurrences(of: "椰子糖", with: "椰子倘")
+                .replacingOccurrences(of: "喎", with: "禍"), line.key)
+            // The screen text is untouched.
+            expectEqual(line.mainText, line.traditionalChinese)
+        }
+        let fire = StickerSceneCatalog.builtIn.scene("fireEngine")
+        let expected: [(SpokenPrompt, String, String)] = [
+            (StickerPuzzleCopy.intro(.bigPieces), "幫椰子糖貼返啲貼紙，砌返幅圖啦！睇吓號碼同形狀！",
+             "幫椰子倘貼返啲貼紙，砌返幅圖啦！睇吓號碼同形狀！"),
+            (StickerPuzzleCopy.intro(.challenge), "挑戰版！好多貼紙呀，同椰子糖一齊對號碼，砌返幅圖！",
+             "挑戰版！好多貼紙呀，同椰子倘一齊對號碼，砌返幅圖！"),
+            (StickerPuzzleCopy.done(fire), "嘩！椰子糖同消防車幅圖砌好晒！", "嘩！椰子倘同消防車幅圖砌好晒！"),
+            (StickerPuzzleCopy.wrong(shown: 5, wanted: 3), "呢格係五號，呢塊係三號喎！搵吓三號喺邊度？",
+             "呢格係五號，呢塊係三號禍！搵吓三號喺邊度？"),
+        ]
+        for (line, shown, said) in expected {
+            expectEqual(line.traditionalChinese, shown)
+            expectEqual(spoken(line), said)
+        }
+        // A line without the name is unchanged.
+        expectEqual(spoken(StickerPuzzleCopy.slot(5)), "呢格係五號！")
+        // Outside stickerPuzzle.* (and gardenMaze.*) the name is not rewritten: the English twin keys start en.
+        for key in ["", "en.stickerPuzzle.done.raceCar", "stickerPuzzles.intro.big", "stickerPuzzle", "sticker.intro.big"] {
+            expectEqual(CantoneseSpeech.spoken("幫椰子糖貼返啲貼紙", key: key), "幫椰子糖貼返啲貼紙", "\(key) keeps 椰子糖")
+        }
+        // English prompts keep their words; displayed copy keeps 椰子糖 and never shows 倘.
+        for line in lines {
+            expectFalse(line.english.contains("倘"), "English keeps its words: \(line.key)")
+            expectEqual(CantoneseSpeech.spoken(line.english, key: "en." + line.key), line.english)
+        }
+        var displayed = [StickerPuzzleCopy.familyTitle]
+        for card in StickerPuzzleCard.allCases { displayed += [StickerPuzzleCopy.cardTitle(card), card.kind.parentCardTitle] }
+        expectTrue(displayed.allSatisfy { $0.contains("椰子糖") }, "the name is on the displayed titles")
+        expectTrue((displayed + StickerPuzzleCopy.allTraditionalLines).allSatisfy { !$0.contains("倘") }, "no displayed line shows 倘")
+        // Source guard: one rule for both families, and the copy itself keeps 椰子糖.
+        let mapping = try source("Sources/VisaCore/CantoneseSpeech.swift")
+        expectTrue(mapping.contains("if key.hasPrefix(\"gardenMaze.\") || key.hasPrefix(\"stickerPuzzle.\") {"))
+        let copy = try source("Sources/VisaCore/StickerPuzzleCopy.swift")
+        expectFalse(copy.contains("倘"))
+        expectTrue(copy.contains("椰子糖"))
+        print("  cantonese pronunciation: \(named.count) of \(lines.count) stickerPuzzle.* lines say 椰子糖 and are spoken 椰子倘 (喎 still 禍); other keys, en.* keys and English unchanged; displayed copy keeps 椰子糖")
+    }
+
     /// Source guard: the app speaks the substituted string with the prompt's key on every Cantonese system-voice path.
     func testAppSpeaksTheSubstitutedStringWithItsKey() throws {
         let speech = try source("Sources/VisaGames/SystemSpeechPrompt.swift")

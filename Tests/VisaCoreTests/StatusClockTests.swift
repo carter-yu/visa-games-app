@@ -284,9 +284,9 @@ final class StatusClockTests {
             expectFalse(rect.intersects(StatusSlot.main) || rect.intersects(StatusSlot.mainKeepOut), "\(rect)")
         }
         expectEqual(StatusSlot.main.gap(to: nudgedHeader), 8)
-        // Header families (design §2.3 rows 2–4: 14 + 4 + 23 kinds; the four patterns-sorting kinds use board 2;
+        // Header families (design §2.3 rows 2–4: 14 + 4 + 26 kinds; the four patterns-sorting kinds use board 2;
         // 畫直線・四方 shares the shape-trace route, 0.42.0; the six 貓貓天平 cards the pen-board header, 0.43.0, and so do
-        // 椰子糖車車迷宮's three cards, 0.44.1).
+        // 椰子糖車車迷宮's three cards, 0.44.1, and 椰子糖貼紙拼圖's three, Slice 1).
         let boardTwo: [ActivityKind] = [.twoPictureChoose, .findTheSame, .countVehicles, .sequenceShortToLong, .halfMatch,
                                         .shapeCousin, .capacityCompare, .moreFewer, .shadowMatch, .emptyBay,
                                         .patternNext, .patternMake, .oddOneOut, .sortGarages]
@@ -297,7 +297,8 @@ final class StatusClockTests {
                                                .tapCountTraceEnglish, .tapCountPickEnglish, .traceOrientedLines,
                                                .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish,
                                                .catBalanceNumberEnglish, .catBalanceAddEnglish, .gardenMazeCarWalk,
-                                               .gardenMazeFixRoad, .gardenMazeCountDelivery]
+                                               .gardenMazeFixRoad, .gardenMazeCountDelivery, .stickerPuzzleBigPieces,
+                                               .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge]
         expectEqual(Set(boardTwo + hanziLetter + lineMatchFamily), Set(ActivityKind.allCases))
         expectEqual(boardTwo.count + hanziLetter.count + lineMatchFamily.count, ActivityKind.allCases.count)
         for kind in boardTwo { expectEqual(StatusRoute(board: kind), .boardTwo, "\(kind)") }

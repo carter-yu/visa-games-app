@@ -14,7 +14,7 @@ final class StatusChipLayerTests {
     private static let sPick = LineMatchRect(x: 1042, y: 6, width: 84, height: 40)
     private static let watchStrip = LineMatchRect(x: 1196, y: 0, width: 84, height: 40)
 
-    /// The header families of design §2.3 rows 2–4 (14 + 4 + 23 kinds; the four patterns-sorting kinds use board 2;
+    /// The header families of design §2.3 rows 2–4 (14 + 4 + 26 kinds; the four patterns-sorting kinds use board 2;
     /// 畫直線・四方 shares the shape-trace route, 0.42.0; the six 貓貓天平 cards the pen-board header, 0.43.0, and so do
     /// 椰子糖車車迷宮's three cards, 0.44.1).
     private static let boardTwo: [ActivityKind] = [.twoPictureChoose, .findTheSame, .countVehicles, .sequenceShortToLong,
@@ -28,7 +28,8 @@ final class StatusChipLayerTests {
                                                           .traceOrientedLines, .catBalanceCats, .catBalanceNumber,
                                                           .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
                                                           .catBalanceAddEnglish, .gardenMazeCarWalk, .gardenMazeFixRoad,
-                                                          .gardenMazeCountDelivery]
+                                                          .gardenMazeCountDelivery, .stickerPuzzleBigPieces,
+                                                          .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge]
 
     /// `StatusRoute(mode:…)` with nothing else switched on by default.
     private static func shown(_ mode: Mode, providerBlocked: Bool = false, timesUp: Bool = false,
@@ -126,8 +127,8 @@ final class StatusChipLayerTests {
         for route in StatusRoute.allCases {
             expectEqual(StatusChipPlan.hiddenRoutes.contains(route), StatusSlot.rect(for: route) == nil, "\(route)")
         }
-        // Through the shell: the 23 LM-family boards (畫直線・四方 included, 0.42.0; the six 貓貓天平 cards, 0.43.0;
-        // 椰子糖車車迷宮's three cards, 0.44.1) show no chip, every other board shows it at S.
+        // Through the shell: the 26 LM-family boards (畫直線・四方 included, 0.42.0; the six 貓貓天平 cards, 0.43.0;
+        // 椰子糖車車迷宮's three cards, 0.44.1; 椰子糖貼紙拼圖's three, Slice 1) show no chip, every other board shows it at S.
         var hiddenBoards = 0
         for kind in ActivityKind.allCases {
             let lineMatch = Self.lineMatchFamily.contains(kind)
@@ -135,7 +136,7 @@ final class StatusChipLayerTests {
                         lineMatch ? nil : Self.s, "\(kind)")
             if lineMatch { hiddenBoards += 1 }
         }
-        expectEqual(hiddenBoards, 23)
+        expectEqual(hiddenBoards, 26)
         // Watch shows it in the strip above the player (C5), the picker moves it to S_pick, Time's up over a playing
         // video puts it at S, Setup shows it at S, and parent controls (with or without a 試玩 board) never show the
         // child chip.

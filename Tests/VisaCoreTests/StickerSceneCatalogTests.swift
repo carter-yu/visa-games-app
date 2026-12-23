@@ -3,8 +3,8 @@ import VisaCore
 
 /// 椰子糖貼紙拼圖 (design §2.1, §2.2, §6.1, Carter's decisions 3 and 6 of 2026-12-23): `visagames.stickerPuzzle.scenes.v1`
 /// — the built-in first-look scenes (real race-car and fire-engine silhouettes, three variant slots each) and the fixture
-/// that mirrors them, 1–10 scenes and 1–3 variants, the strict validator rule by rule, and a broken file that always falls
-/// back to the built-in scenes without a crash.
+/// that mirrors them, 1–10 scenes and 1–3 variants, the strict validator rule by rule, a broken file that always falls
+/// back to the built-in scenes without a crash, and (Slice 1) the shipped `Resources/StickerPuzzle` with its six pictures.
 final class StickerSceneCatalogTests {
     private typealias S = StickerTestSupport
     private let builtIn = StickerSceneCatalog.builtIn
@@ -81,10 +81,12 @@ final class StickerSceneCatalogTests {
         expectTrue(withScene { $0.variants[1].id = "day" }.problems.contains { $0.contains("unique") })
         expectTrue(withScene { $0.variants[0].image = "../escape.jpg" }.problems.contains { $0.contains("file name") })
         expectTrue(withScene { $0.variants[0].plate = "plates/day.jpg" }.problems.contains { $0.contains("plate") })
-        // The images named are looked up in a folder; none ship in this slice.
-        let missing = builtIn.missingFiles(in: S.root.appendingPathComponent("Resources/StickerPuzzle"))
-        expectEqual(missing.count, 6)
-        print("  sticker catalog: 1 scene loads, 10 pass the count rule, 0 and 11 do not; up to 3 variants per scene (day, sunset, twilight, night), 16:9 only, ≥ 2400 px unless a development floor (1280) is given; plain file names only; 6 built-in picture files are named but not shipped yet")
+        // The images named are looked up in a folder: all six ship in Resources/StickerPuzzle since Slice 1, and a folder
+        // without them misses all six.
+        expectEqual(builtIn.missingFiles(in: S.root.appendingPathComponent("Resources/StickerPuzzle")), [])
+        let elsewhere = FileManager.default.temporaryDirectory.appendingPathComponent("sticker-none-\(UUID().uuidString)")
+        expectEqual(builtIn.missingFiles(in: elsewhere).count, 6)
+        print("  sticker catalog: 1 scene loads, 10 pass the count rule, 0 and 11 do not; up to 3 variants per scene (day, sunset, twilight, night), 16:9 only, ≥ 2400 px unless a development floor (1280) is given; plain file names only; the 6 built-in pictures ship (a folder without them misses all 6)")
     }
 
     func testCorruptCatalogFallsBackToTheBuiltInScene() throws {
@@ -141,8 +143,13 @@ final class StickerSceneCatalogTests {
         let loaded = StickerSceneCatalog.loadFirst(of: [folder.appendingPathComponent("bad-json.json"), goodURL], log: { log.append($0) })
         expectEqual(loaded.sceneIDs, ["raceCar", "fireEngine"])
         expectEqual(log.count, 1, "only the broken file is logged")
-        // The app's loader (no bundled file and no Resources/StickerPuzzle in this slice) also lands on the built-in scenes.
-        expectEqual(StickerSceneCatalog.loadBundledOrFallback(log: { _ in }), builtIn)
+        // The app's loader: no app bundle here, so it reads Resources/StickerPuzzle/scenes.json under the current directory
+        // (`swift run`, Slice 1): the built-in scenes as shipped, nothing logged.
+        var appLog: [String] = []
+        let app = StickerSceneCatalog.loadBundledOrFallback(log: { appLog.append($0) })
+        expectEqual(app, try StickerSceneCatalog.load(url: S.root.appendingPathComponent("Resources/StickerPuzzle/scenes.json")))
+        expectEqual(app.sceneIDs, builtIn.sceneIDs)
+        expectEqual(appLog, [])
         print("  sticker catalog: a wrong schema, broken JSON, a missing field, a self-intersecting outline and no variants each fall back to the built-in scenes (logged) and still deal; load(data:) names the error; a good file after a broken one is used")
     }
 
@@ -189,5 +196,82 @@ final class StickerSceneCatalogTests {
         let lookAlike = StickerSceneCatalog(entries: [builtIn.scenes[1].entry, fireMirror]).problems
         expectTrue(lookAlike.contains { $0.contains("too alike") }, "the fire engine and its mirror: \(lookAlike)")
         print("  sticker catalog: the validator names every rule — 24–200 points, the inner margin, simple, 30–62% of the board, no thin features at 18u, pairs, the safe box, celebration cues, 椰子糖's face, fallback seeds for 5–10, ids, Traditional / ASCII copy, credits, duplicate ids and look-alike outlines (the fire engine's own mirror image among them); the race car's mirror passes")
+    }
+
+    // MARK: Slice 1: the shipped scenes file and its pictures
+
+    /// A JPEG's frame from its first start-of-frame marker (no image library on the box).
+    private static func jpegFrame(_ data: Data) -> (width: Int, height: Int, components: Int, baseline: Bool)? {
+        let bytes = [UInt8](data)
+        guard bytes.count > 4, bytes[0] == 0xFF, bytes[1] == 0xD8 else { return nil }
+        var index = 2
+        while index + 9 < bytes.count {
+            guard bytes[index] == 0xFF else { return nil }
+            let marker = bytes[index + 1]
+            if marker == 0xFF { index += 1; continue }
+            if marker == 0x01 || (0xD0...0xD8).contains(marker) { index += 2; continue }
+            let length = Int(bytes[index + 2]) << 8 | Int(bytes[index + 3])
+            if (0xC0...0xCF).contains(marker), ![0xC4, 0xC8, 0xCC].contains(marker) {
+                return (width: Int(bytes[index + 7]) << 8 | Int(bytes[index + 8]),
+                        height: Int(bytes[index + 5]) << 8 | Int(bytes[index + 6]),
+                        components: Int(bytes[index + 9]), baseline: marker == 0xC0)
+            }
+            index += 2 + length
+        }
+        return nil
+    }
+
+    /// `Resources/StickerPuzzle/scenes.json` is the built-in scenes as shipped (the same outlines, faces, seeds, cues and
+    /// variants; only the credits name the pictures), so the bundled outline fits the pictures drawn to it; every picture it
+    /// names ships as a 3200 × 1800 baseline JPEG; the folder holds nothing else; the README is Traditional / English only
+    /// and names every file; every card and star deals from it.
+    func testBundledScenesFileMatchesTheBuiltInScenesAndShipsItsPictures() throws {
+        let folder = S.root.appendingPathComponent("Resources/StickerPuzzle")
+        let bundled = try StickerSceneCatalog.load(url: folder.appendingPathComponent("scenes.json"))
+        expectEqual(bundled.problems, [])
+        expectEqual(bundled.sceneIDs, ["raceCar", "fireEngine"])
+        let readme = try String(contentsOf: folder.appendingPathComponent("README.md"), encoding: .utf8)
+        for (scene, original) in zip(bundled.scenes, builtIn.scenes) {
+            var entry = scene.entry
+            expectTrue(entry.credits != original.entry.credits && entry.credits.contains("2026-12-23"),
+                       "\(scene.id): the credits name the pictures")
+            entry.credits = original.entry.credits
+            expectEqual(entry, original.entry, "\(scene.id): the built-in geometry, faces, seeds, cues and variants")
+            expectEqual(scene.silhouette, original.silhouette)
+            expectEqual(scene.parts, original.parts)
+            expectEqual(scene.variantIDs, ["day", "sunset", "night"])
+            expectEqual(scene.variants.map(\.lighting), [.day, .sunset, .night])
+            expectTrue(readme.contains(scene.titleZh), "\(scene.id): the README names the scene")
+        }
+        expectEqual(bundled.missingFiles(in: folder), [])
+        let pictures = bundled.scenes.flatMap { $0.variants.map(\.image) }
+        expectEqual(pictures.count, 6)
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+        expectEqual(names, (pictures + ["README.md", "scenes.json"]).sorted(), "only the outline file, its README and the pictures")
+        var bytes = 0
+        for name in pictures {
+            let data = try Data(contentsOf: folder.appendingPathComponent(name))
+            bytes += data.count
+            guard let frame = Self.jpegFrame(data) else { preconditionFailure("\(name) is not a JPEG") }
+            expectTrue(frame.width == 3200 && frame.height == 1800 && frame.components == 3 && frame.baseline,
+                       "\(name): \(frame.width) × \(frame.height), \(frame.components) components, baseline \(frame.baseline)")
+            expectTrue(data.count > 300_000 && data.count < 2_000_000, "\(name): \(data.count) bytes")
+            expectTrue(readme.contains("`\(name)`"), "the README names \(name)")
+        }
+        let simplified = try S.simplifiedOnly()
+        let found = readme.filter { simplified.contains($0) }
+        expectTrue(found.isEmpty, "README: Simplified \(String(found))")
+        expectTrue(readme.contains("scenes.json") && readme.contains("bundle.sh"))
+        // Every card and star deals from the shipped scenes, and names a picture that ships.
+        for (card, level) in StickerPuzzleCard.ladder {
+            let question = StickerPuzzleGenerator.make(seed: "bundled-\(card.code)-\(level.rawValue)", card: card, level: level,
+                                                       catalog: bundled)
+            expectEqual(question.pieceCount, card.pieceCount(level))
+            guard let variant = bundled.scene(question.sceneID).variant(question.variantID) else {
+                preconditionFailure("\(question.itemID): no variant")
+            }
+            expectTrue(names.contains(variant.image), variant.image)
+        }
+        print("  sticker catalog: Resources/StickerPuzzle/scenes.json is the built-in raceCar and fireEngine scenes as shipped (only the credits name the pictures); its 6 pictures ship as 3200 × 1800 baseline JPEGs (\(bytes / 1_000) kB in all), nothing else in the folder; README Traditional / English only; all 9 card × star ladders deal from it")
     }
 }

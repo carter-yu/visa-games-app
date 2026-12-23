@@ -234,6 +234,19 @@ final class AppModel: ObservableObject {
     private var gardenMazeHistory = GardenMazeHistoryStore().load()
     private var gardenMazeFinishHold = ChildFinishHold()
     private var gardenMazeLinesSaid: [String: Double] = [:]
+    /// 椰子糖貼紙拼圖 (sticker puzzle design, Slice 1): the child's board and the 試玩's (nil on every other kind), 貼紙設定
+    /// (shared by the three cards), when the lane's round began (the coach's quiet time), the scene bag the three cards
+    /// share (saved, so a relaunch never repeats the last outline), the held finish and when each line was last said (each
+    /// at most once in `StickerPuzzleCoach.lineCooldownSeconds`). The scenes are `StickerPuzzleScenes.catalog`.
+    @Published private(set) var stickerPuzzleBoard: StickerPuzzleBoard?
+    @Published private(set) var playtestStickerPuzzleBoard: StickerPuzzleBoard?
+    @Published private(set) var stickerPuzzleSettings = StickerPuzzleSettingsStore().load()
+    @Published private(set) var stickerPuzzleRoundStart: Double = 0
+    private let stickerPuzzleSettingsStore = StickerPuzzleSettingsStore()
+    private let stickerPuzzleHistoryStore = StickerPuzzleHistoryStore()
+    private var stickerPuzzleHistory = StickerPuzzleHistoryStore().load()
+    private var stickerPuzzleFinishHold = ChildFinishHold()
+    private var stickerPuzzleLinesSaid: [String: Double] = [:]
     /// v0.28.0 一架一架數 child board (點一點 / 數完畫 / 揀啱數). Nil on every other kind.
     @Published private(set) var tapCountBoard: TapCountBoard?
     @Published private(set) var tapLetterWriteRound: TapLetterWriteRound?
@@ -761,6 +774,8 @@ final class AppModel: ObservableObject {
         finishHeldCatBalanceRound()
         // A 椰子糖車車迷宮 round that arrived under parent controls: the same.
         finishHeldGardenMazeRound()
+        // A 椰子糖貼紙拼圖 picture finished under parent controls: the same.
+        finishHeldStickerPuzzleRound()
         // And a 邊個唔同類 reveal held at parent entry: once, for the same open deal (design §5.7 step 6).
         finishHeldOddOneOutReveal()
     }
@@ -1127,6 +1142,9 @@ final class AppModel: ObservableObject {
         // 椰子糖車車迷宮: the card's car game from the ticket star's bank, never its last route or the last theme again.
         gardenMazeBoard = kind.isGardenMazeFamily
             ? makeGardenMazeBoard(seed: seed, kind: kind, level: level, avoidingItem: lastDealtItem[kind]) : nil
+        // 椰子糖貼紙拼圖: the card at the ticket star's tier, the next scene of the shared bag, never its last item again.
+        stickerPuzzleBoard = kind.isStickerPuzzleFamily
+            ? makeStickerPuzzleBoard(seed: seed, kind: kind, level: level, avoidingItem: lastDealtItem[kind]) : nil
         tapLetterBoard = preparedLetterBoard?.letter
         tapHanziBoard = preparedLetterBoard?.hanzi
         tapHanziWriteRound = nil
@@ -1169,6 +1187,7 @@ final class AppModel: ObservableObject {
         noteTapCountDealt(tapCountBoard)
         noteCatBalanceDealt(catBalanceBoard)
         noteGardenMazeDealt(gardenMazeBoard)
+        noteStickerPuzzleDealt(stickerPuzzleBoard)
         perf.roundDealt(round: seed, kind: kind, stars: stars, pendingStart: difficulty.minutes, pool: pool,
                         facts: facts)
         if kind == .traceOrientedLines { orientedLineStartLine(playtest: false, lead: Self.orientedLineFirstLineLead) }
@@ -1214,6 +1233,9 @@ final class AppModel: ObservableObject {
         // 椰子糖車車迷宮: its held finish goes with its round; a late finish callback of the old deal does nothing.
         gardenMazeFinishHold.drop()
         gardenMazeBoard = nil
+        // 椰子糖貼紙拼圖: the same for its held finish and its round.
+        stickerPuzzleFinishHold.drop()
+        stickerPuzzleBoard = nil
         // patterns-sorting: the round's reveal and any hold go with it; late events of the old deal do nothing.
         oddOneOutBoard = nil
         childReveal.reset()
@@ -1282,6 +1304,9 @@ final class AppModel: ObservableObject {
         case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
             // The lane's dealt round: car game, route, bank, mirror, theme and 英文數數.
             return gardenMazeFacts(currentGardenMazeBoard, kind: kind)
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge:
+            // The lane's dealt round: card, scene, variant, pieces, the cut and the 貼紙設定 snapshot.
+            return stickerPuzzleFacts(currentStickerPuzzleBoard, kind: kind)
         default: return PerfChoiceCatalog.facts(kind: kind, seed: seed)
         }
     }
@@ -1370,6 +1395,10 @@ final class AppModel: ObservableObject {
         case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
             // The round's line (where 椰子糖 drives to), from the lane's own board.
             speakGardenMazePrompt(playtest: playtest)
+            return
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge:
+            // The card's line (put the stickers back by their numbers), from the lane's own board.
+            speakStickerPuzzlePrompt(playtest: playtest)
             return
         }
     }
@@ -3261,6 +3290,10 @@ final class AppModel: ObservableObject {
         // card; it never uses the hold.
         playtestGardenMazeBoard = kind.isGardenMazeFamily
             ? makeGardenMazeBoard(seed: playtestChoiceDealSeed, kind: kind, level: level, avoidingItem: nil) : nil
+        // 椰子糖貼紙拼圖: its own 試玩 round at the 試玩's walking tier (★ → ★★ → ★★★), from the bag the child's rounds
+        // share (so a 試玩 never shows the outline just dealt); it never uses the hold.
+        playtestStickerPuzzleBoard = kind.isStickerPuzzleFamily
+            ? makeStickerPuzzleBoard(seed: playtestChoiceDealSeed, kind: kind, level: level, avoidingItem: nil) : nil
         playtestTapLetterBoard = kind.isTapLetterFamily ? makeTapLetterBoard(seed: playtestChoiceDealSeed, kind: kind, playtest: true) : nil
         tapLetterWriteRound = kind == .tapLetterWrite ? playtestTapLetterBoard.map { TapLetterWriteRound(deal: $0.deal) } : nil
         tapLetterGuideRun = nil
@@ -3292,6 +3325,7 @@ final class AppModel: ObservableObject {
         noteTapCountDealt(playtestTapCountBoard)
         noteCatBalanceDealt(playtestCatBalanceBoard)
         noteGardenMazeDealt(playtestGardenMazeBoard)
+        noteStickerPuzzleDealt(playtestStickerPuzzleBoard)
         perf.playtestStarted(round: playtestChoiceDealSeed, kind: kind, pendingStart: playtestStartingMinutes,
                              facts: facts)
         VisaGamesLog.append("playtest start — 試玩 kind=\(kind.rawValue) level=\(level.code) item=\(facts.item) mode=parent visa=false")
@@ -3565,6 +3599,7 @@ final class AppModel: ObservableObject {
         playtestCatBalanceBoard = nil
         catBalanceCheckGeneration += 1
         playtestGardenMazeBoard = nil
+        playtestStickerPuzzleBoard = nil
         playtestTapLetterBoard = nil
         tapLetterWriteRound = nil
         playtestTapHanziBoard = nil
@@ -4326,7 +4361,8 @@ struct ShellView: View {
                  .traceShapesDotted, .tapCountAll, .tapCountTrace, .tapCountPick, .tapCountAllEnglish, .tapCountTraceEnglish, .tapCountPickEnglish, .tapLetterAll, .tapLetterWrite,
                  .tapHanziAll, .tapHanziWrite, .patternNext, .patternMake, .oddOneOut, .sortGarages, .traceOrientedLines,
                  .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
-                 .catBalanceAddEnglish, .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery, .none:
+                 .catBalanceAddEnglish, .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery,
+                 .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge, .none:
                 // Legacy shell is setup / parent only; 連一連 is canvas-only (CanvasActivityHost).
                 EntryActivityView(
                     question: model.currentTwoPictureQuestion,
@@ -6208,6 +6244,222 @@ extension AppModel {
         tapCountSettingsStore.save(next)
         perf.tapCountSettingChanged(what: what, value: value)
         VisaGamesLog.append("tapCount settings — 數字設定 \(what)=\(value)")
+    }
+}
+
+// MARK: - 椰子糖貼紙拼圖 / Coconut Candy's Sticker Puzzles (sticker puzzle design, Slice 1)
+
+extension AppModel {
+    /// The board's clock: the reference-date seconds the view drops and peeks with.
+    private var stickerPuzzleClock: Double { Date().timeIntervalSinceReferenceDate }
+
+    private var stickerPuzzleUsesPlaytest: Bool { isParentPlaytest && playtestKind?.isStickerPuzzleFamily == true }
+
+    /// The scenes, loaded once for the app (a missing or broken `scenes.json` gives the built-in scenes, logged).
+    private var stickerSceneCatalog: StickerSceneCatalog { StickerPuzzleScenes.catalog }
+
+    /// The lane's board: a parent's 試玩 plays its own round, never the child's.
+    var currentStickerPuzzleBoard: StickerPuzzleBoard? {
+        stickerPuzzleUsesPlaytest ? playtestStickerPuzzleBoard : stickerPuzzleBoard
+    }
+
+    /// Input reaches only the open round of the lane on screen: the child's in the lock, or a parent's 試玩. No Think Pause
+    /// ever closes it (practice only).
+    var stickerPuzzleInputOpen: Bool {
+        if stickerPuzzleUsesPlaytest { return !playtestCompleted && playtestStickerPuzzleBoard != nil }
+        return session.mode == .lock && taskRoundOpen && activeActivityKind?.isStickerPuzzleFamily == true
+            && !activityJustCompleted && stickerPuzzleBoard != nil
+    }
+
+    /// A round of the card at the ticket's tier (a 試玩 walks ★ → ★★ → ★★★): the next scene of the bag the three cards
+    /// share, a variant not shown last time for it and a fresh cut, rerolled off the avoided item. The board keeps the
+    /// 貼紙設定 snapshot; the open round never reads it again. A scene that had to stand in for the bag's pick is logged.
+    private func makeStickerPuzzleBoard(seed: String, kind: ActivityKind, level: ActivityLevel,
+                                        avoidingItem: String?) -> StickerPuzzleBoard {
+        let question = StickerPuzzleGenerator.make(seed: seed, card: kind.stickerPuzzleCard ?? .bigPieces, level: level,
+                                                   catalog: stickerSceneCatalog, history: stickerPuzzleHistory,
+                                                   settings: stickerPuzzleSettings, avoidingItem: avoidingItem)
+        if let picked = question.standInFor {
+            VisaGamesLog.append("stickerPuzzle stand-in — 換咗場景 picked=\(picked) dealt=\(question.sceneID) item=\(question.itemID)")
+        }
+        return StickerPuzzleBoard(question: question)
+    }
+
+    /// After the deal facts are written: the scene leaves the bag, its variant and cut are remembered (saved at once; a
+    /// failed save keeps them in memory), the coach's quiet time starts and the last round's lines are forgotten.
+    private func noteStickerPuzzleDealt(_ board: StickerPuzzleBoard?) {
+        guard let board else { return }
+        stickerPuzzleHistory.note(board.question, catalog: stickerSceneCatalog)
+        stickerPuzzleHistoryStore.save(stickerPuzzleHistory)
+        stickerPuzzleRoundStart = stickerPuzzleClock
+        stickerPuzzleLinesSaid = [:]
+    }
+
+    /// The deal facts: the lane's round (the card's reference round when there is none).
+    private func stickerPuzzleFacts(_ board: StickerPuzzleBoard?, kind: ActivityKind) -> PerfDealFacts {
+        PerfChoiceCatalog.facts(stickerPuzzle: board?.question
+            ?? StickerPuzzleGenerator.reference(kind.stickerPuzzleCard ?? .bigPieces, catalog: stickerSceneCatalog))
+    }
+
+    /// The header (Stampy), the board appearing and the 20 s re-prompt: the card's line from the lane's own board. Queued
+    /// with an interrupt, so a recorded `stickerPuzzle.*` clip wins over the system voice once there is one.
+    func speakStickerPuzzlePrompt(playtest: Bool) {
+        guard let board = playtest ? playtestStickerPuzzleBoard : stickerPuzzleBoard else { return }
+        guideVoice.speakQueued(StickerPuzzleCopy.intro(board.question), interrupt: true)
+    }
+
+    /// Says `line` unless the same line was said within `StickerPuzzleCoach.lineCooldownSeconds` (a child bouncing a
+    /// sticker or tapping one space again is not talked at); `interrupt` false queues it after what is playing.
+    private func stickerPuzzleSay(_ line: SpokenPrompt, english: String? = nil, interrupt: Bool = true) {
+        let clock = stickerPuzzleClock
+        guard StickerPuzzleCoach.maySay(line.key, lastSaid: stickerPuzzleLinesSaid, now: clock) else { return }
+        stickerPuzzleLinesSaid[line.key] = clock
+        guideVoice.speakQueued(line, english: english, interrupt: interrupt)
+    }
+
+    /// The dealt round's scene (its cheer): the catalog's, or the built-in one a deal fell back to.
+    private func stickerPuzzleScene(_ question: StickerPuzzleQuestion) -> StickerScene {
+        stickerSceneCatalog.contains(question.sceneID) ? stickerSceneCatalog.scene(question.sceneID)
+            : StickerSceneCatalog.builtIn.scene(question.sceneID)
+    }
+
+    /// The view runs drops and peeks on a local copy and hands the board over at once. Only a board that grew from the
+    /// lane's own is taken, so the round finishes once. Drag only: a press that never moved is a peek (its number said),
+    /// never a placement. Practice only: a wrong space only wobbles the sticker home, nothing here is a miss and nothing
+    /// touches the minutes; the celebration plays, then the stamp.
+    func stickerPuzzleCommit(_ next: StickerPuzzleBoard) {
+        guard stickerPuzzleInputOpen, let current = currentStickerPuzzleBoard else { return }
+        guard next.isSuccessor(of: current) else {
+            VisaGamesLog.append("stickerPuzzle commit refused — 舊版本 item=\(next.question.itemID)")
+            return
+        }
+        guard next != current else { return }
+        let playtest = stickerPuzzleUsesPlaytest
+        if playtest { playtestStickerPuzzleBoard = next } else { stickerPuzzleBoard = next }
+        let q = next.question
+        // 英文數字: each number's English word after the Cantonese line.
+        let english: (Int) -> String? = { q.englishNumbers ? TapCountNumber.en($0) : nil }
+        // A tray sticker pressed without a drag says its number; an empty space tapped says its own (cooled down).
+        for peek in next.peeks.dropFirst(current.peeks.count) where q.numbers.indices.contains(peek.piece) {
+            let n = q.numbers[peek.piece]
+            stickerPuzzleSay(peek.isSlot ? StickerPuzzleCopy.slot(n) : StickerPuzzleCopy.pick(n), english: english(n))
+        }
+        for drop in next.drops.dropFirst(current.drops.count) {
+            switch drop.outcome {
+            case .placed(let piece):
+                // Each number queued, so a quick child never cuts one off; then 「仲有兩塊！」 / 「最後一塊喇！」.
+                let n = q.numbers[piece]
+                guideVoice.speakQueued(StickerPuzzleCopy.placed(n), english: english(n))
+                let left = q.pieceCount - next.placed.count
+                if left == 2 || left == 1 { stickerPuzzleSay(StickerPuzzleCopy.left(left), interrupt: false) }
+            case .wrongSlot(let piece, let slot):
+                // Both numbers, never a scolding; the same sticker's second wrong drop also says where to look (the
+                // board draws the dotted way).
+                let shown = q.numbers[slot], wanted = q.numbers[piece]
+                stickerPuzzleSay(StickerPuzzleCopy.wrong(shown: shown, wanted: wanted))
+                if StickerPuzzleCoach.helpDue(next, piece: piece) {
+                    stickerPuzzleSay(StickerPuzzleCopy.hint(wanted), interrupt: false)
+                }
+                VisaGamesLog.append(
+                    "stickerPuzzle wrong space — 貼錯 shown=\(shown) wanted=\(wanted) item=\(q.itemID) (practice, no miss)")
+            case .returned, .ignored:
+                break
+            }
+        }
+        if playtest { perf.playtestResultExtra(next.resultFields) } else { perf.roundResultExtra(next.resultFields) }
+        guard next.isComplete, !current.isComplete else { return }
+        stickerPuzzleSay(StickerPuzzleCopy.done(stickerPuzzleScene(q)), interrupt: false)
+        stickerPuzzleSay(StickerPuzzleCopy.doneCar, interrupt: false)
+        VisaGamesLog.append(
+            "stickerPuzzle done — 砌好 item=\(q.itemID) drops=\(next.drops.count) firstTry=\(next.firstTryPieces)/\(q.pieceCount) (practice)")
+        let token = playtest ? playtestChoiceDealSeed : choiceDealSeed
+        DispatchQueue.main.asyncAfter(deadline: .now() + StickerPuzzleCoach.celebrationSeconds) { [weak self] in
+            self?.finishStickerPuzzleRound(token: token, playtest: playtest)
+        }
+    }
+
+    /// The celebration is over: the child's round goes to the usual stamp / visa with the minutes left, never assisted (a
+    /// practice round: no `answer_attempt`, no miss). Under parent controls the child's finish is held for its deal and
+    /// stamps once on Return. A finished 試玩 unlocks this card's stars (only this card's: each sticker card has its own).
+    private func finishStickerPuzzleRound(token: String, playtest: Bool) {
+        if playtest {
+            guard isParentPlaytest, let kind = playtestKind, kind.isStickerPuzzleFamily, playtestChoiceDealSeed == token,
+                  !playtestCompleted, playtestStickerPuzzleBoard?.isComplete == true else { return }
+            perf.playtestSolved(earnedMinutes: playtestPendingMinutes, assisted: false)
+            playtestLastCorrectID = StickerPuzzleFacts.practice
+            playtestCompleted = true
+            playtestFuelMessage = nil
+            if parentPlaytestLog.playtestedOn(kind) == nil {
+                parentPlaytestLog = parentPlaytestLog.recording(kind, on: Date())
+                parentPlaytestLogStore.save(parentPlaytestLog)
+                if gameAssignmentBanner == ParentPlaytestLog.needsPlaytestBanner { gameAssignmentBanner = nil }
+            }
+            VisaGamesLog.append("stickerPuzzle playtest \(kind.rawValue) done — 試玩\(kind.parentCardTitle)砌好 stars unlocked, no visa")
+            return
+        }
+        guard taskRoundOpen, activeActivityKind?.isStickerPuzzleFamily == true, choiceDealSeed == token,
+              !activityJustCompleted, stickerPuzzleBoard?.isComplete == true else { return }
+        // Parent controls opened during the celebration: the stamp needs the child lock, so the round is held for Return.
+        guard stickerPuzzleFinishHold.finishesNow(token, mode: session.mode) else {
+            VisaGamesLog.append(
+                "stickerPuzzle done under parent controls — held for return item=\(stickerPuzzleBoard?.question.itemID ?? "")")
+            return
+        }
+        guard pendingAwardMinutes > 0 else {
+            VisaGamesLog.append("stickerPuzzle done blocked — pending=0 → depot")
+            returnToDepotOutOfFuel()
+            return
+        }
+        lastCorrectChoiceID = StickerPuzzleFacts.practice
+        lastIncorrectChoiceID = nil
+        activityJustCompleted = true
+        VisaGamesLog.append(
+            "stickerPuzzle done — 砌好晒 item=\(stickerPuzzleBoard?.question.itemID ?? "") earnedMin=\(pendingAwardMinutes) (practice, no mastery)")
+        applyEntrySuccess(assisted: false)
+    }
+
+    /// `returnToChild`, in the child lock: a round held under parent controls stamps now, once, if its deal is still the
+    /// open one. A reset or a new deal has dropped it; `finishStickerPuzzleRound` checks the round and board again.
+    private func finishHeldStickerPuzzleRound() {
+        guard let round = stickerPuzzleFinishHold.release(openRound: taskRoundOpen ? choiceDealSeed : nil,
+                                                          mode: session.mode) else { return }
+        VisaGamesLog.append("stickerPuzzle held under parent controls — finishing on return")
+        finishStickerPuzzleRound(token: round, playtest: false)
+    }
+
+    // MARK: 貼紙設定 (parent; saved at once, read at the next deal)
+
+    /// 英文數字: each number said in English after the Cantonese (default off).
+    func setStickerPuzzleEnglishNumbers(_ on: Bool) {
+        guard session.mode == .parent, on != stickerPuzzleSettings.englishNumbers else { return }
+        var next = stickerPuzzleSettings
+        next.englishNumbers = on
+        saveStickerPuzzleSettings(next, what: "english", value: on ? "on" : "off")
+    }
+
+    /// 點空格讀號碼: a tap on an empty space says its number (Carter: on by default). Placing stays drag only either way.
+    func setStickerPuzzleSlotTapReadsNumber(_ on: Bool) {
+        guard session.mode == .parent, on != stickerPuzzleSettings.tapEmptyReadsNumber else { return }
+        var next = stickerPuzzleSettings
+        next.tapEmptyReadsNumber = on
+        saveStickerPuzzleSettings(next, what: "slotTap", value: on ? "on" : "off")
+    }
+
+    /// 砌好後保留白色切線: the finished picture keeps faint white facet lines (Carter: on by default, like a sticker book).
+    func setStickerPuzzleFacetLines(_ on: Bool) {
+        guard session.mode == .parent, on != stickerPuzzleSettings.retainFacetLines else { return }
+        var next = stickerPuzzleSettings
+        next.retainFacetLines = on
+        saveStickerPuzzleSettings(next, what: "facetLines", value: on ? "on" : "off")
+    }
+
+    /// Saved at once in its own UserDefaults key (a failed save leaves it in memory; the child path never waits on it),
+    /// with its own `config_change`; a round on screen keeps its snapshot.
+    private func saveStickerPuzzleSettings(_ next: StickerPuzzleSettings, what: String, value: String) {
+        stickerPuzzleSettings = next
+        stickerPuzzleSettingsStore.save(next)
+        perf.stickerPuzzleSettingChanged(what: what, value: value)
+        VisaGamesLog.append("stickerPuzzle settings — 貼紙設定 \(what)=\(value) (from the next round)")
     }
 }
 

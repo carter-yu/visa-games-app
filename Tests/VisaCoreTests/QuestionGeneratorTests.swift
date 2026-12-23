@@ -41,7 +41,9 @@ final class QuestionGeneratorTests {
                      .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
                      .catBalanceAddEnglish,
                      // 椰子糖車車迷宮 (UAT round 1): seeded rounds from each card's banks, never its last route or theme.
-                     .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery])
+                     .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery,
+                     // 椰子糖貼紙拼圖 (Slice 1): seeded rounds from the shared scene bag, a fresh cut every play.
+                     .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge])
     }
 
     func testQuestionRNGIsDeterministicAndUniform() {

@@ -128,7 +128,9 @@ public enum QuestionGeneration {
         .catBalanceCats, .catBalanceNumber, .catBalanceAdd, .catBalanceCatsEnglish, .catBalanceNumberEnglish,
         .catBalanceAddEnglish,
         // 椰子糖車車迷宮: seeded rounds from each card's ★ / ★★ / ★★★ bank, never the last route or theme again.
-        .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery
+        .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery,
+        // 椰子糖貼紙拼圖: seeded rounds (the shared scene bag, a fresh cut every play), never the last item again.
+        .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge
     ]
 
     public static let maxRerolls = 8

@@ -153,6 +153,10 @@ public enum WeeklyArea: String, Sendable, Equatable, Hashable, CaseIterable {
         // changes.
         case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
             return .pen
+        // 椰子糖貼紙拼圖: 觀察・配對 (picture, shape and number matching); no practice family or smooth rule, so no golden
+        // changes.
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge:
+            return .matching
         case .tapLetterAll, .tapLetterWrite:
             return .letters
         case .tapHanziAll, .tapHanziWrite:

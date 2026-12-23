@@ -5,7 +5,8 @@ import Foundation
 // watermark of its own part of the picture and a clear number, and every sticker in the tray is cut from the same picture
 // with the same polygon and carries the same number in red. 大塊塊 (5–6 pieces, 22%), 對號碼 (7–8, 15%), 挑戰版 (9–10,
 // 10%); the ticket's stars pick the count and how lively the cut is. Drag only; practice only (a wrong slot wobbles back,
-// nothing is ever a miss). The cards register as `ActivityKind`s in the next slice; this file is the pure model.
+// nothing is ever a miss). Each card is its own `ActivityKind` (Slice 1: `StickerPuzzleCard.kind`); this file is the pure
+// model.
 
 // MARK: - The three cards
 
@@ -23,6 +24,15 @@ public enum StickerPuzzleCard: String, CaseIterable, Sendable, Codable, Hashable
         case .bigPieces: return "big"
         case .matchNumbers: return "match"
         case .challenge: return "challenge"
+        }
+    }
+
+    /// The card's own `ActivityKind` (its stars, 試玩 and records).
+    public var kind: ActivityKind {
+        switch self {
+        case .bigPieces: return .stickerPuzzleBigPieces
+        case .matchNumbers: return .stickerPuzzleMatchNumbers
+        case .challenge: return .stickerPuzzleChallenge
         }
     }
 

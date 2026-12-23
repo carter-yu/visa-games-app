@@ -27,8 +27,9 @@ final class PatternSortCoreTests {
     /// the board after-pause step for the three quiz kinds only; the unbuilt 形狀分類 row stays until P4.
     func testCatalogueKindsAreOffGatedAndBoardTwo() {
         let new: [ActivityKind] = [.patternNext, .patternMake, .oddOneOut, .sortGarages]
-        // 畫直線・四方 (0.42.0) is listed after them, then the six 貓貓天平 cards (0.43.0) and 椰子糖車車迷宮's three cards (0.44.1).
-        expectEqual(Array(ActivityKind.allCases.dropLast(10).suffix(4)), new)
+        // 畫直線・四方 (0.42.0) is listed after them, then the six 貓貓天平 cards (0.43.0), 椰子糖車車迷宮's three cards (0.44.1)
+        // and 椰子糖貼紙拼圖's three (Slice 1).
+        expectEqual(Array(ActivityKind.allCases.dropLast(13).suffix(4)), new)
         expectEqual(ActivityCatalog.playableKinds.filter(new.contains), [.oddOneOut])
         for kind in new {
             expectTrue(ActivityCatalog.defaultOffKinds.contains(kind), kind.rawValue)

@@ -37,6 +37,10 @@ public enum PerfChoiceCatalog {
         // 椰子糖車車迷宮: generated; the dealt round carries its own item (the reference is each card's first ★ route).
         case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
             return GardenMazeGenerator.reference(kind.gardenMazeSubmode ?? .carWalk).itemID
+        // 椰子糖貼紙拼圖: generated; the dealt round carries its own item (this static catalogue has no scene catalog, so the
+        // card's reference is a fixed string, as 跟住排's).
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge:
+            return "stickerPuzzle.v1.\((kind.stickerPuzzleCard ?? .bigPieces).code).reference"
         }
     }
 
@@ -78,6 +82,8 @@ public enum PerfChoiceCatalog {
             return 1.0
         // 椰子糖車車迷宮: practice only, one way to go, nothing to guess.
         case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery: return 1.0
+        // 椰子糖貼紙拼圖: practice only, every sticker has its one space, nothing to guess.
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge: return 1.0
         }
     }
 
@@ -117,6 +123,7 @@ public enum PerfChoiceCatalog {
              .catBalanceAddEnglish:
             return CatBalanceFacts.slots
         case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery: return GardenMazeFacts.slots
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge: return StickerPuzzleFacts.slots
         }
     }
 
@@ -146,6 +153,7 @@ public enum PerfChoiceCatalog {
              .catBalanceAddEnglish:
             return CatBalanceFacts.slots
         case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery: return GardenMazeFacts.slots
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge: return StickerPuzzleFacts.slots
         }
     }
 
@@ -175,6 +183,7 @@ public enum PerfChoiceCatalog {
              .catBalanceAddEnglish:
             return nil
         case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery: return nil
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge: return nil
         }
     }
 
@@ -209,6 +218,7 @@ public enum PerfChoiceCatalog {
              .catBalanceAddEnglish:
             return nil
         case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery: return nil
+        case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge: return nil
         }
     }
 

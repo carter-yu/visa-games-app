@@ -116,6 +116,8 @@ struct CanvasActivityHost: View {
                 catBalance
             case .gardenMazeCarWalk, .gardenMazeFixRoad, .gardenMazeCountDelivery:
                 gardenMaze
+            case .stickerPuzzleBigPieces, .stickerPuzzleMatchNumbers, .stickerPuzzleChallenge:
+                stickerPuzzle
             case .none:
                 EmptyView()
             }
@@ -462,6 +464,25 @@ struct CanvasActivityHost: View {
                 onSpeak: { speakPrompt() },
                 onCommit: { model.gardenMazeCommit($0) },
                 onWait: { model.gardenMazeWaitHint(on: $0) }
+            )
+        }
+    }
+
+    /// 椰子糖貼紙拼圖: the three cards' one board, `StickerPuzzleBoardView`. The view runs drags, drops and peeks on a
+    /// local copy and hands the board over; the model says the lines and finishes the round. Drag only; no hint button,
+    /// no Think Pause (practice only).
+    @ViewBuilder
+    private var stickerPuzzle: some View {
+        if let board = model.currentStickerPuzzleBoard {
+            StickerPuzzleBoardView(
+                board: board,
+                ticketStars: usingPlaytest ? 1 : (model.selectedStars ?? 1),
+                pendingMinutes: pendingMinutes,
+                roundStart: model.stickerPuzzleRoundStart,
+                locked: justCompleted || board.isComplete || !model.stickerPuzzleInputOpen,
+                now: model.now.timeIntervalSinceReferenceDate,
+                onSpeak: { speakPrompt() },
+                onCommit: { model.stickerPuzzleCommit($0) }
             )
         }
     }

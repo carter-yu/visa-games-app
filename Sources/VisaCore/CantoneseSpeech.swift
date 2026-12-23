@@ -36,9 +36,9 @@ public enum CantoneseSpeech {
         }
         // 椰子糖 (Carter, 2026-12-21): the name takes the colloquial changed tone tong2 (as 倘 / 躺 / 淌), not the
         // citation tone tong4 that Sinji reads. Recorded on the Mac mini with Sinji and measured with Praat,
-        // 「椰子倘」 dips and then rises (tong2); 倘, 躺 and 淌 sound the same. Keys `gardenMaze.*` only. Screen
-        // text keeps 椰子糖.
-        if key.hasPrefix("gardenMaze.") {
+        // 「椰子倘」 dips and then rises (tong2); 倘, 躺 and 淌 sound the same. Keys `gardenMaze.*` and, since the
+        // sticker puzzle cards (Slice 1), `stickerPuzzle.*` only. Screen text keeps 椰子糖.
+        if key.hasPrefix("gardenMaze.") || key.hasPrefix("stickerPuzzle.") {
             spoken = spoken.replacingOccurrences(of: "椰子糖", with: "椰子倘")
         }
         return spoken

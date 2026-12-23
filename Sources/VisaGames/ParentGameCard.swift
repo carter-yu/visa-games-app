@@ -67,6 +67,14 @@ struct ParentGameCard: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
             }
+            if let card = kind.stickerPuzzleCard {
+                // 椰子糖貼紙拼圖: the ticket's stars pick this card's piece count (a suggestion, not a rule).
+                Text(StickerPuzzleCopy.recommendedStar(card))
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.inkSoft)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
             if kind.isTapLetterFamily {
                 Text(kind == .tapLetterWrite ? "建議 ★★ / Suggested ★★" : "建議 ★ / Suggested ★")
                     .font(.system(size: 11, weight: .bold, design: .rounded))
@@ -283,6 +291,10 @@ private struct ParentGameArtWell: View {
             // 椰子糖車車迷宮: each card's own scene (the hedge maze, the broken road with its tray, the forked number road)
             // with 椰子糖's car, drawn with the board's own pieces.
             GardenMazeIconView(submode: submode)
+        } else if let card = kind.stickerPuzzleCard {
+            // 椰子糖貼紙拼圖: each card's own reference board (its piece count and watermark), two stickers placed and two
+            // in the tray, drawn with the board's own pieces.
+            StickerPuzzleIconView(card: card)
         } else if kind == .traceOrientedLines {
             // 畫直線・四方: the four strokes, each from its green start to its red finish.
             HStack(spacing: 8) {

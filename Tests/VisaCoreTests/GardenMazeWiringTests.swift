@@ -63,13 +63,15 @@ final class GardenMazeWiringTests {
     // MARK: Registration
 
     func testThreeCardsRegisteredOffGatedPracticeAndOneFamily() {
-        expectEqual(ActivityKind.allCases.count, 41)
-        expectEqual(Array(ActivityKind.allCases.suffix(3)), Self.kinds, "listed last: no older kind moves")
+        // 椰子糖貼紙拼圖's three cards (Slice 1) come after the maze's, so no maze kind moved.
+        expectEqual(ActivityKind.allCases.count, 44)
+        expectEqual(Array(ActivityKind.allCases[38..<41]), Self.kinds, "listed after 貓貓天平: no older kind moves")
         expectEqual(Self.kinds.map(\.rawValue), ["gardenMazeCarWalk", "gardenMazeFixRoad", "gardenMazeCountDelivery"])
         let order = ActivityCatalog.playableKinds
         guard let after = order.firstIndex(of: .catBalanceAddEnglish) else { preconditionFailure("catBalanceAddEnglish") }
         expectEqual(Array(order[(after + 1)...(after + 3)]), Self.kinds, "after 貓貓天平 in the parent grid")
-        expectEqual(Array(ActivityCatalog.defaultOffKinds.suffix(3)), Self.kinds)
+        guard let firstOff = ActivityCatalog.defaultOffKinds.firstIndex(of: .gardenMazeCarWalk) else { preconditionFailure("maze") }
+        expectEqual(Array(ActivityCatalog.defaultOffKinds[firstOff..<(firstOff + 3)]), Self.kinds)
         expectEqual(ActivityCatalog.unbuiltParentActivities.map(\.traditionalChinese), ["形狀分類", "連點"])
         let fixture = root.appendingPathComponent("Tests/VisaCoreTests/Fixtures/traditional-check/simplified-only.txt")
         let simplified = Set(((try? String(contentsOf: fixture, encoding: .utf8)) ?? "").split(separator: "\n")
@@ -109,7 +111,7 @@ final class GardenMazeWiringTests {
         expectEqual(facts.dealtFields["practice"], .string("garden_maze"))
         expectEqual(facts.dealtFields[LineMatchMode.fieldKey], .string(LineMatchMode.guided.rawValue))
         expectEqual(facts.dealtFields["submode"], .string("fixRoad"))
-        print("  garden maze wiring: three cards (gardenMazeCarWalk / gardenMazeFixRoad / gardenMazeCountDelivery, listed last, after 貓貓天平 in the grid), each default-off with its own stars and its own 試玩 before a star, one ticket family garden-maze, practice only (chance 1, guided, no right choice), 手眼・畫線, pen-board header")
+        print("  garden maze wiring: three cards (gardenMazeCarWalk / gardenMazeFixRoad / gardenMazeCountDelivery, listed after 貓貓天平, before 椰子糖貼紙拼圖, and after 貓貓天平 in the grid), each default-off with its own stars and its own 試玩 before a star, one ticket family garden-maze, practice only (chance 1, guided, no right choice), 手眼・畫線, pen-board header")
     }
 
     // MARK: Route, lanes, deal by star, history, legacy carry-over
