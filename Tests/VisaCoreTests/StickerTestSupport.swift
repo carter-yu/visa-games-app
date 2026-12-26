@@ -5,6 +5,14 @@ import VisaCore
 enum StickerTestSupport {
     static let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
     static let fixture = root.appendingPathComponent("Tests/VisaCoreTests/Fixtures/sticker-puzzle/prototype-silhouettes.json")
+    /// Slice 3: where the draft outlines of scenes 3–10 waited while they had no pictures (never shipped). Removed when
+    /// their pictures shipped in `Resources/StickerPuzzle` (2026-12-24); the release gate checks that no scene awaits art.
+    static let awaitingArt = root.appendingPathComponent("Tests/VisaCoreTests/Fixtures/sticker-puzzle/scenes-awaiting-art.json")
+    /// The design's ten scenes in its order (§2.1).
+    static let designSceneIDs = ["raceCar", "fireEngine", "redTaxi", "doubleDecker", "towTruck", "iceCreamVan", "excavator",
+                                 "policeCar", "camperVan", "recyclingTruck"]
+    /// The optional effect clips (design §5.6).
+    static let effectClips = ["sfx-peel.m4a", "sfx-stick.m4a", "sfx-wobble.m4a", "sfx-tada.m4a", "sfx-horn.m4a"]
     static let k = StickerPuzzleLayout.boardScale
 
     static func point(_ x: Double, _ y: Double) -> StickerPoint { StickerPoint(x: x, y: y) }

@@ -8,8 +8,10 @@ import VisaCore
 // and a clear dark number; every placed piece is the picture itself, all of them through one path so abutting pieces
 // leave no seam. Stickers wear a white die-cut border with a thin ink line, a soft shadow and, in the tray, the same
 // number in red on a white badge outside the die-cut. Six stickers are in view; the rest wait in a small fanned stack of
-// sticker backs (no numbers). The finished picture keeps faint white facet lines, like a real sticker book. Nothing is
-// drawn in the parent corner (x ≥ 1060, y ≥ 560).
+// sticker backs (no numbers). The finished picture keeps faint white facet lines, like a real sticker book, and comes
+// alive: the subject squash-hops (or drives over the variant's plate), its headlights glow, petals or little stars appear
+// and 椰子糖 hops into the tray; every shape of that time comes from `StickerPuzzleCoach`. Nothing is drawn in the parent
+// corner (x ≥ 1060, y ≥ 560).
 
 /// A sticker on the pen: the grip under the pen tip, growing from its tray size to board size in 0.18 s (§4.7).
 struct StickerHeld: Equatable {
@@ -118,6 +120,9 @@ enum StickerPuzzleDrawing {
     /// A tapped space pulses this long; a peeked sticker bobs this long.
     static let pulseSeconds = 0.6
     static let bobSeconds = 0.5
+
+    /// The finished picture's petals: soft pink, peach, butter and mint.
+    static let petalColours: [UInt32] = [0xF7B5C9, 0xFFD2A8, 0xFFE58A, 0xBFE6C9]
 
     /// Missing-picture pieces (§4.8): a pastel fixed by the number (colour is never the only clue: the numbers stay).
     static let pastels: [UInt32] = [0xF7B5C9, 0xBFE6EF, 0xFFE071, 0xC3B3E6, 0xA8E0C4, 0xFFC9A3, 0xB9D3F5, 0xE6D3A8, 0xF2A6A0,
@@ -239,9 +244,10 @@ enum StickerPuzzleDrawing {
 
     // MARK: The moving layer
 
-    /// One frame of the board: its lines and numbers, the tray, the coach's dotted way, the finished picture coming
-    /// alive, then every sticker in the air, the one on the pen on top.
+    /// One frame of the board: the finished subject while it moves, its lines and numbers, the tray, the coach's dotted
+    /// way, the finished picture coming alive, then every sticker in the air, the one on the pen on top.
     static func moment(_ m: StickerPuzzleMoment, in g: inout GraphicsContext) {
+        subject(m, in: &g)
         boardOverlay(m, in: &g)
         tray(m, in: &g)
         guide(m, in: &g)
@@ -270,7 +276,8 @@ enum StickerPuzzleDrawing {
     /// The board's lines and numbers (§4.3 step 5): the held sticker's own space glowing, a tapped space pulsing, cut
     /// lines grey while either side is empty and faint white between placed pieces, the outline, the dark numbers with
     /// their cream halo on the empty spaces (the nudged one pulsing), and the board's ink frame. Once complete the grey
-    /// fades and, when 貼紙設定 keeps them, faint white facet lines stay on the finished picture.
+    /// fades and, when 貼紙設定 keeps them, faint white facet lines stay on the finished picture (moving with the subject
+    /// while it hops or drives).
     static func boardOverlay(_ m: StickerPuzzleMoment, in g: inout GraphicsContext) {
         let board = m.board, question = board.question
         let settled = Set(m.settled)
@@ -288,27 +295,29 @@ enum StickerPuzzleDrawing {
             let t = max(0, m.now - tap.at) / pulseSeconds
             glow(boardPath(question.slotPolygon(tap.piece)), strength: m.reduceMotion ? 1 : 1 - t * t, in: &g)
         }
+        var drawn = g
+        if let move = subjectMove(m) { drawn.concatenate(move.transform) }
         for line in m.kit.cutLines {
             var segment = Path()
             segment.move(to: stage(line.from))
             segment.addLine(to: stage(line.to))
             let placed = settled.contains(line.left) && settled.contains(line.right)
             if lines > 0 {
-                g.stroke(segment, with: .color(placed ? Color.white.opacity(0.6 * lines) : cutLine.opacity(lines)),
-                         style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                drawn.stroke(segment, with: .color(placed ? Color.white.opacity(0.6 * lines) : cutLine.opacity(lines)),
+                             style: StrokeStyle(lineWidth: 2, lineCap: .round))
             }
             if facets > 0 {
-                g.stroke(segment, with: .color(Color.white.opacity(facets)),
-                         style: StrokeStyle(lineWidth: StickerPuzzleCoach.facetLineWidth, lineCap: .round))
+                drawn.stroke(segment, with: .color(Color.white.opacity(facets)),
+                             style: StrokeStyle(lineWidth: StickerPuzzleCoach.facetLineWidth, lineCap: .round))
             }
         }
         let silhouette = boardPath(question.partition.silhouette)
         if lines > 0 {
-            g.stroke(silhouette, with: .color(outline.opacity(lines)), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+            drawn.stroke(silhouette, with: .color(outline.opacity(lines)), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
         }
         if facets > 0 {
-            g.stroke(silhouette, with: .color(Color.white.opacity(facets)),
-                     style: StrokeStyle(lineWidth: StickerPuzzleCoach.facetLineWidth, lineJoin: .round))
+            drawn.stroke(silhouette, with: .color(Color.white.opacity(facets)),
+                         style: StrokeStyle(lineWidth: StickerPuzzleCoach.facetLineWidth, lineJoin: .round))
         }
         if numbers > 0 {
             let nudge = StickerPuzzleCoach.nudge(board, roundStart: m.roundStart, now: m.now, dragging: m.held != nil)
@@ -549,42 +558,102 @@ enum StickerPuzzleDrawing {
         GardenMazeDrawing.wayAhead(dots, now: m.now, reduceMotion: m.reduceMotion, in: &g)
     }
 
-    /// The picture comes alive (§5.8): from 0.6 s the headlights glow twice, sparkles twinkle round the scene (little
-    /// stars at night), the scene's cheer shows at the board's foot, and 椰子糖 hops into the empty tray and waves (the
-    /// photo is never distorted: she only tilts and lifts). Reduce Motion: the same things, still.
+    /// The finished subject coming alive (§5.8), drawn under the lines: with a plate the vehicle (the picture cut to the
+    /// outline as one sticker) drives a short way along `driveOff` and springs back over the plate; without one it
+    /// squashes and hops over the cream page, a soft shadow on the page while it is up. Nothing moves before the cheer,
+    /// once the picture has come alive, with Reduce Motion, or without a picture.
+    static func subject(_ m: StickerPuzzleMoment, in g: inout GraphicsContext) {
+        guard let move = subjectMove(m), let sprite = m.kit.subject else { return }
+        let board = cg(StickerPuzzleLayout.board)
+        let outline = boardPath(m.board.question.partition.silhouette)
+        var layer = g
+        layer.clip(to: Path(roundedRect: board, cornerRadius: StickerPuzzleLayout.boardCornerRadius))
+        var page = layer
+        page.clip(to: outline)
+        if let plate = m.kit.plate {
+            page.draw(page.resolve(Image(decorative: plate, scale: 1).interpolation(.high)), in: board)
+        } else {
+            page.fill(outline, with: .color(cream))
+            page.fill(outline, with: .color(ink.opacity(0.12 * move.liftShare)))
+        }
+        var moving = layer
+        moving.concatenate(move.transform)
+        let k = StickerPuzzleLayout.boardScale
+        let corner = stage(StickerPoint(x: sprite.rect.minX, y: sprite.rect.minY))
+        moving.draw(moving.resolve(Image(decorative: sprite.image, scale: 1).interpolation(.high)),
+                    in: CGRect(x: corner.x, y: corner.y, width: sprite.rect.width * k, height: sprite.rect.height * k))
+    }
+
+    /// The subject's move at this moment (nil at rest): a stage transform about the outline's bottom centre, and how far
+    /// up it is (0 … 1, the shadow). The drive needs the variant's plate; without one it is the 3% squash-hop.
+    static func subjectMove(_ m: StickerPuzzleMoment) -> (transform: CGAffineTransform, liftShare: Double)? {
+        guard let scene = m.scene, m.kit.subject != nil else { return nil }
+        let finish = StickerPuzzleCoach.celebration(m.board, now: m.now, reduceMotion: m.reduceMotion)
+        let bounds = m.board.question.partition.silhouette.bounds
+        let motion: StickerSubjectMotion = m.kit.plate != nil ? .drive(scene.celebration.driveOff) : .squashHop
+        let pose = StickerPuzzleCoach.subjectPose(finish, motion: motion, height: bounds.height, reduceMotion: m.reduceMotion)
+        guard !pose.isAtRest else { return nil }
+        let k = StickerPuzzleLayout.boardScale
+        let anchor = stage(StickerPoint(x: (bounds.minX + bounds.maxX) / 2, y: bounds.maxY))
+        let transform = CGAffineTransform(translationX: anchor.x + pose.offsetX * k, y: anchor.y - pose.lift * k)
+            .scaledBy(x: pose.scaleX, y: pose.scaleY)
+            .translatedBy(x: -anchor.x, y: -anchor.y)
+        let top = StickerPuzzleCoach.hopShare * bounds.height
+        return (transform, top > 0 ? min(max(pose.lift / top, 0), 1) : 0)
+    }
+
+    /// The picture comes alive (§5.8): from 0.6 s the headlights glow in two pulses (moving with the subject), petals
+    /// drift round the scene by day and at sunset (little stars at twilight and night), the scene's cheer shows at the
+    /// board's foot, and 椰子糖 hops into the empty tray and waves (the photo is never distorted: she only tilts and lifts).
+    /// Reduce Motion: no pulsing and no petals, still stars, 椰子糖 at rest.
     static func celebration(_ m: StickerPuzzleMoment, in g: inout GraphicsContext) {
         guard let finish = StickerPuzzleCoach.celebration(m.board, now: m.now, reduceMotion: m.reduceMotion), finish.cheerDue else {
             return
         }
-        let reduce = m.reduceMotion
-        let since = finish.elapsed - StickerPuzzleCoach.cheerAtSeconds
-        let appear = reduce ? 1 : min(max(since / 0.3, 0), 1)
+        let appear = m.reduceMotion ? 1 : min(max((finish.elapsed - StickerPuzzleCoach.cheerAtSeconds) / 0.3, 0), 1)
         if let scene = m.scene {
-            if !reduce, finish.alive < 1 {
-                let glow = abs(sin(finish.alive * 2 * Double.pi))
+            let glow = StickerPuzzleCoach.headlightGlow(finish, reduceMotion: m.reduceMotion)
+            if glow > 0 {
+                var lights = g
+                if let move = subjectMove(m) { lights.concatenate(move.transform) }
                 for light in scene.celebration.headlights {
                     let p = stage(light)
                     for (radius, alpha) in [(34.0, 0.28), (20.0, 0.5)] {
-                        g.fill(Path(ellipseIn: CGRect(x: p.x - radius, y: p.y - radius, width: 2 * radius, height: 2 * radius)),
-                               with: .color(lamp.opacity(alpha * glow)))
+                        lights.fill(Path(ellipseIn: CGRect(x: p.x - radius, y: p.y - radius, width: 2 * radius, height: 2 * radius)),
+                                    with: .color(lamp.opacity(alpha * glow)))
                     }
                 }
             }
-            let box = scene.safeBox
-            let spots: [(Double, Double, Double)] = [(0.02, 0.18, 14), (0.2, -0.04, 11), (0.5, -0.06, 15), (0.8, -0.03, 12),
-                                                     (0.99, 0.2, 13), (1.02, 0.62, 11), (0.92, 0.98, 14), (0.06, 0.9, 12)]
-            var sparkles = g
-            sparkles.opacity = appear
-            sparkles.clip(to: Path(roundedRect: cg(StickerPuzzleLayout.board), cornerRadius: StickerPuzzleLayout.boardCornerRadius))
-            for (index, spot) in spots.enumerated() {
-                let point = stage(StickerPoint(x: box.minX + box.width * spot.0, y: box.minY + box.height * spot.1))
-                let twinkle = reduce ? 1 : 0.75 + 0.25 * sin(m.now * 5 + Double(index) * 1.3)
-                GardenMazeCharacterDrawing.sparkle(at: point, radius: spot.2 * twinkle * (m.lighting.showsStars ? 0.8 : 1),
-                                                   in: &sparkles)
+            var sky = g
+            sky.clip(to: Path(roundedRect: cg(StickerPuzzleLayout.board), cornerRadius: StickerPuzzleLayout.boardCornerRadius))
+            let particles = StickerPuzzleCoach.particles(finish, safeBox: scene.safeBox, lighting: m.lighting,
+                                                         reduceMotion: m.reduceMotion)
+            for particle in particles {
+                if particle.isStar {
+                    var star = sky
+                    star.opacity = particle.opacity
+                    GardenMazeCharacterDrawing.sparkle(at: stage(particle.centre),
+                                                       radius: particle.size * StickerPuzzleLayout.boardScale, in: &star)
+                } else {
+                    petal(particle, in: &sky)
+                }
             }
             cheer(scene.cheerZh, opacity: appear, in: &g)
         }
         mascot(m, finish: finish, in: &g)
+    }
+
+    /// A petal: a soft oval in its colour with a faint ink edge, turned and faded as the coach says.
+    static func petal(_ particle: StickerParticle, in g: inout GraphicsContext) {
+        let length = particle.size * StickerPuzzleLayout.boardScale
+        let centre = stage(particle.centre)
+        var layer = g
+        layer.opacity = particle.opacity
+        layer.translateBy(x: centre.x, y: centre.y)
+        layer.rotate(by: .radians(particle.angle))
+        let shape = Path(ellipseIn: CGRect(x: -length / 2, y: -length * 0.275, width: length, height: length * 0.55))
+        layer.fill(shape, with: .color(Color(hex: petalColours[particle.colour % petalColours.count])))
+        layer.stroke(shape, with: .color(ink.opacity(0.25)), lineWidth: 1)
     }
 
     /// The scene's cheer in a cream pill at the board's foot.
@@ -604,18 +673,18 @@ enum StickerPuzzleDrawing {
                    at: CGPoint(x: pill.midX, y: pill.midY))
     }
 
-    /// 椰子糖's photo sticker (貓貓天平's, never copied) in the empty tray: two hops and a wave while the picture comes
-    /// alive, then she rests there until the stamp; the vector cat when the photo is missing.
+    /// 椰子糖's photo sticker (貓貓天平's, never copied): she hops into the empty tray from the board's side, hops twice and
+    /// waves while the picture comes alive, then rests there until the stamp (`StickerPuzzleCoach.mascotPose`); the vector
+    /// cat when the photo is missing.
     static func mascot(_ m: StickerPuzzleMoment, finish: StickerCelebration, in g: inout GraphicsContext) {
+        let pose = StickerPuzzleCoach.mascotPose(finish, reduceMotion: m.reduceMotion)
+        guard pose.opacity > 0 else { return }
         let tray = StickerPuzzleLayout.tray
         let height = 236.0
-        let alive = m.reduceMotion ? 1 : finish.alive
-        let hop = alive < 1 ? 26 * abs(sin(alive * 2 * Double.pi)) : 0
-        let tilt = alive < 1 ? 0.12 * sin(alive * 4 * Double.pi) : 0
         var layer = g
-        layer.opacity = m.reduceMotion ? 1 : min(max((finish.elapsed - StickerPuzzleCoach.cheerAtSeconds) / 0.25, 0), 1)
-        layer.translateBy(x: tray.midX, y: tray.y + tray.height - 40 - hop)
-        if tilt != 0 { layer.rotate(by: .radians(tilt)) }
+        layer.opacity = pose.opacity
+        layer.translateBy(x: tray.midX + pose.dx, y: tray.y + tray.height - 40 - pose.lift)
+        if pose.tilt != 0 { layer.rotate(by: .radians(pose.tilt)) }
         if let photo = m.kit.mascot {
             let width = height * 745 / 1172
             let image = layer.resolve(Image(nsImage: photo))
@@ -624,8 +693,11 @@ enum StickerPuzzleDrawing {
             layer.scaleBy(x: 2, y: 2)
             GardenMazeCharacterDrawing.vectorCat(in: &layer)
         }
+        var sparkles = g
+        sparkles.opacity = pose.opacity
         for (dx, dy, r) in [(-110.0, -200.0, 13.0), (104.0, -230.0, 11.0), (-96.0, -40.0, 10.0), (112.0, -70.0, 12.0)] {
-            GardenMazeCharacterDrawing.sparkle(at: CGPoint(x: tray.midX + dx, y: tray.y + tray.height - 40 + dy), radius: r, in: &g)
+            GardenMazeCharacterDrawing.sparkle(at: CGPoint(x: tray.midX + dx, y: tray.y + tray.height - 40 + dy), radius: r,
+                                               in: &sparkles)
         }
     }
 

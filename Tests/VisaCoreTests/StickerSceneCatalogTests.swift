@@ -4,7 +4,9 @@ import VisaCore
 /// 椰子糖貼紙拼圖 (design §2.1, §2.2, §6.1, Carter's decisions 3 and 6 of 2026-12-23): `visagames.stickerPuzzle.scenes.v1`
 /// — the built-in first-look scenes (real race-car and fire-engine silhouettes, three variant slots each) and the fixture
 /// that mirrors them, 1–10 scenes and 1–3 variants, the strict validator rule by rule, a broken file that always falls
-/// back to the built-in scenes without a crash, and (Slice 1) the shipped `Resources/StickerPuzzle` with its six pictures.
+/// back to the built-in scenes without a crash, (Slice 1) the shipped `Resources/StickerPuzzle`, and (Slice 3) the release
+/// catalog of the design's ten scenes with their 30 pictures, the release gate of 8–10 distinct scenes and every shipped
+/// scene cut at every card and star.
 final class StickerSceneCatalogTests {
     private typealias S = StickerTestSupport
     private let builtIn = StickerSceneCatalog.builtIn
@@ -144,11 +146,12 @@ final class StickerSceneCatalogTests {
         expectEqual(loaded.sceneIDs, ["raceCar", "fireEngine"])
         expectEqual(log.count, 1, "only the broken file is logged")
         // The app's loader: no app bundle here, so it reads Resources/StickerPuzzle/scenes.json under the current directory
-        // (`swift run`, Slice 1): the built-in scenes as shipped, nothing logged.
+        // (`swift run`, Slice 1): the release file as shipped (since Slice 3 the design's ten scenes, not the built-in
+        // fallback), nothing logged.
         var appLog: [String] = []
         let app = StickerSceneCatalog.loadBundledOrFallback(log: { appLog.append($0) })
         expectEqual(app, try StickerSceneCatalog.load(url: S.root.appendingPathComponent("Resources/StickerPuzzle/scenes.json")))
-        expectEqual(app.sceneIDs, builtIn.sceneIDs)
+        expectEqual(app.sceneIDs, S.designSceneIDs)
         expectEqual(appLog, [])
         print("  sticker catalog: a wrong schema, broken JSON, a missing field, a self-intersecting outline and no variants each fall back to the built-in scenes (logged) and still deal; load(data:) names the error; a good file after a broken one is used")
     }
@@ -200,10 +203,13 @@ final class StickerSceneCatalogTests {
 
     // MARK: Slice 1: the shipped scenes file and its pictures
 
-    /// A JPEG's frame from its first start-of-frame marker (no image library on the box).
-    private static func jpegFrame(_ data: Data) -> (width: Int, height: Int, components: Int, baseline: Bool)? {
+    /// A JPEG's frame from its first start-of-frame marker, and whether an APP2 `ICC_PROFILE` segment comes before it (no
+    /// image library on the box).
+    private static func jpegFrame(_ data: Data) -> (width: Int, height: Int, components: Int, baseline: Bool, icc: Bool)? {
         let bytes = [UInt8](data)
         guard bytes.count > 4, bytes[0] == 0xFF, bytes[1] == 0xD8 else { return nil }
+        let iccTag = Array("ICC_PROFILE".utf8) + [0]
+        var icc = false
         var index = 2
         while index + 9 < bytes.count {
             guard bytes[index] == 0xFF else { return nil }
@@ -211,25 +217,35 @@ final class StickerSceneCatalogTests {
             if marker == 0xFF { index += 1; continue }
             if marker == 0x01 || (0xD0...0xD8).contains(marker) { index += 2; continue }
             let length = Int(bytes[index + 2]) << 8 | Int(bytes[index + 3])
+            if marker == 0xE2, index + 4 + iccTag.count <= bytes.count,
+               Array(bytes[(index + 4)..<(index + 4 + iccTag.count)]) == iccTag {
+                icc = true
+            }
             if (0xC0...0xCF).contains(marker), ![0xC4, 0xC8, 0xCC].contains(marker) {
                 return (width: Int(bytes[index + 7]) << 8 | Int(bytes[index + 8]),
                         height: Int(bytes[index + 5]) << 8 | Int(bytes[index + 6]),
-                        components: Int(bytes[index + 9]), baseline: marker == 0xC0)
+                        components: Int(bytes[index + 9]), baseline: marker == 0xC0, icc: icc)
             }
             index += 2 + length
         }
         return nil
     }
 
-    /// `Resources/StickerPuzzle/scenes.json` is the built-in scenes as shipped (the same outlines, faces, seeds, cues and
-    /// variants; only the credits name the pictures), so the bundled outline fits the pictures drawn to it; every picture it
-    /// names ships as a 3200 × 1800 baseline JPEG; the folder holds nothing else; the README is Traditional / English only
-    /// and names every file; every card and star deals from it.
-    func testBundledScenesFileMatchesTheBuiltInScenesAndShipsItsPictures() throws {
+    /// The release file (design §6.4): `Resources/StickerPuzzle/scenes.json` loads with no problem and holds the design's
+    /// ten scenes in its order. Its first two are the built-in scenes as shipped (the same outlines, faces, seeds, cues and
+    /// variants; only the credits name the pictures of 2026-12-23), so a file that fails to load falls back to scenes whose
+    /// pictures ship too. The other eight (Slice 3) are not built in: their outlines were traced from their approved day
+    /// pictures and their credits give the pictures' provenance (generated, relit variants aligned to the day picture,
+    /// upscaled, approved). Every picture the file names ships as a 3200 × 1800 baseline JPEG without an ICC profile (30 in
+    /// all) and it names no plate; the folder holds nothing else (no effect clip ships); its titles and cheers are
+    /// Traditional only and each cheer is spoken with 椰子倘; the README is Traditional / English only, names every scene and
+    /// every shipped file, the pictures' provenance and what is still missing (the plates, the five effect clips); every
+    /// card and star deals from it.
+    func testBundledCatalogLoadsAndValidates() throws {
         let folder = S.root.appendingPathComponent("Resources/StickerPuzzle")
         let bundled = try StickerSceneCatalog.load(url: folder.appendingPathComponent("scenes.json"))
         expectEqual(bundled.problems, [])
-        expectEqual(bundled.sceneIDs, ["raceCar", "fireEngine"])
+        expectEqual(bundled.sceneIDs, S.designSceneIDs)
         let readme = try String(contentsOf: folder.appendingPathComponent("README.md"), encoding: .utf8)
         for (scene, original) in zip(bundled.scenes, builtIn.scenes) {
             var entry = scene.entry
@@ -239,13 +255,30 @@ final class StickerSceneCatalogTests {
             expectEqual(entry, original.entry, "\(scene.id): the built-in geometry, faces, seeds, cues and variants")
             expectEqual(scene.silhouette, original.silhouette)
             expectEqual(scene.parts, original.parts)
+        }
+        // Scenes 3–10: only in the release file, each credits line naming the pictures' provenance and the traced outline.
+        let newScenes = Array(bundled.scenes.dropFirst(builtIn.scenes.count))
+        expectEqual(newScenes.count, 8)
+        for scene in newScenes {
+            expectFalse(builtIn.contains(scene.id), "\(scene.id) is not built in")
+            for needle in ["Grok Bot image generation tool on 2026-12-24", "raceCar and fireEngine pictures as style and lighting",
+                           "relit from the day picture", "not exported from one layered source", "aligned to it at the subject",
+                           "3200 x 1800 baseline sRGB JPEG", "approved by Carter Yu on 2026-12-24",
+                           "Outline traced from the approved day picture"] {
+                expectTrue(scene.credits.contains(needle), "\(scene.id): the credits name \(needle)")
+            }
+        }
+        for scene in bundled.scenes {
             expectEqual(scene.variantIDs, ["day", "sunset", "night"])
             expectEqual(scene.variants.map(\.lighting), [.day, .sunset, .night])
-            expectTrue(readme.contains(scene.titleZh), "\(scene.id): the README names the scene")
+            expectEqual(scene.variants.map(\.image), ["day", "sunset", "night"].map { "sticker-\(scene.id)-\($0).jpg" })
+            expectTrue(scene.variants.allSatisfy { $0.pixelWidth == 3200 && $0.pixelHeight == 1800 })
+            expectTrue(readme.contains("`\(scene.id)`") && readme.contains(scene.titleZh), "\(scene.id): the README names the scene")
         }
         expectEqual(bundled.missingFiles(in: folder), [])
         let pictures = bundled.scenes.flatMap { $0.variants.map(\.image) }
-        expectEqual(pictures.count, 6)
+        expectEqual(pictures.count, 30)
+        expectEqual(Set(pictures).count, 30)
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
         expectEqual(names, (pictures + ["README.md", "scenes.json"]).sorted(), "only the outline file, its README and the pictures")
         var bytes = 0
@@ -255,6 +288,7 @@ final class StickerSceneCatalogTests {
             guard let frame = Self.jpegFrame(data) else { preconditionFailure("\(name) is not a JPEG") }
             expectTrue(frame.width == 3200 && frame.height == 1800 && frame.components == 3 && frame.baseline,
                        "\(name): \(frame.width) × \(frame.height), \(frame.components) components, baseline \(frame.baseline)")
+            expectFalse(frame.icc, "\(name): no ICC profile")
             expectTrue(data.count > 300_000 && data.count < 2_000_000, "\(name): \(data.count) bytes")
             expectTrue(readme.contains("`\(name)`"), "the README names \(name)")
         }
@@ -262,6 +296,22 @@ final class StickerSceneCatalogTests {
         let found = readme.filter { simplified.contains($0) }
         expectTrue(found.isEmpty, "README: Simplified \(String(found))")
         expectTrue(readme.contains("scenes.json") && readme.contains("bundle.sh"))
+        expectTrue(readme.contains("Grok Bot") && readme.contains("relit") && readme.contains("2026-12-24"),
+                   "the README gives the new pictures' provenance")
+        // Slice 3: the copy, the spoken cheer, no plate; the README's list of what is still missing.
+        for scene in bundled.scenes {
+            for line in [scene.titleZh, scene.cheerZh] {
+                expectTrue(line.filter { simplified.contains($0) }.isEmpty, "\(scene.id): Simplified in \(line)")
+            }
+            let cheer = StickerPuzzleCopy.done(scene)
+            expectEqual(cheer.key, "stickerPuzzle.done.\(scene.id)")
+            let spoken = CantoneseSpeech.spoken(cheer.traditionalChinese, key: cheer.key)
+            expectTrue(spoken.contains("椰子倘") && !spoken.contains("椰子糖"), "\(scene.id) cheer spoken tong2: \(spoken)")
+            expectTrue(scene.variants.allSatisfy { $0.plate == nil }, "\(scene.id): no plate ships yet")
+            expectTrue(scene.celebration.horn, "\(scene.id) honks (once a horn clip ships)")
+        }
+        for clip in S.effectClips { expectTrue(readme.contains("`\(clip)`"), "the README names \(clip)") }
+        expectTrue(readme.contains("plate"))
         // Every card and star deals from the shipped scenes, and names a picture that ships.
         for (card, level) in StickerPuzzleCard.ladder {
             let question = StickerPuzzleGenerator.make(seed: "bundled-\(card.code)-\(level.rawValue)", card: card, level: level,
@@ -272,6 +322,102 @@ final class StickerSceneCatalogTests {
             }
             expectTrue(names.contains(variant.image), variant.image)
         }
-        print("  sticker catalog: Resources/StickerPuzzle/scenes.json is the built-in raceCar and fireEngine scenes as shipped (only the credits name the pictures); its 6 pictures ship as 3200 × 1800 baseline JPEGs (\(bytes / 1_000) kB in all), nothing else in the folder; README Traditional / English only; all 9 card × star ladders deal from it")
+        print("  sticker catalog: Resources/StickerPuzzle/scenes.json loads with no problem and holds the design's \(bundled.scenes.count) scenes (raceCar and fireEngine the built-in ones as shipped, only the credits name the pictures; the other \(newScenes.count) not built in, credits naming their pictures' provenance and the traced outline); its \(pictures.count) pictures ship as 3200 × 1800 baseline JPEGs without an ICC profile (\(bytes / 1_000) kB in all), no plate, no effect clip, nothing else in the folder; cheers spoken 椰子倘; README Traditional / English only, naming every scene and picture, the provenance, the plates and the \(S.effectClips.count) effect clips; all 9 card × star ladders deal from it")
+    }
+
+    // MARK: Slice 3: the release gate and the shipped scenes
+
+    /// The release gate (design §6.4): once the cards are playable (since Slice 1) the release catalog must hold 8–10
+    /// scenes whose outlines are pairwise distinct (centroids aligned, scaled to one area, raster IoU ≤ 0.82). Since the
+    /// pictures of scenes 3–10 were approved (Carter, 2026-12-24) the release file alone holds the design's ten scenes in
+    /// its order: every picture they name ships, every outline rule holds over the ten (`problems` is empty, which checks
+    /// the pairs too) and all 45 pairs are checked here once more; no scene awaits art (the drafts fixture that held scenes
+    /// 3–10 while they had no pictures is gone), so the gate is met on the release file alone.
+    func testReleaseCatalogHasEightToTenDistinctScenes() throws {
+        let folder = S.root.appendingPathComponent("Resources/StickerPuzzle")
+        let release = try StickerSceneCatalog.load(url: folder.appendingPathComponent("scenes.json"))
+        expectTrue(ActivityCatalog.playableKinds.contains(.stickerPuzzleBigPieces), "the cards are playable: the gate applies")
+        expectFalse(FileManager.default.fileExists(atPath: S.awaitingArt.path), "no scene awaits art")
+        expectEqual(release.missingFiles(in: folder), [])
+        expectEqual(release.sceneIDs, S.designSceneIDs, "the design's ten scenes in its order")
+        expectEqual(release.problems, [])
+        var worst = (iou: 0.0, pair: "")
+        var pairs = 0
+        for i in release.scenes.indices {
+            for j in release.scenes.indices where j > i {
+                let iou = StickerGeometry.alignedIoU(release.scenes[i].silhouette, release.scenes[j].silhouette)
+                expectTrue(iou <= StickerSceneCatalog.maxPairwiseIoU, "\(release.scenes[i].id) / \(release.scenes[j].id): \(iou)")
+                pairs += 1
+                if iou > worst.iou { worst = (iou, "\(release.scenes[i].id) / \(release.scenes[j].id)") }
+            }
+        }
+        expectEqual(pairs, 45)
+        expectTrue((8...StickerSceneCatalog.maxScenes).contains(release.scenes.count), "the release file alone holds 8–10 scenes")
+        let pictures = release.scenes.reduce(0) { $0 + $1.variants.count }
+        expectEqual(pictures, 30)
+        print("  sticker catalog: release gate — the release file alone ships \(release.scenes.count) scenes (\(release.sceneIDs.joined(separator: ", "))) with all \(pictures) pictures present; every outline rule holds over the \(release.scenes.count), all \(pairs) pairs aligned IoU ≤ 0.82 (worst \(String(format: "%.3f", worst.iou)), \(worst.pair)); no scene awaits art; gate met")
+    }
+
+    /// Every scene of the release file cuts validly with the real engine (Slice 3: the eight outlines traced from their
+    /// approved day pictures, and the two built-in ones): each scene's authored fallback seeds pass every recipe that deals
+    /// their count, 椰子糖's face disc stays whole where a recipe keeps it, and a deal at every card and star from that scene
+    /// alone gives that scene (no stand-in), with every piece valid, every slot number at its full size and every tray
+    /// sticker fitted without the fallback fit. Their copy is Hong Kong Traditional / ASCII English and each cheer is
+    /// spoken with 椰子倘.
+    func testShippedScenesCutValidlyAtEveryCardAndStar() throws {
+        let release = try StickerSceneCatalog.load(url: S.root.appendingPathComponent("Resources/StickerPuzzle/scenes.json"))
+        let simplified = try S.simplifiedOnly()
+        expectEqual(release.sceneIDs, S.designSceneIDs)
+        var authored = 0, deals = 0, faces = 0, stickers = 0
+        for scene in release.scenes {
+            for line in [scene.titleZh, scene.cheerZh] {
+                expectTrue(line.filter { simplified.contains($0) }.isEmpty, "\(scene.id): Simplified in \(line)")
+            }
+            let cheer = StickerPuzzleCopy.done(scene)
+            expectTrue(CantoneseSpeech.spoken(cheer.traditionalChinese, key: cheer.key).contains("椰子倘"))
+            expectEqual(scene.protected.map(\.id), ["catFace"])
+            for count in StickerSceneCatalog.pieceCounts {
+                let seeds = try stickerUnwrap(scene.fallbackSeeds[count])
+                for (card, level) in StickerPuzzleCard.ladder where card.pieceCount(level) == count {
+                    let recipe = card.recipe(level)
+                    let result = StickerPartitioner.cut(silhouette: scene.silhouette, seeds: seeds, recipe: recipe,
+                                                        protected: recipe.keepsProtectedRegions ? scene.protected : [])
+                    guard case .success(let cut) = result else {
+                        preconditionFailure("\(scene.id) fallbackSeeds[\(count)] fail \(card) \(level): \(result)")
+                    }
+                    expectTrue(S.tilingProblems(cut.partition).isEmpty)
+                    authored += 1
+                }
+            }
+            let single = StickerSceneCatalog(scenes: [scene])
+            for (card, level) in StickerPuzzleCard.ladder {
+                let recipe = card.recipe(level)
+                let question = StickerPuzzleGenerator.make(seed: "release-\(scene.id)-\(card.code)-\(level.rawValue)", card: card,
+                                                           level: level, catalog: single)
+                expectEqual(question.sceneID, scene.id, "\(scene.id) \(card) \(level): no stand-in scene")
+                expectEqual(question.pieceCount, card.pieceCount(level))
+                expectEqual(StickerPartitionValidator.problems(question.partition, recipe: recipe, scene: scene), [])
+                if recipe.keepsProtectedRegions, let face = scene.protected.first {
+                    for edge in question.partition.cutEdges {
+                        let distance = StickerGeometry.segmentDistance(face.centre, question.partition.vertices[edge.from],
+                                                                       question.partition.vertices[edge.to])
+                        expectTrue(distance >= face.radius, "\(scene.id) \(card) \(level): a cut crosses 椰子糖's face")
+                    }
+                    faces += 1
+                }
+                let cell = StickerTrayLayout.cells(for: card)[0]
+                for piece in question.partition.pieces.indices {
+                    expectTrue(question.labels[piece].digitHeight >= card.minimumDigitHeight)
+                    let fit = StickerTrayLayout.fit(question.localPolygon(piece), number: question.numbers[piece], cell: cell,
+                                                    boardScale: StickerPuzzleLayout.boardScale)
+                    expectFalse(fit.isFallback, "\(scene.id) \(card) \(level) piece \(piece): the tray fit")
+                    stickers += 1
+                }
+                deals += 1
+            }
+        }
+        expectEqual(authored, 10 * 9)
+        expectEqual(deals, 10 * 9)
+        print("  sticker catalog: the \(release.scenes.count) shipped scenes cut validly — \(authored) authored fallback cuts (every recipe of each count), \(deals) deals at every card and star with no stand-in scene, every piece valid, 椰子糖's face whole in \(faces) face-keeping deals, \(stickers) tray stickers fitted without the fallback fit; copy Traditional, cheers spoken 椰子倘")
     }
 }

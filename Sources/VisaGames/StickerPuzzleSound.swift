@@ -7,7 +7,8 @@ import VisaCore
 /// every play as the narration's level is, so an effect never shouts over narration on the TV. The peel is heard when a
 /// drag starts (a peek stays silent until Stampy says the number), the stick when a sticker snaps in, a soft boing on a
 /// wrong space (no built-in fallback: never the app's own wrong-answer sound), and a ta-da with the horn's beep beep when
-/// the picture is finished. Voice lines never come from here: the model says them.
+/// the picture is finished (the horn only for a scene that honks and only with a clip). Voice lines never come from here:
+/// the model says them.
 @MainActor
 final class StickerPuzzleSound {
     static let shared = StickerPuzzleSound()
@@ -28,11 +29,11 @@ final class StickerPuzzleSound {
 
     func wobble() { play("sfx-wobble", fallback: nil) }
 
-    /// The ta-da (or "Hero"); with a horn clip, its beep beep 0.1 s and 0.4 s later (no built-in horn).
-    func celebrate() {
+    /// The ta-da (or "Hero"), played at the cheer (0.6 s after the last snap); when the scene honks (`celebration.horn`)
+    /// and a horn clip ships, its beep beep at 0.7 and 1.0 s (`StickerPuzzleCoach.hornDelays`; no built-in horn).
+    func celebrate(horn: Bool) {
         play("sfx-tada", fallback: "Hero")
-        guard Self.clipURL("sfx-horn") != nil else { return }
-        for delay in [0.1, 0.4] {
+        for delay in StickerPuzzleCoach.hornDelays(sceneHorn: horn, clipShips: Self.clipURL("sfx-horn") != nil) {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                 self?.play("sfx-horn", fallback: nil)
             }
