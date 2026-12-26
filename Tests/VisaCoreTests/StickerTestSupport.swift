@@ -5,8 +5,8 @@ import VisaCore
 enum StickerTestSupport {
     static let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
     static let fixture = root.appendingPathComponent("Tests/VisaCoreTests/Fixtures/sticker-puzzle/prototype-silhouettes.json")
-    /// Slice 3: the eight scenes of the design's ten that have no pictures yet, as draft outlines (never shipped; a scene
-    /// moves to `Resources/StickerPuzzle/scenes.json` only with its pictures).
+    /// Slice 3: where the draft outlines of scenes 3–10 waited while they had no pictures (never shipped). Removed when
+    /// their pictures shipped in `Resources/StickerPuzzle` (2026-12-24); the release gate checks that no scene awaits art.
     static let awaitingArt = root.appendingPathComponent("Tests/VisaCoreTests/Fixtures/sticker-puzzle/scenes-awaiting-art.json")
     /// The design's ten scenes in its order (§2.1).
     static let designSceneIDs = ["raceCar", "fireEngine", "redTaxi", "doubleDecker", "towTruck", "iceCreamVan", "excavator",

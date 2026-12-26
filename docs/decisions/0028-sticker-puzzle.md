@@ -4,9 +4,11 @@ Date: 2026-12-24
 Status: Slice 0 (VisaCore engine) and Slice 1 (the three cards wired into the app, `raceCar` and `fireEngine` in three
 variants each) implemented on `main` via PR #61 (merge `3075903`; Carter's release bump 0.45.0 / 106 in `103dbc5`). This
 ADR records the decision after the fact (Slice 2, with the phase 0 kiosk checklist rows). Slice 3 on
-`feat/yeyetong-sticker-slice23`: celebration polish, the release catalog gate test and draft outlines for scenes 3–10; the
-24 pictures of scenes 3–10, every background plate and the five effect clips are not made, so the release catalog still
-holds the two first-look scenes and the gate is pending. Mac mini + TV + Wacom validation pending.
+`feat/yeyetong-sticker-slice23`: celebration polish, the release catalog gate test, and the 24 pictures of scenes 3–10
+(approved by Carter on 2026-12-24, four of the scenes redrawn that day) with outlines traced from them, so the release
+catalog holds the design's ten scenes (30 pictures) and the gate is met on the box. The optional background plates (0 of
+30) and the five effect clips are not made (fallbacks in place). Mac mini native build, Mac mini + TV + Wacom UAT and the
+N1–N9 target observations for this build pending.
 
 ## Context
 
@@ -174,7 +176,22 @@ Original storybook vehicles and 椰子糖 only (ink outline, soft colours); noth
 windscreens (a face, if any, sits on the grille); no logos, real liveries (taxi companies, bus operators, ice-cream brands,
 police insignia), lettering or third-party characters. Provenance is recorded in `Resources/StickerPuzzle/README.md` and in
 each scene's `credits`. Carter approved the six first-look pictures, including the fire engine's eyes in its windscreen; they
-are not to be replaced.
+are not to be replaced. The 24 pictures of scenes 3–10 were generated with the Grok Bot image generation tool on 2026-12-24,
+using the approved `raceCar` and `fireEngine` pictures as style and lighting references; each scene's sunset and night
+pictures were relit from its day picture, not exported from one layered source. The first pictures of `iceCreamVan`,
+`recyclingTruck`, `policeCar` and `excavator` could not meet the catalog rules (four outline pairs above 0.82, the worst
+fire engine / recycling truck at 0.887, and a digger arm too thin to cut), so those four scenes were redrawn on 2026-12-24;
+Carter Yu approved all 24 pictures that day. Drawn at 1280 × 720, they were upscaled to 3200 × 1800 baseline sRGB JPEG.
+Because relit variants are not one geometry by construction, each sunset and night picture was measured against its day
+picture at the subject and corrected in its single upscaling step (edges filled by repeating the edge pixels, the
+subject never cropped): the first four scenes' variants and the redrawn scenes' sunsets were slightly shifted and
+stretched (up to 0.68%) and take a stretch plus a shift, now within 0.04 px of the day picture; the redrawn night pictures
+were drawn 1–10% smaller and very slightly in perspective and take a homography fitted to the subject's outline edge, so
+the one outline fits them too (a strip of their scenery, at most 77 px at 1280 × 720 on the police car, leaves the frame).
+The eight outlines were traced from the approved day pictures and their fallback seeds authored with the engine. The tow
+truck's boom arm and hook stay in the background picture (Carter's decision of 2026-12-24: no valid cut exists with them,
+so they do not hop with the finished picture); the camper van's outline takes its awning canopy to 175 units from the
+picture's left edge, which keeps the camper van / fire engine pair at 0.819.
 
 ### Phased delivery
 
@@ -183,7 +200,7 @@ are not to be replaced.
 | Slice 0 | VisaCore engine: geometry, partition, polylabel, tray fit, drag math, catalog (fixture + built-in), shuffle bag, board, coach, settings, copy; seven test groups. | unchanged (0.44.2 / 105) |
 | Slice 1 | The three cards registered and wired: AppModel lanes (child ticket, 試玩, finish hold), board view, renderer, drawing, sounds, 貼紙設定, the parent cards' wells, the 椰子倘 rule; `raceCar` and `fireEngine` with day / sunset / night pictures. Merged via PR #61. | 0.45.0 / 106 (Carter's bump, `103dbc5`) |
 | Slice 2 | This ADR and four phase 0 kiosk checklist rows (design §1.7, procedures from the §6.5 UAT). | unchanged |
-| Slice 3 | Done on `feat/yeyetong-sticker-slice23`: the celebration polish above, the horn gated on the scene's `horn` and a clip, the release catalog test (`testBundledCatalogLoadsAndValidates`, and `testReleaseCatalogHasEightToTenDistinctScenes`, which validates the ten outlines together and reports the gate pending while scenes await pictures), and draft outlines with fallback seeds for `redTaxi`, `doubleDecker`, `towTruck`, `iceCreamVan`, `excavator`, `policeCar`, `camperVan` and `recyclingTruck` (`Tests/VisaCoreTests/Fixtures/sticker-puzzle/scenes-awaiting-art.json`, never bundled). Not done: their 24 pictures (no image pipeline that matches the approved style was available; no placeholder pictures ship), the background plates and the effect clips. | Carter assigns |
+| Slice 3 | Done on `feat/yeyetong-sticker-slice23`: the celebration polish above, the horn gated on the scene's `horn` and a clip, the release catalog tests (`testBundledCatalogLoadsAndValidates`, `testReleaseCatalogHasEightToTenDistinctScenes`, `testShippedScenesCutValidlyAtEveryCardAndStar`), and scenes 3–10: `redTaxi`, `doubleDecker`, `towTruck`, `iceCreamVan`, `excavator`, `policeCar`, `camperVan` and `recyclingTruck`, each with its three approved pictures (four scenes redrawn), an outline traced from its day picture and engine-authored fallback seeds, in `scenes.json` (ten scenes, 30 pictures, every pair's aligned IoU ≤ 0.82, worst fire engine / camper van 0.819; the draft outlines that stood in for them before their pictures existed were removed). Not done: the optional background plates (0 of 30) and the effect clips (0 of 5); Mac mini build, UAT and N1–N9 for this build. | Carter assigns |
 
 ## Consequences
 
@@ -191,8 +208,17 @@ are not to be replaced.
   the parent corner. App-level kiosk controls remain no substitute for macOS device policy (ADR 0001).
 - Oracles that list kinds changed once in Slice 1: 44 kinds, 21 ticket families (11 absent from the default pool), 26
   pen-board headers, 24 special prompt routes per lane (`speakStickerPuzzlePrompt(playtest:)`).
-- The release catalog holds the two first-look scenes until the other eight have pictures; the bag rotates whatever ships.
-  A scene joins `scenes.json` only with its three pictures and an outline traced from them (the drafts are briefs, not
-  the art's outline); the release gate test fails if a draft's pictures appear while it is still a draft.
+- The release catalog holds the design's ten scenes (30 pictures) since Slice 3; the bag rotates all ten. The built-in
+  fallback stays the two first-look scenes (`StickerSceneCatalog.builtIn`, equal to the first two entries of `scenes.json`):
+  every displayed title and spoken cheer comes from the loaded catalog, so the fallback only matters when `scenes.json`
+  fails to load. The release gate test requires the release file alone to hold 8–10 pairwise distinct scenes and fails if
+  a drafts file reappears.
+- Measured on the box with the ten scenes (no rule fails): dealing one scene six times running at each card and star,
+  0–2 of its 45 returns are cut too much like the last time (centres moved under 45u) for seven scenes, 11 for the
+  ice-cream van, 9 for the police car and 15 for the digger, whose 大塊塊 ★ / ★★ and 對號碼 ★ cuts nearly always come
+  from its authored seeds (22 of 24 in a sweep of eight cuts per card and star; no other scene needed them); those three
+  scenes can look alike on a return. A random tray-fit sweep of 3,312 stickers needed the fallback fit 3 times (the wide
+  「10」 badge on a 挑戰版 piece of the ice-cream van or the recycling truck), the known edge case of
+  `StickerTrayLayout.fit`; the release test's 690 stickers need it none.
 - Version 0.45.0 / 106 (MINOR: new capability). Install for UAT only after Carter's OK; the phase 0 checklist rows are
   pending Mac mini UAT.

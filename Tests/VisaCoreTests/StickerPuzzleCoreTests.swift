@@ -106,16 +106,18 @@ final class StickerPuzzleCoreTests {
         expectTrue(simplified.count > 2_000, "the fixture is loaded")
         var lines = StickerPuzzleCopy.allTraditionalLines
         for scene in StickerSceneCatalog.builtIn.scenes { lines += [scene.titleZh, scene.cheerZh] }
+        // Slice 3: the eight shipped scenes that are not built in (their copy lives in the release file only).
+        let release = try StickerSceneCatalog.load(url: S.root.appendingPathComponent("Resources/StickerPuzzle/scenes.json"))
+        for scene in release.scenes where !StickerSceneCatalog.builtIn.contains(scene.id) { lines += [scene.titleZh, scene.cheerZh] }
         for line in lines {
             expectFalse(line.isEmpty)
             let found = line.filter { simplified.contains($0) }
             expectTrue(found.isEmpty, "Simplified \(found) in \(line)")
         }
-        // Every file of the family, whole (code, comments, copy), the scenes fixtures (Slice 3: the drafts awaiting art),
-        // the shipped scenes file and its README, and ADR 0028 (Slice 2).
+        // Every file of the family, whole (code, comments, copy), the scenes fixture, the shipped scenes file (Slice 3: all
+        // ten scenes) and its README, and ADR 0028 (Slice 2).
         var files = ["Tests/VisaCoreTests/Fixtures/sticker-puzzle/prototype-silhouettes.json", "Resources/StickerPuzzle/scenes.json",
-                     "Resources/StickerPuzzle/README.md", "docs/decisions/0028-sticker-puzzle.md",
-                     "Tests/VisaCoreTests/Fixtures/sticker-puzzle/scenes-awaiting-art.json"]
+                     "Resources/StickerPuzzle/README.md", "docs/decisions/0028-sticker-puzzle.md"]
         for folder in ["Sources/VisaCore", "Sources/VisaGames", "Tests/VisaCoreTests"] {
             for name in try FileManager.default.contentsOfDirectory(atPath: S.root.appendingPathComponent(folder).path).sorted()
             where name.hasSuffix(".swift") && name.hasPrefix("Sticker") {
@@ -132,7 +134,7 @@ final class StickerPuzzleCoreTests {
         // Simplified forms of the words for sticker and number would be caught.
         let control = String(String.UnicodeScalarView([0x8D34, 0x7EB8, 0x53F7, 0x7801].compactMap(Unicode.Scalar.init)))
         expectEqual(control.filter { simplified.contains($0) }.count, 4)
-        print("  sticker core: \(lines.count) Traditional lines and \(files.count) family files (12 VisaCore, the tests, the scenes fixtures, the shipped scenes.json and README, ADR 0028; code and comments) hold no Simplified-only character")
+        print("  sticker core: \(lines.count) Traditional lines and \(files.count) family files (12 VisaCore, the tests, the scenes fixture, the shipped scenes.json and README, ADR 0028; code and comments) hold no Simplified-only character")
     }
 
     /// Slice 2 (design §1.7, §6.5): the phase 0 kiosk checklist holds the family's four rows right after the 0.44.2

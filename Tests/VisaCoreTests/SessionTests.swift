@@ -352,7 +352,7 @@ struct TestRunner {
         stickerCatalog.testSilhouetteRulesRejectBadOutlines()
         try stickerCatalog.testBundledCatalogLoadsAndValidates()
         try stickerCatalog.testReleaseCatalogHasEightToTenDistinctScenes()
-        try stickerCatalog.testScenesAwaitingArtCutValidlyAtEveryCardAndStar()
+        try stickerCatalog.testShippedScenesCutValidlyAtEveryCardAndStar()
         let stickerVariety = StickerPuzzleVarietyTests()
         stickerVariety.testBagDealsEverySceneBeforeAnyComesBack()
         stickerVariety.testVariantsRotatePerScene()
